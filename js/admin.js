@@ -28,8 +28,16 @@ function escapeHtml(str) {
 function urlGambarAman(u) {
   const s = String(u === null || u === undefined ? "" : u).trim();
   if (!s) return "";
+  if (/^data:image\/(png|jpe?g|gif|webp|avif|svg\+xml)[;,]/i.test(s)) return escapeHtml(s);
+  if (/^https?:\/\//i.test(s)) {
+    try {
+      const url = new URL(s);
+      if (!url.hostname || url.username || url.password) return "";
+      return escapeHtml(url.href);
+    } catch (e) { return ""; }
+  }
   const adaSkema = /^[a-z][a-z0-9+.-]*:/i.test(s);
-  const aman = /^https?:\/\//i.test(s) || /^data:image\/(png|jpe?g|gif|webp|avif|svg\+xml)[;,]/i.test(s) || (!adaSkema && !s.startsWith("//"));
+  const aman = !adaSkema && !s.startsWith("//") && !s.startsWith("\\");
   return aman ? escapeHtml(s) : "";
 }
 function urlTautanAman(u) {
