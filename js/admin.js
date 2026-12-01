@@ -405,21 +405,29 @@ async function renderKelolaAdminJikaUtama() {
 
         <div class="bg-surface-container-lowest rounded-2xl p-6 border border-surface-container shadow-sm mb-6">
           <h2 class="text-lg font-bold text-on-surface tracking-tight mb-4">Undang Admin Baru</h2>
-          <form id="form-undang-admin" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div class="sm:col-span-2">
+          <form id="form-undang-admin" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div class="md:col-span-2">
               <label for="email-undangan" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Email Calon Admin</label>
               <input type="email" id="email-undangan" name="email" required placeholder="nama@email.com" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
               <p class="text-[11px] text-secondary mt-1.5">Setelah diundang, berikan <strong>kode undangan</strong> yang muncul kepada yang bersangkutan, lalu minta membuka <strong>admin/daftar.html</strong> dengan email yang sama.</p>
             </div>
+            <div>
+              <label for="peran-undangan" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Peran Admin</label>
+              <select id="peran-undangan" name="peran" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+                <option value="admin" selected>Admin Biasa</option>
+                <option value="utama">Admin Utama (kelola penuh)</option>
+              </select>
+              <p class="text-[11px] text-secondary mt-1.5">Admin Utama dapat mengundang dan mengelola hak akses admin lain.</p>
+            </div>
             <div class="flex items-end">
-              <button type="submit" class="w-full py-2.5 px-6 rounded-full bg-primary hover:bg-primary-container text-on-primary text-sm font-semibold tracking-wide shadow-sm hover:shadow-md transition-all active:scale-[0.98] min-h-[44px]">
+              <button type="submit" class="w-full py-2.5 px-6 rounded-full bg-primary hover:bg-primary-container text-on-primary text-sm font-semibold tracking-wide shadow-sm hover:shadow-md transition-all active:scale-[0.98] min-h-[44px] cursor-pointer">
                 Kirim Undangan
               </button>
             </div>
           </form>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+        <div class="grid grid-cols-1 gap-6 mb-6">
           <div class="bg-surface-container-lowest rounded-2xl border border-surface-container overflow-hidden shadow-sm">
             <div class="p-4 bg-surface-container-low border-b border-surface-container">
               <h3 class="text-sm font-bold text-on-surface">Undangan Menunggu Klaim</h3>
@@ -626,17 +634,28 @@ async function muatUndanganAdmin(page) {
   const offset = (page - 1) * BATAS_PER_HALAMAN;
   const paged = data.slice(offset, offset + BATAS_PER_HALAMAN);
 
-  el.innerHTML = paged.map(u => `
+  el.innerHTML = paged.map(u => {
+    const isUtama = u.peran === "utama";
+    const badgePeran = isUtama
+      ? '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-primary-fixed text-on-primary-fixed border border-primary/20">Utama</span>'
+      : '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-surface-container-high text-secondary">Admin</span>';
+    return `
     <tr class="hover:bg-surface-container-low/70 transition-colors border-b border-surface-container/60 last:border-b-0">
-      <td class="py-3.5 px-4 font-semibold text-on-surface">${escapeHtml(u.email)}${u.kode ? `<div class="mt-0.5 text-[11px] font-normal text-secondary">Kode undangan: <span class="font-mono font-semibold text-on-surface select-all">${escapeHtml(u.kode)}</span></div>` : ""}</td>
+      <td class="py-3.5 px-4 font-semibold text-on-surface">
+        <div class="flex flex-wrap items-center gap-2">
+          <span>${escapeHtml(u.email)}</span>
+          ${badgePeran}
+        </div>
+        ${u.kode ? `<div class="mt-0.5 text-[11px] font-normal text-secondary">Kode undangan: <span class="font-mono font-semibold text-on-surface select-all">${escapeHtml(u.kode)}</span></div>` : ""}
+      </td>
       <td class="py-3.5 px-4 text-secondary text-xs">${formatTanggal(u.dibuat_pada)}</td>
       <td class="py-3.5 px-4 text-right">
         <button type="button" data-aksi-undang="batalkan" data-email="${escapeHtml(u.email)}" title="Batalkan Undangan" aria-label="Batalkan Undangan" class="w-11 h-11 rounded-lg inline-flex items-center justify-center text-error bg-rose-50 hover:bg-rose-100 transition-all active:scale-95 focus:ring-2 focus:ring-error/20 cursor-pointer">
           <span class="material-symbols-outlined text-[18px]">cancel</span>
         </button>
       </td>
-    </tr>
-  `).join("");
+    </tr>`;
+  }).join("");
 
   renderBarisPaginasi("tabel-undangan-admin", total, page, (hal) => muatUndanganAdmin(hal));
 }
@@ -647,22 +666,44 @@ function pasangFormUndangAdmin(formId) {
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const email = form.email.value.trim();
+    const peran = form.peran?.value === "utama" ? "utama" : "admin";
     const { data: sesiUndang } = await supabaseClient.auth.getSession();
     const emailAdminSaatIni = sesiUndang?.session?.user?.email || null;
 
-    const { data: undanganBaru, error } = await supabaseClient.from("admin_undangan").insert({
+    let res = await supabaseClient.from("admin_undangan").insert({
       email,
       diundang_oleh: emailAdminSaatIni,
+      peran,
     }).select().single();
 
-    if (error) {
-      tampilkanToast(error.code === "23505" ? "Email tersebut sudah diundang sebelumnya." : "Gagal mengirimkan undangan.", "gagal");
-      console.error(error);
+    let jatuhCadanganPeran = false;
+    if (res.error && (res.error.code === "PGRST204" || res.error.code === "42703" || /peran/i.test(res.error.message || ""))) {
+      res = await supabaseClient.from("admin_undangan").insert({
+        email,
+        diundang_oleh: emailAdminSaatIni,
+      }).select().single();
+      jatuhCadanganPeran = !res.error && peran === "utama";
+    }
+
+    if (res.error) {
+      tampilkanToast(res.error.code === "23505" ? "Email tersebut sudah diundang sebelumnya." : "Gagal mengirimkan undangan.", "gagal");
+      console.error(res.error);
       return;
     }
 
+    const undanganBaru = res.data;
     const kodeBaru = undanganBaru && undanganBaru.kode;
-    tampilkanToast(kodeBaru ? `Undangan dibuat untuk ${email}. Berikan kode ini kepada yang bersangkutan: ${kodeBaru}` : `Undangan berhasil terkirim untuk ${email}.`, "sukses");
+    if (jatuhCadanganPeran) {
+      tampilkanToast(
+        kodeBaru
+          ? `Undangan dibuat (kode: ${kodeBaru}). Untuk otomatis menjadi Admin Utama saat mendaftar, jalankan SQL tahap 24, atau ubah perannya di Daftar Admin Aktif setelah akun terdaftar.`
+          : "Undangan terkirim. Ubah perannya menjadi Admin Utama di Daftar Admin Aktif setelah akun terdaftar (atau jalankan SQL tahap 24).",
+        "sukses"
+      );
+    } else {
+      const labelPeran = peran === "utama" ? "Admin Utama" : "Admin";
+      tampilkanToast(kodeBaru ? `Undangan ${labelPeran} dibuat untuk ${email}. Berikan kode ini: ${kodeBaru}` : `Undangan ${labelPeran} berhasil terkirim untuk ${email}.`, "sukses");
+    }
     form.reset();
     muatUndanganAdmin();
   });
@@ -685,6 +726,9 @@ function batalkanUndangan(email) {
   });
 }
 
+let _cacheAdminAktif = [];
+let _uidAdminSaatIni = null;
+
 async function muatDaftarAdminAktifUtama(page) {
   const el = document.getElementById("tabel-admin-aktif");
   if (!el) return;
@@ -695,7 +739,8 @@ async function muatDaftarAdminAktifUtama(page) {
   const { data, error } = await supabaseClient.from("admin_users").select("*").order("dibuat_pada");
   if (error) { el.innerHTML = `<tr><td colspan="4" class="py-4 px-4 text-center text-error text-xs">Gagal memuat data.</td></tr>`; return; }
 
-  const total = data ? data.length : 0;
+  _cacheAdminAktif = data || [];
+  const total = _cacheAdminAktif.length;
   if (!total) {
     el.innerHTML = `<tr><td colspan="4">${emptyState("Belum ada admin", "Undang admin pertama melalui formulir di atas.", { icon: "group_off" })}</td></tr>`;
     renderBarisPaginasi("tabel-admin-aktif", 0, 1, () => {});
@@ -704,14 +749,39 @@ async function muatDaftarAdminAktifUtama(page) {
 
   const { data: sesi } = await supabaseClient.auth.getSession();
   const emailSaatIni = sesi?.session?.user?.email;
+  const uidSaatIni = sesi?.session?.user?.id || null;
+  _uidAdminSaatIni = uidSaatIni;
 
   const offset = (page - 1) * BATAS_PER_HALAMAN;
-  const paged = data.slice(offset, offset + BATAS_PER_HALAMAN);
+  const paged = _cacheAdminAktif.slice(offset, offset + BATAS_PER_HALAMAN);
 
-  el.innerHTML = paged.map(a => `
+  el.innerHTML = paged.map(a => {
+    const adalahDiriSendiri = (uidSaatIni && a.id === uidSaatIni) || (!uidSaatIni && a.email === emailSaatIni);
+    const peranBaru = a.peran === "utama" ? "admin" : "utama";
+    const cekUbah = typeof HimpalubiHelpers !== "undefined"
+      ? HimpalubiHelpers.validasiAksiPeranAdmin({ semuaAdmin: _cacheAdminAktif, callerId: uidSaatIni, targetId: a.id, aksi: "ubah_peran", peranBaru })
+      : { diizinkan: !adalahDiriSendiri };
+    const cekCabut = typeof HimpalubiHelpers !== "undefined"
+      ? HimpalubiHelpers.validasiAksiPeranAdmin({ semuaAdmin: _cacheAdminAktif, callerId: uidSaatIni, targetId: a.id, aksi: "cabut" })
+      : { diizinkan: !adalahDiriSendiri };
+
+    const tombolPeran = cekUbah.diizinkan ? `
+      <button type="button" data-aksi-admin="ubah-peran" data-id="${escapeHtml(a.id)}" data-email="${escapeHtml(a.email)}" data-peran-baru="${peranBaru}" title="${peranBaru === "utama" ? "Jadikan Admin Utama" : "Turunkan ke Admin Biasa"}" aria-label="${peranBaru === "utama" ? "Jadikan Admin Utama" : "Turunkan ke Admin Biasa"} untuk ${escapeHtml(a.email)}" class="px-3 h-11 rounded-lg inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap ${peranBaru === "utama" ? "bg-primary-fixed text-on-primary-fixed hover:bg-primary-fixed-dim" : "bg-surface-container-low text-on-surface hover:bg-surface-container"} transition-all active:scale-95 cursor-pointer">
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">${peranBaru === "utama" ? "admin_panel_settings" : "person"}</span>
+        <span>${peranBaru === "utama" ? "Jadikan Utama" : "Jadikan Biasa"}</span>
+      </button>
+    ` : "";
+
+    const tombolCabut = cekCabut.diizinkan ? `
+      <button type="button" data-aksi-admin="cabut" data-id="${escapeHtml(a.id)}" data-email="${escapeHtml(a.email)}" title="Cabut Akses Admin" aria-label="Cabut Akses Admin ${escapeHtml(a.email)}" class="w-11 h-11 rounded-lg flex items-center justify-center text-error bg-rose-50 hover:bg-rose-100 transition-all active:scale-95 focus:ring-2 focus:ring-error/20 cursor-pointer">
+        <span class="material-symbols-outlined text-[18px]">person_remove</span>
+      </button>
+    ` : "";
+
+    return `
     <tr class="hover:bg-surface-container-low/70 transition-colors border-b border-surface-container/60 last:border-b-0">
       <td class="py-3.5 px-4 font-semibold text-on-surface">
-        ${escapeHtml(a.email)}${a.email === emailSaatIni ? ' <span class="text-xs text-primary font-bold">(Anda)</span>' : ""}
+        ${escapeHtml(a.email)}${adalahDiriSendiri ? ' <span class="text-xs text-primary font-bold">(Anda)</span>' : ""}
       </td>
       <td class="py-3.5 px-4">
         ${a.peran === "utama" 
@@ -720,24 +790,68 @@ async function muatDaftarAdminAktifUtama(page) {
       </td>
       <td class="py-3.5 px-4 text-secondary text-xs">${formatTanggal(a.dibuat_pada)}</td>
       <td class="py-3.5 px-4 text-right">
-        ${a.peran === "utama" ? '<span class="text-xs text-secondary">-</span>' : `
-          <div class="inline-flex items-center gap-1.5 justify-end">
-            <button type="button" data-aksi-admin="reset" data-id="${escapeHtml(a.id)}" data-email="${escapeHtml(a.email)}" title="Reset Kata Sandi" aria-label="Reset Kata Sandi" class="w-11 h-11 rounded-lg flex items-center justify-center text-amber-700 bg-amber-50 hover:bg-amber-100 transition-all active:scale-95 focus:ring-2 focus:ring-amber-500/20 cursor-pointer">
+        ${adalahDiriSendiri ? '<span class="text-xs text-secondary">-</span>' : `
+          <div class="inline-flex items-center gap-1.5 justify-end whitespace-nowrap">
+            ${tombolPeran}
+            <button type="button" data-aksi-admin="reset" data-id="${escapeHtml(a.id)}" data-email="${escapeHtml(a.email)}" title="Reset Kata Sandi" aria-label="Reset Kata Sandi ${escapeHtml(a.email)}" class="w-11 h-11 rounded-lg flex items-center justify-center text-amber-700 bg-amber-50 hover:bg-amber-100 transition-all active:scale-95 focus:ring-2 focus:ring-amber-500/20 cursor-pointer">
               <span class="material-symbols-outlined text-[18px]">lock_reset</span>
             </button>
-            <button type="button" data-aksi-admin="cabut" data-id="${escapeHtml(a.id)}" data-email="${escapeHtml(a.email)}" title="Cabut Akses Admin" aria-label="Cabut Akses Admin" class="w-11 h-11 rounded-lg flex items-center justify-center text-error bg-rose-50 hover:bg-rose-100 transition-all active:scale-95 focus:ring-2 focus:ring-error/20 cursor-pointer">
-              <span class="material-symbols-outlined text-[18px]">person_remove</span>
-            </button>
+            ${tombolCabut}
           </div>
         `}
       </td>
-    </tr>
-  `).join("");
+    </tr>`;
+  }).join("");
 
   renderBarisPaginasi("tabel-admin-aktif", total, page, (hal) => muatDaftarAdminAktifUtama(hal));
 }
 
+function ubahPeranAdmin(id, email, peranBaru) {
+  if (typeof HimpalubiHelpers !== "undefined") {
+    const cek = HimpalubiHelpers.validasiAksiPeranAdmin({
+      semuaAdmin: _cacheAdminAktif,
+      callerId: _uidAdminSaatIni,
+      targetId: id,
+      aksi: "ubah_peran",
+      peranBaru,
+    });
+    if (!cek.diizinkan) {
+      tampilkanToast(cek.alasan, "gagal");
+      return;
+    }
+  }
+  const keUtama = peranBaru === "utama";
+  tampilkanModalKonfirmasi({
+    judul: keUtama ? "Jadikan Admin Utama?" : "Turunkan ke Admin Biasa?",
+    pesan: keUtama
+      ? `Berikan hak pengelolaan penuh (Admin Utama) kepada ${email}? Admin ini nantinya juga dapat mengundang admin baru, mengatur peran, dan mereset kata sandi.`
+      : `Ubah peran ${email} menjadi Admin Biasa? Hak pengelolaan admin lain akan dicabut dari akun ini.`,
+    teksKonfirmasi: keUtama ? "Ya, Jadikan Utama" : "Ya, Jadikan Biasa",
+    teksBatal: "Batal",
+    ikon: keUtama ? "admin_panel_settings" : "person",
+    tipe: "info",
+    onKonfirmasi: async () => {
+      const { error } = await supabaseClient.from("admin_users").update({ peran: peranBaru }).eq("id", id);
+      if (error) { tampilkanToast("Gagal mengubah peran admin: " + error.message, "gagal"); console.error(error); return; }
+      tampilkanToast(`Peran ${email} diubah menjadi ${keUtama ? "Admin Utama" : "Admin Biasa"}.`, "sukses");
+      muatDaftarAdminAktifUtama();
+    }
+  });
+}
+
 function cabutAksesAdmin(id, email) {
+  if (typeof HimpalubiHelpers !== "undefined") {
+    const cek = HimpalubiHelpers.validasiAksiPeranAdmin({
+      semuaAdmin: _cacheAdminAktif,
+      callerId: _uidAdminSaatIni,
+      targetId: id,
+      aksi: "cabut",
+    });
+    if (!cek.diizinkan) {
+      tampilkanToast(cek.alasan, "gagal");
+      return;
+    }
+  }
   tampilkanModalKonfirmasi({
     judul: "Cabut Akses Admin?",
     pesan: `Cabut hak akses admin untuk ${email}? Akun login tidak dihapus, hanya akses ke dashboard admin yang dinonaktifkan.`,
@@ -1082,8 +1196,11 @@ function bacaBerkasAnggota(wb) {
 }
 
 // ---------- Unduh data anggota (lengkap, per angkatan) ----------
-const KOLOM_ANGGOTA_EXCEL = ["Nama", "NIM", "Angkatan", "Status", "Kepengurusan Saat Ini", "Riwayat Pengurus", "Jabatan / Keterangan",
-  "Program Studi", "No. WhatsApp", "Email", "Tempat Lahir", "Tanggal Lahir", "Tanggal Mendaftar (WIB)", "Status Pendaftaran", "Dicatat di Data (WIB)"];
+const KOLOM_ANGGOTA_EXCEL = (typeof HimpalubiHelpers !== "undefined" && HimpalubiHelpers.KOLOM_ANGGOTA_EXCEL) || [
+  "Nama", "NIM", "Angkatan", "Status", "Kepengurusan Saat Ini", "Riwayat Pengurus", "Jabatan / Keterangan",
+  "Program Studi", "No. WhatsApp", "Email", "Tempat Lahir", "Tanggal Lahir", "Alasan Bergabung",
+  "Tanggal Mendaftar (WIB)", "Status Pendaftaran", "Dicatat di Data (WIB)",
+];
 
 // Data kontak ada di tabel pendaftaran (hanya admin yang bisa membaca). Dicocokkan lewat NIM, atau nama bila salah satu NIM kosong.
 function cariPendaftarUntukAnggota(daftar, a) {
@@ -1119,6 +1236,7 @@ async function ambilDataAnggotaLengkap() {
       "Jabatan / Keterangan": a.jabatan || "",
       "Program Studi": p?.program_studi || "", "No. WhatsApp": p?.no_wa || "", Email: p?.email || "",
       "Tempat Lahir": p?.tempat_lahir || "", "Tanggal Lahir": p?.tanggal_lahir || "",
+      "Alasan Bergabung": p?.alasan || "",
       "Tanggal Mendaftar (WIB)": tanggalWib(p?.created_at), "Status Pendaftaran": p?.status || "",
       "Dicatat di Data (WIB)": tanggalWib(a.created_at),
       _pengurusAktif: keps.some(k => k.aktif),
@@ -1135,7 +1253,7 @@ async function isiPilihanAngkatanUnduh() {
   const daftar = [...new Set((data || []).map(r => String(r.angkatan || "").trim() || "Tanpa angkatan"))]
     .sort((a, b) => ((a === "Tanpa angkatan") - (b === "Tanpa angkatan")) || b.localeCompare(a));
   const lama = sel.value;
-  sel.innerHTML = `<option value="semua">Semua angkatan (satu sheet per angkatan)</option>` +
+  sel.innerHTML = `<option value="semua">Semua angkatan (data lengkap + rincian)</option>` +
     daftar.map(a => `<option value="${escapeHtml(a)}">${a === "Tanpa angkatan" ? "Tanpa angkatan" : "Angkatan " + escapeHtml(a)}</option>`).join("");
   sel.value = daftar.includes(lama) ? lama : "semua";
 }
@@ -1152,22 +1270,10 @@ async function unduhDataAnggotaExcel() {
     if (pilih !== "semua") baris = baris.filter(r => (r.Angkatan || "Tanpa angkatan") === pilih);
     if (!baris.length) { tampilkanToast("Tidak ada anggota untuk diunduh.", "gagal"); return; }
     const wb = XLSX.utils.book_new(), dipakai = new Set();
-    const bersih = (rows) => rows.map(({ _pengurusAktif, ...sisa }) => sisa);
-    if (pilih === "semua") {
-      const ringkas = kelompokkanPerAngkatan(baris).map(([ang, isi]) => ({
-        Angkatan: ang, "Jumlah Anggota": isi.length,
-        Aktif: isi.filter(r => r.Status === "Aktif").length, Nonaktif: isi.filter(r => r.Status !== "Aktif").length,
-        "Pengurus Aktif": isi.filter(r => r._pengurusAktif).length,
-      }));
-      ringkas.push({ Angkatan: "TOTAL", "Jumlah Anggota": baris.length, Aktif: baris.filter(r => r.Status === "Aktif").length,
-        Nonaktif: baris.filter(r => r.Status !== "Aktif").length, "Pengurus Aktif": baris.filter(r => r._pengurusAktif).length });
-      tambahSheetExcel(wb, "Ringkasan", ["Angkatan", "Jumlah Anggota", "Aktif", "Nonaktif", "Pengurus Aktif"], ringkas, dipakai, false);
-      tambahSheetExcel(wb, "Semua Angkatan", KOLOM_ANGGOTA_EXCEL, bersih(baris), dipakai, true);
-      kelompokkanPerAngkatan(baris).forEach(([ang, isi]) =>
-        tambahSheetExcel(wb, ang === "Tanpa angkatan" ? ang : `Angkatan ${ang}`, KOLOM_ANGGOTA_EXCEL, bersih(isi), dipakai, true));
-    } else {
-      tambahSheetExcel(wb, pilih === "Tanpa angkatan" ? pilih : `Angkatan ${pilih}`, KOLOM_ANGGOTA_EXCEL, bersih(baris), dipakai, true);
-    }
+    const sheets = (typeof HimpalubiHelpers !== "undefined" && HimpalubiHelpers.siapkanSheetAnggota)
+      ? HimpalubiHelpers.siapkanSheetAnggota(baris, pilih)
+      : [{ nama: pilih === "semua" ? "Semua Angkatan" : pilih, kolom: KOLOM_ANGGOTA_EXCEL, baris: baris.map(({ _pengurusAktif, ...s }) => s), bernomor: true }];
+    sheets.forEach(s => tambahSheetExcel(wb, s.nama, s.kolom, s.baris, dipakai, s.bernomor));
     const berkas = pilih === "semua"
       ? `data-anggota-himpalubi-semua-angkatan-${tanggalHariIni()}.xlsx`
       : `data-anggota-himpalubi-angkatan-${pilih.replace(/[^\w-]+/g, "-")}-${tanggalHariIni()}.xlsx`;
@@ -1175,7 +1281,7 @@ async function unduhDataAnggotaExcel() {
     tampilkanToast(
       d.dafGagal ? "Data diunduh, tetapi kontak (WhatsApp, email) tidak ikut karena data pendaftaran gagal dibaca."
         : d.kepGagal ? "Data diunduh, tetapi riwayat pengurus tidak ikut karena gagal dibaca."
-          : `${baris.length} anggota diunduh.`,
+          : `${baris.length} data lengkap anggota diunduh.`,
       d.dafGagal || d.kepGagal ? "gagal" : "sukses");
   } catch (err) {
     console.error(err);
@@ -1186,8 +1292,10 @@ async function unduhDataAnggotaExcel() {
 }
 
 // ---------- Unduh data pendaftar (salinan cadangan, semua isian formulir) ----------
-const KOLOM_PENDAFTAR_EXCEL = ["Waktu Daftar (WIB)", "Nama", "NIM", "Program Studi", "Angkatan", "No. WhatsApp", "Email",
-  "Tempat Lahir", "Tanggal Lahir", "Alasan Bergabung", "Status", "Persetujuan Data (WIB)", "ID Pendaftar"];
+const KOLOM_PENDAFTAR_EXCEL = (typeof HimpalubiHelpers !== "undefined" && HimpalubiHelpers.KOLOM_PENDAFTAR_EXCEL) || [
+  "Nama", "NIM", "Program Studi", "Angkatan", "No. WhatsApp", "Email",
+  "Tempat Lahir", "Tanggal Lahir", "Alasan Bergabung", "Status", "Waktu Daftar (WIB)", "Persetujuan Data (WIB)", "ID Pendaftar",
+];
 
 async function unduhPendaftarExcel() {
   const tombol = document.getElementById("tombol-unduh-excel-pendaftar");
@@ -1203,30 +1311,23 @@ async function unduhPendaftarExcel() {
     if (error) throw error;
     const semua = data || [];
     let baris = semua.map(p => ({
-      "Waktu Daftar (WIB)": tanggalWib(p.created_at), Nama: p.nama, NIM: p.nim || "", "Program Studi": p.program_studi || "",
+      Nama: p.nama, NIM: p.nim || "", "Program Studi": p.program_studi || "",
       Angkatan: String(p.angkatan || "").trim(), "No. WhatsApp": p.no_wa || "", Email: p.email || "",
       "Tempat Lahir": p.tempat_lahir || "", "Tanggal Lahir": p.tanggal_lahir || "", "Alasan Bergabung": p.alasan || "",
-      Status: p.status, "Persetujuan Data (WIB)": tanggalWib(p.setuju_pada), "ID Pendaftar": p.id,
+      Status: p.status, "Waktu Daftar (WIB)": tanggalWib(p.created_at),
+      "Persetujuan Data (WIB)": tanggalWib(p.setuju_pada), "ID Pendaftar": p.id,
     }));
     if (status !== "semua") baris = baris.filter(r => r.Status === status);
     if (angkatanPilih !== "semua") baris = baris.filter(r => (r.Angkatan || "Tanpa angkatan") === angkatanPilih);
     if (!baris.length) { tampilkanToast("Tidak ada data pendaftar untuk diunduh.", "gagal"); return; }
     const wb = XLSX.utils.book_new(), dipakai = new Set();
-    if (angkatanPilih === "semua") {
-      const ringkas = kelompokkanPerAngkatan(baris).map(([ang, isi]) => ({
-        Angkatan: ang, Total: isi.length, Menunggu: isi.filter(r => r.Status === "Menunggu").length,
-        Diterima: isi.filter(r => r.Status === "Diterima").length, Ditolak: isi.filter(r => r.Status === "Ditolak").length,
-      }));
-      tambahSheetExcel(wb, "Ringkasan", ["Angkatan", "Total", "Menunggu", "Diterima", "Ditolak"], ringkas, dipakai, false);
-      tambahSheetExcel(wb, "Semua Pendaftar", KOLOM_PENDAFTAR_EXCEL, baris, dipakai, true);
-      kelompokkanPerAngkatan(baris).forEach(([ang, isi]) =>
-        tambahSheetExcel(wb, ang === "Tanpa angkatan" ? ang : `Angkatan ${ang}`, KOLOM_PENDAFTAR_EXCEL, isi, dipakai, true));
-    } else {
-      tambahSheetExcel(wb, angkatanPilih === "Tanpa angkatan" ? angkatanPilih : `Angkatan ${angkatanPilih}`, KOLOM_PENDAFTAR_EXCEL, baris, dipakai, true);
-    }
+    const sheets = (typeof HimpalubiHelpers !== "undefined" && HimpalubiHelpers.siapkanSheetPendaftar)
+      ? HimpalubiHelpers.siapkanSheetPendaftar(baris, angkatanPilih)
+      : [{ nama: angkatanPilih === "semua" ? "Semua Pendaftar" : angkatanPilih, kolom: KOLOM_PENDAFTAR_EXCEL, baris, bernomor: true }];
+    sheets.forEach(s => tambahSheetExcel(wb, s.nama, s.kolom, s.baris, dipakai, s.bernomor));
     const bagian = [status !== "semua" ? status.toLowerCase() : null, angkatanPilih !== "semua" ? "angkatan-" + angkatanPilih.replace(/[^\w-]+/g, "-") : null].filter(Boolean).join("-");
     XLSX.writeFile(wb, `data-pendaftar-himpalubi${bagian ? "-" + bagian : ""}-${tanggalHariIni()}.xlsx`);
-    tampilkanToast(`${baris.length} data pendaftar diunduh.`, "sukses");
+    tampilkanToast(`${baris.length} data lengkap pendaftar diunduh.`, "sukses");
   } catch (err) {
     console.error(err);
     tampilkanToast("Gagal mengambil data pendaftar.", "gagal");
@@ -2334,11 +2435,36 @@ async function muatTabelKonten(kategori, tabelElId, page) {
   renderBarisPaginasi(tabelElId, total, page, (hal) => muatTabelKonten(kategori, tabelElId, hal));
 }
 
+function resetFormKonten(kategori) {
+  const cfg = KONTEN_CONFIG[kategori];
+  const form = document.getElementById(cfg.formId);
+  if (!form) return;
+  form.reset();
+  if (form.tanggal) form.tanggal.valueAsDate = new Date();
+  delete form.dataset.editId;
+  delete form.dataset.fotoLama;
+  delete form.dataset.jenisLama;
+  const preview = document.getElementById(cfg.fotoPreviewId);
+  if (preview) preview.innerHTML = "";
+  const judul = document.getElementById(cfg.judulFormId);
+  if (judul) judul.textContent = cfg.labelTambah;
+  const tombolSimpan = form.querySelector("button[type=submit]");
+  if (tombolSimpan) {
+    tombolSimpan.disabled = false;
+    tombolSimpan.textContent = "Simpan " + kategori;
+  }
+  document.getElementById(`batal-${kategori.toLowerCase()}`)?.classList.add("hidden");
+}
+
 function pasangFormKonten(formId, kategori) {
   const form = document.getElementById(formId);
   if (!form) return;
   const cfg = KONTEN_CONFIG[kategori];
   pasangPratinjauFoto(cfg.fotoInputId, cfg.fotoPreviewId);
+  document.getElementById(`batal-${kategori.toLowerCase()}`)?.addEventListener("click", () => {
+    resetFormKonten(kategori);
+    tampilkanToast(`Pengubahan ${kategori.toLowerCase()} dibatalkan.`, "sukses");
+  });
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -2392,13 +2518,7 @@ function pasangFormKonten(formId, kategori) {
     if (fotoLama && fotoLama !== fotoUrl) hapusFotoDariStorage(fotoLama);
 
     tampilkanToast(id ? "Perubahan berhasil disimpan." : "Data baru berhasil ditambahkan.", "sukses");
-    form.reset();
-    form.tanggal.valueAsDate = new Date();
-    delete form.dataset.editId;
-    delete form.dataset.fotoLama;
-    delete form.dataset.jenisLama;
-    document.getElementById(cfg.fotoPreviewId).innerHTML = "";
-    document.getElementById(cfg.judulFormId).textContent = cfg.labelTambah;
+    resetFormKonten(kategori);
     muatTabelKonten(kategori, cfg.tabelElId);
     muatRingkasan();
   });
@@ -2417,10 +2537,13 @@ async function editKonten(id, kategori) {
     form.jenis_kegiatan.value = data.jenis_kegiatan || "";
     form.dataset.jenisLama = data.jenis_kegiatan || "";
   }
+  const fileInput = document.getElementById(cfg.fotoInputId);
+  if (fileInput) fileInput.value = "";
   form.dataset.fotoLama = data.foto_url || "";
   tampilkanFotoLama(cfg.fotoPreviewId, data.foto_url);
   form.dataset.editId = id;
   document.getElementById(cfg.judulFormId).textContent = cfg.labelEdit;
+  document.getElementById(`batal-${kategori.toLowerCase()}`)?.classList.remove("hidden");
   form.scrollIntoView({ behavior: "smooth" });
 }
 
@@ -2585,11 +2708,34 @@ function pasangFilterKepengurusan() {
   document.getElementById("filter-kepengurusan")?.addEventListener("change", () => muatTabelOrang("Anggota", "tabel-anggota", 1));
 }
 
+function resetFormOrang(kategori) {
+  const cfg = ORANG_CONFIG[kategori];
+  const form = document.getElementById(cfg.formId);
+  if (!form) return;
+  form.reset();
+  delete form.dataset.editId;
+  delete form.dataset.fotoLama;
+  const preview = document.getElementById(cfg.fotoPreviewId);
+  if (preview) preview.innerHTML = "";
+  const judul = document.getElementById(cfg.judulFormId);
+  if (judul) judul.textContent = cfg.labelTambah;
+  const tombolSimpan = form.querySelector("button[type=submit]");
+  if (tombolSimpan) {
+    tombolSimpan.disabled = false;
+    tombolSimpan.textContent = "Simpan " + kategori;
+  }
+  document.getElementById("batal-anggota")?.classList.add("hidden");
+}
+
 function pasangFormOrang(formId, kategori) {
   const form = document.getElementById(formId);
   if (!form) return;
   const cfg = ORANG_CONFIG[kategori];
   pasangPratinjauFoto(cfg.fotoInputId, cfg.fotoPreviewId);
+  document.getElementById("batal-anggota")?.addEventListener("click", () => {
+    resetFormOrang(kategori);
+    tampilkanToast("Pengubahan anggota dibatalkan.", "sukses");
+  });
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -2626,7 +2772,7 @@ function pasangFormOrang(formId, kategori) {
     } catch (err) {
       tampilkanToast(err.message, "gagal");
       tombolSimpan.disabled = false;
-      tombolSimpan.textContent = cfg.labelTambah;
+      tombolSimpan.textContent = "Simpan " + kategori;
       return;
     }
 
@@ -2646,18 +2792,14 @@ function pasangFormOrang(formId, kategori) {
 
     const { error } = await query;
     tombolSimpan.disabled = false;
-    tombolSimpan.textContent = cfg.labelTambah;
+    tombolSimpan.textContent = "Simpan " + kategori;
     if (error) { tampilkanToast("Gagal menyimpan data.", "gagal"); console.error(error); return; }
 
     const fotoLama = form.dataset.fotoLama;
     if (fotoLama && fotoLama !== fotoUrl) hapusFotoDariStorage(fotoLama);
 
     tampilkanToast(id ? "Perubahan disimpan." : "Data berhasil ditambahkan.", "sukses");
-    form.reset();
-    delete form.dataset.editId;
-    delete form.dataset.fotoLama;
-    document.getElementById(cfg.fotoPreviewId).innerHTML = "";
-    document.getElementById(cfg.judulFormId).textContent = cfg.labelTambah;
+    resetFormOrang(kategori);
     muatTabelOrang(kategori, cfg.tabelElId);
     muatPilihanAnggota();
     muatRingkasan();
@@ -2671,6 +2813,8 @@ async function editOrang(id, kategori) {
   const form = document.getElementById(cfg.formId);
   form.nama.value = data.nama;
   form.jabatan.value = data.jabatan || "";
+  const fileInput = document.getElementById(cfg.fotoInputId);
+  if (fileInput) fileInput.value = "";
   form.dataset.fotoLama = data.foto_url || "";
   tampilkanFotoLama(cfg.fotoPreviewId, data.foto_url);
   form.status.value = data.status;
@@ -2678,6 +2822,7 @@ async function editOrang(id, kategori) {
   form.nim.value = data.nim || "";
   form.dataset.editId = id;
   document.getElementById(cfg.judulFormId).textContent = cfg.labelEdit;
+  document.getElementById("batal-anggota")?.classList.remove("hidden");
   form.scrollIntoView({ behavior: "smooth" });
 }
 
@@ -2707,24 +2852,124 @@ function hapusOrang(id, kategori) {
 // ================= KEPENGURUSAN (STRUKTUR PER PERIODE) =================
 let daftarAnggotaPilihan = [];
 let periodeBawaan = "";
+let modeAnggotaBaruStruktur = false;
 
 async function muatPilihanAnggota() {
   const { data, error } = await supabaseClient
-    .from("anggota").select("id, nama, angkatan, status").eq("kategori", "Anggota").order("nama");
+    .from("anggota").select("id, nama, nim, angkatan, jabatan, foto_url, status").eq("kategori", "Anggota").order("nama");
   if (error) { console.error(error); return; }
   daftarAnggotaPilihan = data || [];
   isiPilihanAnggota(document.getElementById("cari-anggota-struktur")?.value || "");
 }
 
-function isiPilihanAnggota(kata, terpilih) {
+function perbaruiInfoTerpilihStruktur() {
+  const infoEl = document.getElementById("info-sinkron-struktur");
   const select = document.getElementById("anggota-struktur");
+  if (!infoEl || !select) return;
+  if (modeAnggotaBaruStruktur || !select.value) {
+    infoEl.classList.add("hidden");
+    infoEl.textContent = "";
+    return;
+  }
+  const a = daftarAnggotaPilihan.find(x => x.id === select.value);
+  if (!a) {
+    infoEl.classList.add("hidden");
+    infoEl.textContent = "";
+    return;
+  }
+  const detail = [
+    a.nim ? `NIM/NIP: ${a.nim}` : "Belum ada NIM/NIP",
+    a.angkatan ? `Angkatan/Ket: ${a.angkatan}` : "Belum ada angkatan",
+    `Status: ${a.status || "Aktif"}`,
+  ].join(" \u00b7 ");
+  infoEl.textContent = `Tersinkron dengan data anggota: ${a.nama} (${detail}).`;
+  infoEl.classList.remove("hidden");
+}
+
+function perbaruiInfoSinkronInlineStruktur() {
+  const infoEl = document.getElementById("info-sinkron-inline");
+  if (!infoEl) return;
+  if (!modeAnggotaBaruStruktur) {
+    infoEl.classList.add("hidden");
+    infoEl.textContent = "";
+    return;
+  }
+  const nama = document.getElementById("nama-baru-struktur")?.value.trim() || "";
+  const nim = document.getElementById("nim-baru-struktur")?.value.trim() || "";
+  if (!nama && !nim) {
+    infoEl.classList.add("hidden");
+    infoEl.textContent = "";
+    return;
+  }
+  const cocok = typeof HimpalubiHelpers !== "undefined"
+    ? HimpalubiHelpers.cocokkanAnggota(daftarAnggotaPilihan, { nim, nama })
+    : cocokkanAnggota(daftarAnggotaPilihan, { nim, nama });
+  if (cocok) {
+    const b = cocok.baris;
+    infoEl.textContent = `Sinkronisasi otomatis: sudah ditemukan "${b.nama}"${b.nim ? ` (NIM ${b.nim})` : ""} di daftar anggota. Saat disimpan, jabatan ini langsung dihubungkan tanpa membuat data ganda.`;
+    infoEl.classList.remove("hidden");
+  } else {
+    infoEl.classList.add("hidden");
+    infoEl.textContent = "";
+  }
+}
+
+function aturModeAnggotaBaruStruktur(aktif, kataAwal) {
+  modeAnggotaBaruStruktur = !!aktif;
+  const panel = document.getElementById("panel-anggota-baru-struktur");
+  const select = document.getElementById("anggota-struktur");
+  const namaInput = document.getElementById("nama-baru-struktur");
+  const nimInput = document.getElementById("nim-baru-struktur");
+  const tombolToggle = document.getElementById("tombol-toggle-anggota-baru");
+
+  if (panel) panel.hidden = !modeAnggotaBaruStruktur;
+  if (select) {
+    select.required = !modeAnggotaBaruStruktur;
+    select.disabled = modeAnggotaBaruStruktur;
+  }
+  if (namaInput) namaInput.required = modeAnggotaBaruStruktur;
+
+  if (tombolToggle) {
+    const spanTeks = tombolToggle.querySelector("span:last-child");
+    if (spanTeks) spanTeks.textContent = modeAnggotaBaruStruktur ? "Tutup isian orang baru" : "Tambah orang baru langsung";
+  }
+
+  if (modeAnggotaBaruStruktur && kataAwal) {
+    const bersih = kataAwal.trim();
+    if (/^\d[\dA-Za-z-]*$/.test(bersih) && nimInput && !nimInput.value.trim()) {
+      nimInput.value = bersih;
+    } else if (namaInput && !namaInput.value.trim()) {
+      namaInput.value = bersih;
+    }
+  }
+  perbaruiInfoTerpilihStruktur();
+  perbaruiInfoSinkronInlineStruktur();
+}
+
+function isiPilihanAnggota(kata, terpilih, otomatisBukaBaru) {
+  const select = document.getElementById("anggota-struktur");
+  const statusEl = document.getElementById("status-cari-struktur");
   if (!select) return;
   const nilai = terpilih ?? select.value;
-  const kunci = kata.trim().toLowerCase();
-  const cocok = daftarAnggotaPilihan.filter(a => !kunci || a.nama.toLowerCase().includes(kunci) || a.id === nilai);
+  const kunci = String(kata || "").trim();
+  const cocok = typeof HimpalubiHelpers !== "undefined"
+    ? HimpalubiHelpers.cariKandidatAnggota(daftarAnggotaPilihan, kunci, nilai)
+    : daftarAnggotaPilihan.filter(a => !kunci || a.nama.toLowerCase().includes(kunci.toLowerCase()) || a.id === nilai);
+
   select.innerHTML = `<option value="">Pilih anggota...</option>` + cocok.map(a =>
-    `<option value="${a.id}"${a.id === nilai ? " selected" : ""}>${escapeHtml(a.nama)}${a.angkatan ? ` (${escapeHtml(a.angkatan)})` : ""}${a.status === "Nonaktif" ? " - nonaktif" : ""}</option>`
+    `<option value="${a.id}"${a.id === nilai ? " selected" : ""}>${escapeHtml(a.nama)}${a.nim ? ` - ${escapeHtml(a.nim)}` : ""}${a.angkatan ? ` (${escapeHtml(a.angkatan)})` : ""}${a.status === "Nonaktif" ? " - nonaktif" : ""}</option>`
   ).join("");
+
+  if (statusEl) {
+    if (!kunci) statusEl.textContent = `${daftarAnggotaPilihan.length} anggota tersedia.`;
+    else if (cocok.length) statusEl.textContent = `Ditemukan ${cocok.length} anggota yang cocok.`;
+    else statusEl.textContent = "Tidak ditemukan di daftar anggota. Silakan isi data orang baru di bawah.";
+  }
+
+  if (otomatisBukaBaru && kunci.length >= 2 && cocok.length === 0 && !document.getElementById("form-struktur")?.dataset.editId) {
+    aturModeAnggotaBaruStruktur(true, kunci);
+  }
+  perbaruiInfoTerpilihStruktur();
 }
 
 async function isiPeriodeBawaan() {
@@ -2762,7 +3007,8 @@ async function muatTabelKepengurusan(page) {
 
   const saran = document.getElementById("saran-divisi");
   if (saran) {
-    const unik = [...new Set(["BPH", ...(data || []).map(k => k.divisi)])];
+    const standar = typeof HimpalubiHelpers !== "undefined" ? HimpalubiHelpers.DIVISI_STANDAR : ["Pelindung & Penanggung Jawab", "Pembina Dosen", "Dewan Pertimbangan Organisasi (DPO)", "BPH"];
+    const unik = [...new Set([...standar, ...(data || []).map(k => k.divisi)])];
     saran.innerHTML = unik.map(d => `<option value="${escapeHtml(d)}"></option>`).join("");
   }
 
@@ -2803,8 +3049,21 @@ async function muatTabelKepengurusan(page) {
 function setelSimpanKepengurusan(form) {
   form.reset();
   delete form.dataset.editId;
+  aturModeAnggotaBaruStruktur(false);
+  ["nama-baru-struktur", "nim-baru-struktur", "angkatan-baru-struktur", "foto-baru-struktur", "cari-anggota-struktur"].forEach(idEl => {
+    const el = document.getElementById(idEl);
+    if (el) el.value = "";
+  });
+  const pv = document.getElementById("preview-foto-baru-struktur");
+  if (pv) pv.innerHTML = "";
   document.getElementById("judul-form-struktur").textContent = "Tambah Pengurus Baru";
+  document.getElementById("batal-struktur")?.classList.add("hidden");
   document.getElementById("periode-struktur").value = periodeBawaan;
+  const tombolSimpan = form.querySelector("button[type=submit]");
+  if (tombolSimpan) {
+    tombolSimpan.disabled = false;
+    tombolSimpan.textContent = "Simpan Pengurus";
+  }
   isiPilihanAnggota("", "");
 }
 
@@ -2812,7 +3071,29 @@ function pasangFormKepengurusan() {
   const form = document.getElementById("form-struktur");
   if (!form) return;
 
-  document.getElementById("cari-anggota-struktur")?.addEventListener("input", (e) => isiPilihanAnggota(e.target.value));
+  pasangPratinjauFoto("foto-baru-struktur", "preview-foto-baru-struktur");
+  document.getElementById("cari-anggota-struktur")?.addEventListener("input", (e) => isiPilihanAnggota(e.target.value, undefined, true));
+  document.getElementById("anggota-struktur")?.addEventListener("change", perbaruiInfoTerpilihStruktur);
+  document.getElementById("tombol-toggle-anggota-baru")?.addEventListener("click", () => {
+    const cari = document.getElementById("cari-anggota-struktur")?.value || "";
+    aturModeAnggotaBaruStruktur(!modeAnggotaBaruStruktur, cari);
+  });
+  document.getElementById("tombol-batal-anggota-baru")?.addEventListener("click", () => aturModeAnggotaBaruStruktur(false));
+  document.getElementById("nama-baru-struktur")?.addEventListener("input", perbaruiInfoSinkronInlineStruktur);
+  document.getElementById("nim-baru-struktur")?.addEventListener("input", perbaruiInfoSinkronInlineStruktur);
+  document.getElementById("batal-struktur")?.addEventListener("click", () => {
+    setelSimpanKepengurusan(form);
+    tampilkanToast("Pengubahan pengurus dibatalkan.", "sukses");
+  });
+  form.querySelectorAll("[data-divisi-cepat]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const divInput = document.getElementById("divisi-struktur");
+      if (divInput) divInput.value = btn.dataset.divisiCepat || "";
+      const jabInput = document.getElementById("jabatan-struktur");
+      if (jabInput && !jabInput.value.trim()) jabInput.focus();
+    });
+  });
+
   muatPilihanAnggota();
   isiPeriodeBawaan();
 
@@ -2821,18 +3102,93 @@ function pasangFormKepengurusan() {
     const id = form.dataset.editId;
     const periode = form.periode.value.trim().replace(/\s*[-\u2013\u2014]\s*/, "/");
     const cocokPeriode = periode.match(/^(\d{4})\/(\d{4})$/);
-    if (!form.anggota_id.value) { tampilkanToast("Pilih anggota terlebih dahulu.", "gagal"); return; }
     if (!cocokPeriode || Number(cocokPeriode[2]) !== Number(cocokPeriode[1]) + 1) {
       tampilkanToast("Periode adalah satu tahun, contoh: 2026/2027 atau 2026-2027.", "gagal");
       return;
     }
 
+    const jabatanBersih = form.jabatan.value.trim();
+    const namaBaru = document.getElementById("nama-baru-struktur")?.value.trim() || "";
+    const nimBaru = document.getElementById("nim-baru-struktur")?.value.trim() || "";
+    const angkatanBaru = document.getElementById("angkatan-baru-struktur")?.value.trim() || "";
+
     const tombol = form.querySelector("button[type=submit]");
     tombol.disabled = true;
+    tombol.textContent = "Menyimpan...";
+
+    let fotoBaruUrl = null;
+    if (modeAnggotaBaruStruktur) {
+      try {
+        fotoBaruUrl = await unggahFotoJikaAda("foto-baru-struktur", null, 500);
+      } catch (err) {
+        tampilkanToast(err.message, "gagal");
+        tombol.disabled = false;
+        tombol.textContent = "Simpan Pengurus";
+        return;
+      }
+    }
+
+    const rencana = typeof HimpalubiHelpers !== "undefined"
+      ? HimpalubiHelpers.rencanaSimpanStruktur(daftarAnggotaPilihan, {
+          mode: modeAnggotaBaruStruktur ? "baru" : "pilih",
+          selectedId: form.anggota_id.value,
+          nama: namaBaru,
+          nim: nimBaru,
+          angkatan: angkatanBaru,
+          foto_url: fotoBaruUrl,
+        })
+      : {
+          valid: !!form.anggota_id.value,
+          aksi: "pakai_ada",
+          anggotaId: form.anggota_id.value,
+          alasan: "Pilih anggota terlebih dahulu.",
+        };
+
+    if (!rencana.valid) {
+      tombol.disabled = false;
+      tombol.textContent = "Simpan Pengurus";
+      tampilkanToast(rencana.alasan, "gagal");
+      return;
+    }
+
+    let anggotaId = rencana.anggotaId;
+    let catatanSinkron = "";
+
+    if (rencana.aksi === "buat_baru") {
+      const { data: baru, error: errAnggota } = await supabaseClient
+        .from("anggota")
+        .insert({
+          ...rencana.dataBaru,
+          jabatan: jabatanBersih || null,
+          status: "Aktif",
+          kategori: "Anggota",
+        })
+        .select()
+        .single();
+      if (errAnggota || !baru) {
+        tombol.disabled = false;
+        tombol.textContent = "Simpan Pengurus";
+        tampilkanToast("Gagal menambahkan anggota baru: " + (errAnggota?.message || "kesalahan tidak diketahui"), "gagal");
+        console.error(errAnggota);
+        return;
+      }
+      anggotaId = baru.id;
+      catatanSinkron = " dan ditambahkan ke daftar anggota";
+    } else if (rencana.aksi === "sinkron_ada") {
+      if (rencana.patch && Object.keys(rencana.patch).length) {
+        const { error: errPatch } = await supabaseClient
+          .from("anggota")
+          .update(rencana.patch)
+          .eq("id", anggotaId);
+        if (errPatch) console.warn("Gagal melengkapi data anggota saat sinkron:", errPatch);
+      }
+      catatanSinkron = ` dan disinkronkan dengan data "${rencana.barisCocok.nama}"`;
+    }
+
     const payload = {
-      anggota_id: form.anggota_id.value,
+      anggota_id: anggotaId,
       periode,
-      jabatan: form.jabatan.value.trim(),
+      jabatan: jabatanBersih,
       divisi: form.divisi.value.trim(),
       urutan: form.urutan.value ? parseInt(form.urutan.value, 10) : null,
       aktif: form.aktif.value === "true",
@@ -2842,6 +3198,7 @@ function pasangFormKepengurusan() {
       : supabaseClient.from("kepengurusan").insert(payload);
     const { error } = await query;
     tombol.disabled = false;
+    tombol.textContent = "Simpan Pengurus";
     if (error) {
       const duplikat = error.code === "23505";
       tampilkanToast(duplikat ? "Jabatan yang sama untuk anggota dan periode ini sudah ada." : "Gagal menyimpan data.", "gagal");
@@ -2849,8 +3206,9 @@ function pasangFormKepengurusan() {
       return;
     }
 
-    tampilkanToast(id ? "Perubahan disimpan." : "Pengurus berhasil ditambahkan.", "sukses");
+    tampilkanToast(id ? "Perubahan disimpan." : `Pengurus berhasil disimpan${catatanSinkron}.`, "sukses");
     setelSimpanKepengurusan(form);
+    await muatPilihanAnggota();
     muatTabelKepengurusan();
     muatTabelOrang("Anggota", "tabel-anggota");
     muatRingkasan();
@@ -2861,6 +3219,7 @@ async function editKepengurusan(id) {
   const { data } = await supabaseClient.from("kepengurusan").select("*").eq("id", id).single();
   if (!data) return;
   const form = document.getElementById("form-struktur");
+  aturModeAnggotaBaruStruktur(false);
   document.getElementById("cari-anggota-struktur").value = "";
   isiPilihanAnggota("", data.anggota_id);
   form.periode.value = data.periode;
@@ -2870,6 +3229,7 @@ async function editKepengurusan(id) {
   form.aktif.value = data.aktif ? "true" : "false";
   form.dataset.editId = id;
   document.getElementById("judul-form-struktur").textContent = "Edit Data Pengurus";
+  document.getElementById("batal-struktur")?.classList.remove("hidden");
   form.scrollIntoView({ behavior: "smooth" });
 }
 
@@ -3540,9 +3900,22 @@ async function muatDaftarProgramAdmin(page) {
   renderBarisPaginasi("daftar-program-admin", total, page, (hal) => muatDaftarProgramAdmin(hal));
 }
 
+function resetFormProgram() {
+  const form = document.getElementById("form-program");
+  if (!form) return;
+  form.reset();
+  delete form.dataset.editId;
+  document.getElementById("judul-form-program").textContent = "Tambah Program Kerja";
+  document.getElementById("batal-program")?.classList.add("hidden");
+}
+
 function pasangFormProgram(formId) {
   const form = document.getElementById(formId);
   if (!form) return;
+  document.getElementById("batal-program")?.addEventListener("click", () => {
+    resetFormProgram();
+    tampilkanToast("Pengubahan program kerja dibatalkan.", "sukses");
+  });
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const id = form.dataset.editId;
@@ -3560,9 +3933,7 @@ function pasangFormProgram(formId) {
     if (error) { tampilkanToast("Gagal menyimpan program kerja.", "gagal"); console.error(error); return; }
 
     tampilkanToast(id ? "Perubahan berhasil disimpan." : "Program kerja berhasil ditambahkan.", "sukses");
-    form.reset();
-    delete form.dataset.editId;
-    document.getElementById("judul-form-program").textContent = "Tambah Program Kerja";
+    resetFormProgram();
     muatDaftarProgramAdmin();
   });
 }
@@ -3577,6 +3948,7 @@ async function editProgram(id) {
   form.deskripsi.value = data.deskripsi || "";
   form.dataset.editId = id;
   document.getElementById("judul-form-program").textContent = "Edit Program Kerja";
+  document.getElementById("batal-program")?.classList.remove("hidden");
   form.scrollIntoView({ behavior: "smooth" });
 }
 
@@ -3598,6 +3970,25 @@ function hapusProgram(id) {
 }
 
 // ================= PENGATURAN WEBSITE =================
+let _snapshotPengaturan = null;
+
+function ambilSnapshotFormPengaturan(form) {
+  const snap = {};
+  if (!form) return snap;
+  Array.from(form.elements).forEach(el => {
+    if (el.name && !el.disabled) snap[el.name] = el.value;
+  });
+  return snap;
+}
+
+function perbaruiTombolBatalPengaturan() {
+  const form = document.getElementById("form-pengaturan");
+  const tombol = document.getElementById("batal-pengaturan");
+  if (!form || !tombol || !_snapshotPengaturan) return;
+  const berubah = Object.keys(_snapshotPengaturan).some(k => form[k] && form[k].value !== _snapshotPengaturan[k]);
+  tombol.classList.toggle("hidden", !berubah);
+}
+
 async function muatFormPengaturan() {
   const form = document.getElementById("form-pengaturan");
   if (!form) return;
@@ -3651,11 +4042,27 @@ async function muatFormPengaturan() {
     input.disabled = !kolomKontakAda;
     if (!kolomKontakAda) input.placeholder = "Aktif setelah SQL tahap 16 dijalankan";
   });
+
+  _snapshotPengaturan = ambilSnapshotFormPengaturan(form);
+  perbaruiTombolBatalPengaturan();
 }
 
 function pasangFormPengaturan(formId) {
   const form = document.getElementById(formId);
   if (!form) return;
+  form.addEventListener("input", perbaruiTombolBatalPengaturan);
+  form.addEventListener("change", perbaruiTombolBatalPengaturan);
+  document.getElementById("batal-pengaturan")?.addEventListener("click", () => {
+    if (!_snapshotPengaturan) return;
+    Object.keys(_snapshotPengaturan).forEach(k => {
+      if (form[k] && !form[k].disabled) form[k].value = _snapshotPengaturan[k];
+    });
+    const pesanEl = document.getElementById("pesan-pengaturan");
+    if (pesanEl) { pesanEl.className = ""; pesanEl.textContent = ""; }
+    perbaruiTombolBatalPengaturan();
+    tampilkanToast("Perubahan pengaturan dibatalkan dan dikembalikan ke data tersimpan.", "sukses");
+  });
+
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const pesanEl = document.getElementById("pesan-pengaturan");
@@ -3697,6 +4104,8 @@ function pasangFormPengaturan(formId) {
       console.error(error);
       return;
     }
+    _snapshotPengaturan = ambilSnapshotFormPengaturan(form);
+    perbaruiTombolBatalPengaturan();
     pesanEl.className = "form-message success";
     pesanEl.textContent = "Pengaturan website berhasil diperbarui dan disinkronkan.";
     tampilkanToast("Pengaturan berhasil disimpan.", "sukses");
@@ -3762,9 +4171,22 @@ function aturPilihanHalamanFaq(ada) {
     : "Aktif setelah SQL tahap 18 dijalankan. Sebelum itu semua FAQ tampil di halaman Tentang.";
 }
 
+function resetFormFaq() {
+  const form = document.getElementById("form-faq");
+  if (!form) return;
+  form.reset();
+  delete form.dataset.editId;
+  document.getElementById("judul-form-faq").textContent = "Tambah Pertanyaan Baru";
+  document.getElementById("batal-faq")?.classList.add("hidden");
+}
+
 function pasangFormFaq(formId) {
   const form = document.getElementById(formId);
   if (!form) return;
+  document.getElementById("batal-faq")?.addEventListener("click", () => {
+    resetFormFaq();
+    tampilkanToast("Pengubahan FAQ dibatalkan.", "sukses");
+  });
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const id = form.dataset.editId;
@@ -3780,9 +4202,7 @@ function pasangFormFaq(formId) {
     const { error } = await query;
     if (error) { tampilkanToast("Gagal menyimpan FAQ.", "gagal"); console.error(error); return; }
     tampilkanToast(id ? "Perubahan FAQ disimpan." : "FAQ baru berhasil ditambahkan.", "sukses");
-    form.reset();
-    delete form.dataset.editId;
-    document.getElementById("judul-form-faq").textContent = "Tambah Pertanyaan Baru";
+    resetFormFaq();
     muatTabelFaq();
   });
 }
@@ -3797,6 +4217,7 @@ async function editFaq(id) {
   if (form.halaman) form.halaman.value = data.halaman || "tentang";
   form.dataset.editId = id;
   document.getElementById("judul-form-faq").textContent = "Edit Pertanyaan FAQ";
+  document.getElementById("batal-faq")?.classList.remove("hidden");
   form.scrollIntoView({ behavior: "smooth" });
 }
 
@@ -3859,10 +4280,31 @@ async function muatTabelTestimoni(page) {
   renderBarisPaginasi("tabel-testimoni", total, page, (hal) => muatTabelTestimoni(hal));
 }
 
+function resetFormTestimoni() {
+  const form = document.getElementById("form-testimoni");
+  if (!form) return;
+  form.reset();
+  delete form.dataset.editId;
+  delete form.dataset.fotoLama;
+  const pv = document.getElementById("preview-foto_url-testimoni");
+  if (pv) pv.innerHTML = "";
+  document.getElementById("judul-form-testimoni").textContent = "Tambah Testimoni Baru";
+  const tombolSimpan = form.querySelector("button[type=submit]");
+  if (tombolSimpan) {
+    tombolSimpan.disabled = false;
+    tombolSimpan.textContent = "Simpan Testimoni";
+  }
+  document.getElementById("batal-testimoni")?.classList.add("hidden");
+}
+
 function pasangFormTestimoni(formId) {
   const form = document.getElementById(formId);
   if (!form) return;
   pasangPratinjauFoto("foto_url-testimoni", "preview-foto_url-testimoni");
+  document.getElementById("batal-testimoni")?.addEventListener("click", () => {
+    resetFormTestimoni();
+    tampilkanToast("Pengubahan testimoni dibatalkan.", "sukses");
+  });
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -3901,11 +4343,7 @@ function pasangFormTestimoni(formId) {
     const fotoLama = form.dataset.fotoLama;
     if (fotoLama && fotoLama !== fotoUrl) hapusFotoDariStorage(fotoLama);
     tampilkanToast(id ? "Perubahan disimpan." : "Testimoni baru berhasil ditambahkan.", "sukses");
-    form.reset();
-    delete form.dataset.editId;
-    delete form.dataset.fotoLama;
-    document.getElementById("preview-foto_url-testimoni").innerHTML = "";
-    document.getElementById("judul-form-testimoni").textContent = "Tambah Testimoni Baru";
+    resetFormTestimoni();
     muatTabelTestimoni();
   });
 }
@@ -3917,11 +4355,14 @@ async function editTestimoni(id) {
   form.nama.value = data.nama;
   form.jabatan.value = data.jabatan || "";
   form.isi.value = data.isi;
+  const fileInput = document.getElementById("foto_url-testimoni");
+  if (fileInput) fileInput.value = "";
   form.dataset.fotoLama = data.foto_url || "";
   tampilkanFotoLama("preview-foto_url-testimoni", data.foto_url);
   form.urutan.value = data.urutan ?? "";
   form.dataset.editId = id;
   document.getElementById("judul-form-testimoni").textContent = "Edit Testimoni";
+  document.getElementById("batal-testimoni")?.classList.remove("hidden");
   form.scrollIntoView({ behavior: "smooth" });
 }
 
@@ -4004,6 +4445,7 @@ document.addEventListener("click", (e) => {
   if (tombol.dataset.aksiUndang === "batalkan") batalkanUndangan(email);
   else if (tombol.dataset.aksiAdmin === "reset") bukaModalResetSandi(tombol.dataset.id, email);
   else if (tombol.dataset.aksiAdmin === "cabut") cabutAksesAdmin(tombol.dataset.id, email);
+  else if (tombol.dataset.aksiAdmin === "ubah-peran") ubahPeranAdmin(tombol.dataset.id, email, tombol.dataset.peranBaru);
 });
 
 // ================= MITRA & LOKASI (lokasi kampus, UKM, tautan situs kampus) =================

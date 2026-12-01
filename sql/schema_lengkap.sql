@@ -89,15 +89,20 @@ CREATE FUNCTION public.cek_undangan_admin() RETURNS trigger
     AS $$
 declare
   v_kode text;
+  v_peran text;
 begin
-  select kode into v_kode
+  select kode, coalesce(peran, 'admin') into v_kode, v_peran
   from admin_undangan
   where lower(email) = lower(new.email);
 
   if v_kode is not null
      and lower(v_kode) = lower(btrim(coalesce(new.raw_user_meta_data ->> 'kode_undangan', ''))) then
 
-    insert into admin_users (id, email) values (new.id, new.email)
+    if v_peran not in ('admin', 'utama') then
+      v_peran := 'admin';
+    end if;
+
+    insert into admin_users (id, email, peran) values (new.id, new.email, v_peran)
     on conflict (id) do nothing;
 
     delete from admin_undangan where lower(email) = lower(new.email);
@@ -175,7 +180,9 @@ CREATE TABLE public.admin_undangan (
     email text NOT NULL,
     diundang_oleh text,
     dibuat_pada timestamp with time zone DEFAULT now() NOT NULL,
-    kode text DEFAULT substr(replace((gen_random_uuid())::text, '-'::text, ''::text), 1, 12) NOT NULL
+    kode text DEFAULT substr(replace((gen_random_uuid())::text, '-'::text, ''::text), 1, 12) NOT NULL,
+    peran text DEFAULT 'admin'::text NOT NULL,
+    CONSTRAINT admin_undangan_peran_check CHECK ((peran = ANY (ARRAY['admin'::text, 'utama'::text])))
 );
 
 

@@ -1264,9 +1264,29 @@ async function muatAnggota(elId) {
   }
 
   const peta = await petaKepengurusan(data.map(a => a.id));
+  const Helpers = typeof window !== "undefined" ? window.HimpalubiHelpers : null;
+  const anggotaMahasiswa = data.filter(a => {
+    if (Helpers && typeof Helpers.apakahPimpinanNonMahasiswa === "function") {
+      return !Helpers.apakahPimpinanNonMahasiswa(a, peta[a.id]?.aktif || []);
+    }
+    return true;
+  });
+
+  if (!anggotaMahasiswa.length) {
+    el.innerHTML = emptyState(
+      "Belum ada data anggota mahasiswa",
+      "Saat ini direktori data anggota himpunan belum diunggah ke database. Data akan tampil di sini setelah ditambahkan oleh pengurus.",
+      {
+        icon: "groups",
+        btnText: "Daftar Jadi Anggota",
+        btnHref: "pendaftaran.html"
+      }
+    );
+    return;
+  }
 
   const kelompok = {};
-  data.forEach(a => {
+  anggotaMahasiswa.forEach(a => {
     const k = a.angkatan || "Lainnya";
     (kelompok[k] = kelompok[k] || []).push(a);
   });
@@ -1276,7 +1296,7 @@ async function muatAnggota(elId) {
     .map(angkatan => `
       <section class="group-block" aria-label="Angkatan ${escapeHtml(angkatan)}">
         <div class="group-head">
-          <h2>Angkatan ${escapeHtml(angkatan)}</h2>
+          <h2>${/^\d{4}$/.test(angkatan) ? "Angkatan " + escapeHtml(angkatan) : escapeHtml(angkatan)}</h2>
           <span class="group-head__meta">${kelompok[angkatan].length} mahasiswa</span>
         </div>
         <div class="people-grid">
@@ -1385,22 +1405,163 @@ function tabPeriodeStruktur(daftar, terpilih) {
 }
 
 function kelompokDivisiHtml(kartu) {
-  const kelompok = {};
-  kartu.forEach(k => {
-    const nama = k.divisi || "Lainnya";
-    (kelompok[nama] = kelompok[nama] || []).push(k.orang);
-  });
-  return urutkanDivisi(Object.keys(kelompok)).map(divisi => `
-    <section class="group-block" aria-label="${escapeHtml(divisi)}">
-      <div class="group-head">
-        <h2>${escapeHtml(divisi)}</h2>
-        <span class="group-head__meta">${kelompok[divisi].length} fungsionaris</span>
+  const Helpers = typeof window !== "undefined" ? window.HimpalubiHelpers : null;
+  if (!Helpers || typeof Helpers.susunBaganStruktur !== "function") {
+    const kelompok = {};
+    kartu.forEach(k => {
+      const nama = k.divisi || "Lainnya";
+      (kelompok[nama] = kelompok[nama] || []).push(k.orang);
+    });
+    return urutkanDivisi(Object.keys(kelompok)).map(divisi => `
+      <section class="group-block" aria-label="${escapeHtml(divisi)}">
+        <div class="group-head">
+          <h2>${escapeHtml(divisi)}</h2>
+          <span class="group-head__meta">${kelompok[divisi].length} fungsionaris</span>
+        </div>
+        <div class="people-grid${divisi === "BPH" ? " people-grid--lead" : ""}">
+          ${kelompok[divisi].map(o => kartuAnggota(o, divisi === "BPH")).join("")}
+        </div>
+      </section>
+    `).join("");
+  }
+
+  const bagan = Helpers.susunBaganStruktur(kartu);
+  const punyaTingkatKhusus = bagan.pelindung.length > 0 || bagan.pembina.length > 0 || bagan.dpo.length > 0;
+  if (!punyaTingkatKhusus) {
+    const kelompok = {};
+    kartu.forEach(k => {
+      const nama = k.divisi || "Lainnya";
+      (kelompok[nama] = kelompok[nama] || []).push(k.orang);
+    });
+    return urutkanDivisi(Object.keys(kelompok)).map(divisi => `
+      <section class="group-block" aria-label="${escapeHtml(divisi)}">
+        <div class="group-head">
+          <h2>${escapeHtml(divisi)}</h2>
+          <span class="group-head__meta">${kelompok[divisi].length} fungsionaris</span>
+        </div>
+        <div class="people-grid${divisi === "BPH" ? " people-grid--lead" : ""}">
+          ${kelompok[divisi].map(o => kartuAnggota(o, divisi === "BPH")).join("")}
+        </div>
+      </section>
+    `).join("");
+  }
+
+  const blokPelindung = bagan.pelindung.length ? `
+    <section class="struktur-node struktur-node--pelindung" aria-label="Pelindung dan Penanggung Jawab">
+      <div class="struktur-node__head">
+        <h2 class="struktur-node__title">Pelindung &amp; Penanggung Jawab</h2>
+        <span class="struktur-node__tag">Dekan &amp; Kaprodi &middot; Tanpa garis komando langsung</span>
       </div>
-      <div class="people-grid${divisi === "BPH" ? " people-grid--lead" : ""}">
-        ${kelompok[divisi].map(o => kartuAnggota(o, divisi === "BPH")).join("")}
+      <div class="struktur-node__cards--pelindung">
+        ${bagan.pelindung.map(o => kartuAnggota(o, false)).join("")}
+      </div>
+    </section>
+  ` : "";
+
+  const blokPembina = bagan.pembina.length ? `
+    <div class="struktur-slot-pembina">
+      <section class="struktur-node struktur-node--pembina" aria-label="Pembina Dosen">
+        <div class="struktur-node__head">
+          <h2 class="struktur-node__title">Pembina Dosen</h2>
+          <span class="struktur-node__tag">Koordinasi ke Ketua Umum</span>
+        </div>
+        <div class="struktur-node__cards">
+          ${bagan.pembina.map(o => kartuAnggota(o, false)).join("")}
+        </div>
+      </section>
+      <div class="struktur-konektor-mobile" aria-hidden="true"><span>Garis Koordinasi</span></div>
+    </div>
+    <div class="struktur-konektor-pembina-turun" aria-hidden="true"></div>
+    <div class="struktur-konektor-pembina-siku" aria-hidden="true"></div>
+    <div class="struktur-konektor-pembina-kiri" aria-hidden="true">
+      <span class="struktur-konektor-label">Koordinasi</span>
+    </div>
+  ` : "";
+
+  const blokDpo = bagan.dpo.length ? `
+    <div class="struktur-slot-dpo">
+      <section class="struktur-node struktur-node--dpo" aria-label="Dewan Pertimbangan Organisasi (DPO)">
+        <div class="struktur-node__head">
+          <h2 class="struktur-node__title">Dewan Pertimbangan Organisasi (DPO)</h2>
+          <span class="struktur-node__tag">Sejajar Ketua Umum</span>
+        </div>
+        <div class="struktur-node__cards">
+          ${bagan.dpo.map(o => kartuAnggota(o, false)).join("")}
+        </div>
+      </section>
+      <div class="struktur-konektor-mobile" aria-hidden="true"><span>Garis Koordinasi</span></div>
+    </div>
+    <div class="struktur-konektor-dpo-desktop" aria-hidden="true">
+      <span class="struktur-konektor-label">Koordinasi</span>
+    </div>
+  ` : "";
+
+  const blokKetua = `
+    <div class="struktur-slot-ketua">
+      <section class="struktur-node struktur-node--ketua" aria-label="Ketua Umum">
+        <div class="struktur-node__head">
+          <h2 class="struktur-node__title">Ketua Umum</h2>
+          <span class="struktur-node__tag">Pucuk Pimpinan Himpunan</span>
+        </div>
+        <div class="struktur-node__cards">
+          ${bagan.ketuaUmum
+            ? kartuAnggota(bagan.ketuaUmum, true)
+            : `<p class="text-sm text-secondary py-2">Jabatan Ketua Umum belum diisi pada periode ini.</p>`}
+        </div>
+      </section>
+    </div>
+  `;
+
+  const adaBawah = bagan.bphLain.length > 0 || bagan.divisiLain.length > 0;
+  const garisKomandoBawah = adaBawah ? `
+    <div class="struktur-komando-bawah" aria-hidden="true">
+      <div class="struktur-komando-bawah__garis"></div>
+      <span class="struktur-konektor-label struktur-konektor-label--komando">Garis Komando</span>
+      <div class="struktur-komando-bawah__garis"></div>
+    </div>
+  ` : "";
+
+  const blokBphLain = bagan.bphLain.length ? `
+    <section class="group-block" aria-label="Badan Pengurus Harian (BPH)">
+      <div class="group-head">
+        <h2>Badan Pengurus Harian (BPH)</h2>
+        <span class="group-head__meta">${bagan.bphLain.length} fungsionaris</span>
+      </div>
+      <div class="people-grid people-grid--lead">
+        ${bagan.bphLain.map(o => kartuAnggota(o, true)).join("")}
+      </div>
+    </section>
+  ` : "";
+
+  const blokDivisi = bagan.divisiLain.map(d => `
+    <section class="group-block" aria-label="${escapeHtml(d.nama)}">
+      <div class="group-head">
+        <h2>${escapeHtml(d.nama)}</h2>
+        <span class="group-head__meta">${d.anggota.length} fungsionaris</span>
+      </div>
+      <div class="people-grid">
+        ${d.anggota.map(o => kartuAnggota(o, false)).join("")}
       </div>
     </section>
   `).join("");
+
+  return `
+    <div class="struktur-bagan">
+      <div class="struktur-legenda" aria-label="Keterangan garis struktur">
+        <span class="struktur-legenda__item"><span class="struktur-legenda__garis" aria-hidden="true"></span>Garis Komando (Instruksi Langsung)</span>
+        <span class="struktur-legenda__item"><span class="struktur-legenda__garis struktur-legenda__garis--putus" aria-hidden="true"></span>Garis Koordinasi (Putus-putus)</span>
+      </div>
+      ${blokPelindung}
+      <div class="struktur-matriks">
+        ${blokPembina}
+        ${blokDpo}
+        ${blokKetua}
+      </div>
+      ${garisKomandoBawah}
+    </div>
+    ${blokBphLain}
+    ${blokDivisi}
+  `;
 }
 
 function tampilStrukturKosong(el) {
@@ -1489,6 +1650,10 @@ async function muatProgramKerja(elId) {
 }
 
 function urutkanDivisi(daftar) {
+  const Helpers = typeof window !== "undefined" ? window.HimpalubiHelpers : null;
+  if (Helpers && typeof Helpers.urutkanDivisiStruktur === "function") {
+    return Helpers.urutkanDivisiStruktur(daftar);
+  }
   return daftar.sort((a, b) => {
     if (a === "BPH") return -1;
     if (b === "BPH") return 1;

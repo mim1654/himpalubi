@@ -1799,6 +1799,215 @@ tr:last-child td { border-bottom: none; }
 .periode-tab[aria-selected="true"] { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
 .periode-tab:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
 
+/* ---------- Bagan Struktur Organisasi (Pelindung, Pembina Dosen, DPO, Ketua Umum) ---------- */
+.struktur-bagan {
+  margin-bottom: 2.75rem;
+}
+.struktur-legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  align-items: center;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1.5rem;
+  border: 1px solid var(--surface-container-high);
+  border-radius: 0.75rem;
+  background: var(--surface-container-lowest);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--secondary);
+}
+.struktur-legenda__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.struktur-legenda__garis {
+  display: inline-block;
+  width: 2rem;
+  height: 0;
+  border-top: 2px solid var(--primary);
+}
+.struktur-legenda__garis--putus {
+  border-top: 2px dashed var(--primary-container);
+}
+.struktur-node {
+  background: var(--surface-container-lowest);
+  border: 1px solid var(--surface-container-high);
+  border-radius: 1rem;
+  padding: 1rem 1.15rem;
+}
+.struktur-node--pelindung {
+  border-color: var(--surface-container-high);
+  margin-bottom: 1.5rem;
+}
+.struktur-node--pembina,
+.struktur-node--dpo {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--primary) 35%, var(--surface-container-high));
+}
+.struktur-node--ketua {
+  border-color: color-mix(in srgb, var(--primary) 45%, var(--surface-container-high));
+  box-shadow: 0 4px 16px rgba(18, 28, 40, 0.05);
+}
+.struktur-node__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.35rem 0.75rem;
+  margin-bottom: 0.85rem;
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid var(--surface-container);
+}
+.struktur-node__title {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--on-surface);
+}
+.struktur-node__tag {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--secondary);
+}
+.struktur-node__cards {
+  display: grid;
+  gap: 0.85rem;
+  grid-template-columns: 1fr;
+}
+.struktur-node__cards--pelindung {
+  display: grid;
+  gap: 0.85rem;
+  grid-template-columns: 1fr;
+}
+.struktur-matriks {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.struktur-konektor-mobile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  margin-top: 0.65rem;
+  color: var(--primary);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.struktur-konektor-mobile::before,
+.struktur-konektor-mobile::after {
+  content: "";
+  flex: 1;
+  border-top: 2px dashed var(--primary-container);
+}
+.struktur-konektor-pembina-turun,
+.struktur-konektor-pembina-siku,
+.struktur-konektor-pembina-kiri,
+.struktur-konektor-dpo-desktop {
+  display: none;
+}
+.struktur-konektor-label {
+  display: inline-block;
+  padding: 0.15rem 0.55rem;
+  border-radius: 9999px;
+  background: var(--surface);
+  border: 1px solid var(--surface-container-high);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--primary);
+  white-space: nowrap;
+}
+.struktur-konektor-label--komando {
+  color: var(--on-surface);
+}
+.struktur-komando-bawah {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 0.75rem;
+}
+.struktur-komando-bawah__garis {
+  width: 2px;
+  height: 1.25rem;
+  background: var(--primary);
+}
+@media (min-width: 720px) {
+  .struktur-node__cards--pelindung {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 960px) {
+  .struktur-matriks {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 5.5rem minmax(0, 1.1fr) 4.25rem minmax(0, 1fr);
+    grid-template-rows: auto 2rem auto;
+    align-items: center;
+    row-gap: 0;
+    column-gap: 0;
+  }
+  .struktur-slot-pembina {
+    grid-column: 5;
+    grid-row: 1;
+    align-self: stretch;
+  }
+  .struktur-slot-dpo {
+    grid-column: 1;
+    grid-row: 3;
+    align-self: stretch;
+  }
+  .struktur-slot-ketua {
+    grid-column: 3;
+    grid-row: 3;
+    align-self: stretch;
+  }
+  .struktur-konektor-mobile {
+    display: none;
+  }
+  .struktur-konektor-pembina-turun {
+    display: block;
+    grid-column: 5;
+    grid-row: 2;
+    width: 0;
+    height: 100%;
+    justify-self: center;
+    border-left: 2px dashed var(--primary-container);
+  }
+  .struktur-konektor-pembina-siku {
+    display: block;
+    grid-column: 5;
+    grid-row: 3;
+    width: 50%;
+    height: 50%;
+    justify-self: start;
+    align-self: start;
+    border-right: 2px dashed var(--primary-container);
+    border-bottom: 2px dashed var(--primary-container);
+    border-bottom-right-radius: 0.5rem;
+  }
+  .struktur-konektor-pembina-kiri {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    grid-column: 4;
+    grid-row: 3;
+    position: relative;
+    height: 2px;
+    border-top: 2px dashed var(--primary-container);
+  }
+  .struktur-konektor-dpo-desktop {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    grid-column: 2;
+    grid-row: 3;
+    position: relative;
+    height: 2px;
+    border-top: 2px dashed var(--primary-container);
+  }
+}
+
 /* ---------- Program kerja ---------- */
 .program-list { list-style: none; margin: 0; padding: 0; }
 .program-row {

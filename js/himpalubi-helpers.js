@@ -1,0 +1,413 @@
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === "object" && module.exports) {
+    module.exports = api;
+  }
+  if (root) {
+    root.HimpalubiHelpers = api;
+  }
+})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+  "use strict";
+
+  const DIVISI_STANDAR = [
+    "Pelindung & Penanggung Jawab",
+    "Pembina Dosen",
+    "Dewan Pertimbangan Organisasi (DPO)",
+    "BPH",
+  ];
+
+  const KOLOM_PENDAFTAR_EXCEL = [
+    "Nama",
+    "NIM",
+    "Program Studi",
+    "Angkatan",
+    "No. WhatsApp",
+    "Email",
+    "Tempat Lahir",
+    "Tanggal Lahir",
+    "Alasan Bergabung",
+    "Status",
+    "Waktu Daftar (WIB)",
+    "Persetujuan Data (WIB)",
+    "ID Pendaftar",
+  ];
+
+  const KOLOM_ANGGOTA_EXCEL = [
+    "Nama",
+    "NIM",
+    "Angkatan",
+    "Status",
+    "Kepengurusan Saat Ini",
+    "Riwayat Pengurus",
+    "Jabatan / Keterangan",
+    "Program Studi",
+    "No. WhatsApp",
+    "Email",
+    "Tempat Lahir",
+    "Tanggal Lahir",
+    "Alasan Bergabung",
+    "Tanggal Mendaftar (WIB)",
+    "Status Pendaftaran",
+    "Dicatat di Data (WIB)",
+  ];
+
+  function rapikanNama(nama) {
+    return String(nama || "")
+      .trim()
+      .replace(/\s+/g, " ")
+      .toLowerCase();
+  }
+
+  function klasifikasiDivisiStruktur(divisi) {
+    const raw = String(divisi || "").trim();
+    const s = raw.toLowerCase();
+    if (!s) return { tingkat: "divisi", prioritas: 50 };
+
+    if (/pelindung|penanggung\s*jawab|dekan|kaprodi/.test(s)) {
+      return { tingkat: "pelindung", prioritas: 10 };
+    }
+    if (/\bpembina\b/.test(s)) {
+      return { tingkat: "pembina", prioritas: 20 };
+    }
+    if (/\bdpo\b|dewan\s*pertimbangan/.test(s)) {
+      return { tingkat: "dpo", prioritas: 30 };
+    }
+    if (/^bph$|badan\s*pengurus\s*harian/.test(s)) {
+      return { tingkat: "bph", prioritas: 40 };
+    }
+    return { tingkat: "divisi", prioritas: 50 };
+  }
+
+  function urutkanDivisiStruktur(daftar) {
+    return [...(daftar || [])].sort((a, b) => {
+      const ka = klasifikasiDivisiStruktur(a);
+      const kb = klasifikasiDivisiStruktur(b);
+      if (ka.prioritas !== kb.prioritas) return ka.prioritas - kb.prioritas;
+      return String(a).localeCompare(String(b), "id");
+    });
+  }
+
+  function apakahKaprodi(jabatan) {
+    const s = String(jabatan || "").toLowerCase();
+    return /kaprodi|ketua\s*prodi|koordinator\s*prodi|ketua\s*program\s*studi/.test(s);
+  }
+
+  function apakahDekan(jabatan) {
+    const s = String(jabatan || "").toLowerCase();
+    return /\bdekan\b|wakil\s*dekan/.test(s);
+  }
+
+  function apakahKetuaUmum(jabatan) {
+    const s = String(jabatan || "").toLowerCase();
+    return /\bketua\s*umum\b|\bketum\b/.test(s);
+  }
+
+  function susunBaganStruktur(kartu) {
+    const pelindung = [];
+    const pembina = [];
+    const dpo = [];
+    const bphSemua = [];
+    const kelompokDivisi = new Map();
+
+    (kartu || []).forEach((item) => {
+      if (!item || !item.orang) return;
+      const divisi = String(item.divisi || "Lainnya").trim() || "Lainnya";
+      const { tingkat } = klasifikasiDivisiStruktur(divisi);
+      if (tingkat === "pelindung") {
+        pelindung.push({ ...item.orang, _divisiAsli: divisi });
+      } else if (tingkat === "pembina") {
+        pembina.push({ ...item.orang, _divisiAsli: divisi });
+      } else if (tingkat === "dpo") {
+        dpo.push({ ...item.orang, _divisiAsli: divisi });
+      } else if (tingkat === "bph") {
+        bphSemua.push({ ...item.orang, _divisiAsli: divisi });
+      } else {
+        if (!kelompokDivisi.has(divisi)) kelompokDivisi.set(divisi, []);
+        kelompokDivisi.get(divisi).push(item.orang);
+      }
+    });
+
+    // Pastikan di baris Pelindung & Penanggung Jawab, Dekan di sisi kiri dan Kaprodi di sisi kanan.
+    pelindung.sort((a, b) => {
+      const aScore = apakahDekan(a.jabatan) ? 0 : apakahKaprodi(a.jabatan) ? 2 : 1;
+      const bScore = apakahDekan(b.jabatan) ? 0 : apakahKaprodi(b.jabatan) ? 2 : 1;
+      return aScore - bScore;
+    });
+
+    let ketuaUmum = null;
+    const bphLain = [];
+    bphSemua.forEach((orang) => {
+      if (!ketuaUmum && apakahKetuaUmum(orang.jabatan)) {
+        ketuaUmum = orang;
+      } else {
+        bphLain.push(orang);
+      }
+    });
+
+    const divisiLain = urutkanDivisiStruktur([...kelompokDivisi.keys()]).map((nama) => ({
+      nama,
+      anggota: kelompokDivisi.get(nama) || [],
+    }));
+
+    const punyaHierarkiAtas = pelindung.length > 0 || pembina.length > 0 || dpo.length > 0 || !!ketuaUmum;
+
+    return {
+      pelindung,
+      pembina,
+      dpo,
+      ketuaUmum,
+      bphLain,
+      bphSemua,
+      divisiLain,
+      punyaHierarkiAtas,
+    };
+  }
+
+  function apakahPimpinanNonMahasiswa(anggota, daftarKepengurusanAktif) {
+    const angkatan = String(anggota?.angkatan || "").trim();
+    const punyaTahunAngkatan = /^\d{4}$/.test(angkatan);
+    if (punyaTahunAngkatan) return false;
+    const aktif = daftarKepengurusanAktif || [];
+    if (!aktif.length) {
+      return /dosen|dekan|kaprodi|pembina/i.test(`${angkatan} ${anggota?.jabatan || ""}`);
+    }
+    return aktif.every((k) => {
+      const { tingkat } = klasifikasiDivisiStruktur(k.divisi);
+      return tingkat === "pelindung" || tingkat === "pembina";
+    });
+  }
+
+  function kelompokkanPerAngkatan(baris) {
+    const peta = new Map();
+    (baris || []).forEach((r) => {
+      const k = String(r.Angkatan || "").trim() || "Tanpa angkatan";
+      if (!peta.has(k)) peta.set(k, []);
+      peta.get(k).push(r);
+    });
+    return [...peta.entries()].sort(
+      (a, b) => (a[0] === "Tanpa angkatan") - (b[0] === "Tanpa angkatan") || b[0].localeCompare(a[0], "id", { numeric: true })
+    );
+  }
+
+  // Sheet detail data ditempatkan PERTAMA (bukan sheet Ringkasan), supaya saat file dibuka
+  // langsung menampilkan data lengkap pendaftaran dari Nama sampai Alasan Bergabung.
+  function siapkanSheetPendaftar(baris, angkatanPilih) {
+    const pilihan = angkatanPilih || "semua";
+    if (!Array.isArray(baris) || !baris.length) return [];
+
+    const sheets = [];
+    if (pilihan === "semua") {
+      sheets.push({
+        nama: "Semua Pendaftar",
+        kolom: KOLOM_PENDAFTAR_EXCEL,
+        baris,
+        bernomor: true,
+      });
+      kelompokkanPerAngkatan(baris).forEach(([ang, isi]) => {
+        sheets.push({
+          nama: ang === "Tanpa angkatan" ? ang : `Angkatan ${ang}`,
+          kolom: KOLOM_PENDAFTAR_EXCEL,
+          baris: isi,
+          bernomor: true,
+        });
+      });
+      const ringkas = kelompokkanPerAngkatan(baris).map(([ang, isi]) => ({
+        Angkatan: ang,
+        Total: isi.length,
+        Menunggu: isi.filter((r) => r.Status === "Menunggu").length,
+        Diterima: isi.filter((r) => r.Status === "Diterima").length,
+        Ditolak: isi.filter((r) => r.Status === "Ditolak").length,
+      }));
+      sheets.push({
+        nama: "Ringkasan",
+        kolom: ["Angkatan", "Total", "Menunggu", "Diterima", "Ditolak"],
+        baris: ringkas,
+        bernomor: false,
+      });
+    } else {
+      sheets.push({
+        nama: pilihan === "Tanpa angkatan" ? pilihan : `Angkatan ${pilihan}`,
+        kolom: KOLOM_PENDAFTAR_EXCEL,
+        baris,
+        bernomor: true,
+      });
+    }
+    return sheets;
+  }
+
+  // Sheet detail data anggota ditempatkan PERTAMA agar langsung terlihat informasi lengkap anggota.
+  function siapkanSheetAnggota(baris, pilih) {
+    const pilihan = pilih || "semua";
+    if (!Array.isArray(baris) || !baris.length) return [];
+
+    const bersih = (rows) => rows.map(({ _pengurusAktif, ...sisa }) => sisa);
+    const sheets = [];
+    if (pilihan === "semua") {
+      sheets.push({
+        nama: "Semua Angkatan",
+        kolom: KOLOM_ANGGOTA_EXCEL,
+        baris: bersih(baris),
+        bernomor: true,
+      });
+      kelompokkanPerAngkatan(baris).forEach(([ang, isi]) => {
+        sheets.push({
+          nama: ang === "Tanpa angkatan" ? ang : `Angkatan ${ang}`,
+          kolom: KOLOM_ANGGOTA_EXCEL,
+          baris: bersih(isi),
+          bernomor: true,
+        });
+      });
+      const ringkas = kelompokkanPerAngkatan(baris).map(([ang, isi]) => ({
+        Angkatan: ang,
+        "Jumlah Anggota": isi.length,
+        Aktif: isi.filter((r) => r.Status === "Aktif").length,
+        Nonaktif: isi.filter((r) => r.Status !== "Aktif").length,
+        "Pengurus Aktif": isi.filter((r) => r._pengurusAktif).length,
+      }));
+      ringkas.push({
+        Angkatan: "TOTAL",
+        "Jumlah Anggota": baris.length,
+        Aktif: baris.filter((r) => r.Status === "Aktif").length,
+        Nonaktif: baris.filter((r) => r.Status !== "Aktif").length,
+        "Pengurus Aktif": baris.filter((r) => r._pengurusAktif).length,
+      });
+      sheets.push({
+        nama: "Ringkasan",
+        kolom: ["Angkatan", "Jumlah Anggota", "Aktif", "Nonaktif", "Pengurus Aktif"],
+        baris: ringkas,
+        bernomor: false,
+      });
+    } else {
+      sheets.push({
+        nama: pilihan === "Tanpa angkatan" ? pilihan : `Angkatan ${pilihan}`,
+        kolom: KOLOM_ANGGOTA_EXCEL,
+        baris: bersih(baris),
+        bernomor: true,
+      });
+    }
+    return sheets;
+  }
+
+  function cariKandidatAnggota(daftar, query, terpilihId) {
+    const q = String(query || "").trim().toLowerCase();
+    return (daftar || []).filter((a) => {
+      if (!q) return true;
+      if (terpilihId && a.id === terpilihId) return true;
+      const namaCocok = String(a.nama || "").toLowerCase().includes(q);
+      const nimCocok = String(a.nim || "").toLowerCase().includes(q);
+      const angkatanCocok = String(a.angkatan || "").toLowerCase().includes(q);
+      return namaCocok || nimCocok || angkatanCocok;
+    });
+  }
+
+  function cocokkanAnggota(daftar, { nim, nama }, kecualiId) {
+    const nimBaru = String(nim || "").trim();
+    const kandidat = (daftar || []).filter((a) => a.id !== kecualiId);
+    if (nimBaru) {
+      const samaNim = kandidat.find((a) => String(a.nim || "").trim() === nimBaru);
+      if (samaNim) return { cara: "nim", baris: samaNim };
+    }
+    const kunci = rapikanNama(nama);
+    if (!kunci) return null;
+    const samaNama = kandidat.find((a) => rapikanNama(a.nama) === kunci && (!nimBaru || !String(a.nim || "").trim()));
+    return samaNama ? { cara: "nama", baris: samaNama } : null;
+  }
+
+  function lengkapiDataAnggota(lama, baru) {
+    const patch = {};
+    if (!String(lama?.nim || "").trim() && String(baru?.nim || "").trim()) {
+      patch.nim = String(baru.nim).trim();
+    }
+    if (!String(lama?.angkatan || "").trim() && String(baru?.angkatan || "").trim()) {
+      patch.angkatan = String(baru.angkatan).trim();
+    }
+    if (!String(lama?.foto_url || "").trim() && String(baru?.foto_url || "").trim()) {
+      patch.foto_url = String(baru.foto_url).trim();
+    }
+    return patch;
+  }
+
+  function rencanaSimpanStruktur(daftar, { mode, selectedId, nama, nim, angkatan, foto_url }) {
+    if (mode !== "baru") {
+      if (!selectedId) {
+        return { valid: false, alasan: "Pilih anggota atau isi data orang baru terlebih dahulu." };
+      }
+      return { valid: true, aksi: "pakai_ada", anggotaId: selectedId, patch: {} };
+    }
+
+    const namaBersih = String(nama || "").trim();
+    if (namaBersih.length < 2) {
+      return { valid: false, alasan: "Nama lengkap minimal 2 huruf." };
+    }
+
+    const sama = cocokkanAnggota(daftar, { nim, nama: namaBersih });
+    if (sama) {
+      const patch = lengkapiDataAnggota(sama.baris, { nim, angkatan, foto_url });
+      return {
+        valid: true,
+        aksi: "sinkron_ada",
+        caraCocok: sama.cara,
+        barisCocok: sama.baris,
+        anggotaId: sama.baris.id,
+        patch,
+      };
+    }
+
+    return {
+      valid: true,
+      aksi: "buat_baru",
+      dataBaru: {
+        nama: namaBersih,
+        nim: String(nim || "").trim() || null,
+        angkatan: String(angkatan || "").trim() || null,
+        foto_url: foto_url || null,
+      },
+    };
+  }
+
+  function validasiAksiPeranAdmin({ semuaAdmin, callerId, targetId, aksi, peranBaru }) {
+    const daftar = semuaAdmin || [];
+    const target = daftar.find((a) => a.id === targetId);
+    if (!target) {
+      return { diizinkan: false, alasan: "Data admin tidak ditemukan." };
+    }
+    if (target.id === callerId) {
+      return { diizinkan: false, alasan: "Tidak dapat mengubah peran atau mencabut akses akun Anda sendiri." };
+    }
+    const jumlahUtama = daftar.filter((a) => a.peran === "utama").length;
+    if (aksi === "cabut" && target.peran === "utama" && jumlahUtama <= 1) {
+      return { diizinkan: false, alasan: "Minimal harus ada satu Admin Utama aktif." };
+    }
+    if (aksi === "ubah_peran") {
+      if (peranBaru !== "admin" && peranBaru !== "utama") {
+        return { diizinkan: false, alasan: "Peran admin tidak valid." };
+      }
+      if (target.peran === "utama" && peranBaru === "admin" && jumlahUtama <= 1) {
+        return { diizinkan: false, alasan: "Minimal harus ada satu Admin Utama aktif." };
+      }
+    }
+    return { diizinkan: true, alasan: "" };
+  }
+
+  return {
+    DIVISI_STANDAR,
+    KOLOM_PENDAFTAR_EXCEL,
+    KOLOM_ANGGOTA_EXCEL,
+    rapikanNama,
+    klasifikasiDivisiStruktur,
+    urutkanDivisiStruktur,
+    apakahKaprodi,
+    apakahDekan,
+    apakahKetuaUmum,
+    susunBaganStruktur,
+    apakahPimpinanNonMahasiswa,
+    kelompokkanPerAngkatan,
+    siapkanSheetPendaftar,
+    siapkanSheetAnggota,
+    cariKandidatAnggota,
+    cocokkanAnggota,
+    lengkapiDataAnggota,
+    rencanaSimpanStruktur,
+    validasiAksiPeranAdmin,
+  };
+});

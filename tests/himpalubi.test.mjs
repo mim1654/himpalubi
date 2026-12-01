@@ -1,0 +1,212 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const helpers = require("../js/himpalubi-helpers.js");
+
+test("klasifikasi & urutan divisi struktur menempatkan Pelindung, Pembina, DPO, BPH lalu divisi lain", () => {
+  const acak = [
+    "Divisi Kominfo",
+    "BPH",
+    "Divisi Advokasi",
+    "Dewan Pertimbangan Organisasi (DPO)",
+    "Pembina Dosen",
+    "Pelindung & Penanggung Jawab",
+  ];
+  const terurut = helpers.urutkanDivisiStruktur(acak);
+  assert.deepEqual(terurut, [
+    "Pelindung & Penanggung Jawab",
+    "Pembina Dosen",
+    "Dewan Pertimbangan Organisasi (DPO)",
+    "BPH",
+    "Divisi Advokasi",
+    "Divisi Kominfo",
+  ]);
+});
+
+test("susunBaganStruktur menempatkan Dekan kiri, Kaprodi kanan, Pembina, DPO, dan Ketua Umum terpisah dari BPH lain", () => {
+  const kartu = [
+    { divisi: "Pelindung & Penanggung Jawab", orang: { nama: "Dr. Bima", jabatan: "Kaprodi PLB" } },
+    { divisi: "Pelindung & Penanggung Jawab", orang: { nama: "Prof. Sari", jabatan: "Dekan FKIP" } },
+    { divisi: "Pembina Dosen", orang: { nama: "Bu Rina, M.Pd", jabatan: "Dosen Pembina Himpunan" } },
+    { divisi: "Dewan Pertimbangan Organisasi (DPO)", orang: { nama: "Fajar", jabatan: "Koordinator DPO" } },
+    { divisi: "BPH", orang: { nama: "Nadia", jabatan: "Sekretaris Umum" } },
+    { divisi: "BPH", orang: { nama: "Rafi", jabatan: "Ketua Umum" } },
+    { divisi: "Divisi Humas", orang: { nama: "Tania", jabatan: "Kepala Divisi" } },
+  ];
+
+  const bagan = helpers.susunBaganStruktur(kartu);
+  assert.equal(bagan.punyaHierarkiAtas, true);
+  assert.equal(bagan.pelindung.length, 2);
+  assert.equal(bagan.pelindung[0].nama, "Prof. Sari");
+  assert.equal(bagan.pelindung[1].nama, "Dr. Bima");
+  assert.equal(bagan.pembina[0].nama, "Bu Rina, M.Pd");
+  assert.equal(bagan.dpo[0].nama, "Fajar");
+  assert.equal(bagan.ketuaUmum.nama, "Rafi");
+  assert.equal(bagan.bphLain.length, 1);
+  assert.equal(bagan.bphLain[0].nama, "Nadia");
+  assert.equal(bagan.divisiLain.length, 1);
+  assert.equal(bagan.divisiLain[0].nama, "Divisi Humas");
+});
+
+test("apakahPimpinanNonMahasiswa menyaring Dekan/Kaprodi/Pembina tanpa angkatan 4 digit dari daftar mahasiswa", () => {
+  assert.equal(
+    helpers.apakahPimpinanNonMahasiswa(
+      { nama: "Dr. Bima", angkatan: "Dosen", jabatan: "Kaprodi PLB" },
+      [{ divisi: "Pelindung & Penanggung Jawab", aktif: true }]
+    ),
+    true
+  );
+  assert.equal(
+    helpers.apakahPimpinanNonMahasiswa(
+      { nama: "Rafi", angkatan: "2023", jabatan: "Ketua Umum" },
+      [{ divisi: "BPH", aktif: true }]
+    ),
+    false
+  );
+  assert.equal(
+    helpers.apakahPimpinanNonMahasiswa(
+      { nama: "Bu Rina", angkatan: "", jabatan: "Pembina Dosen" },
+      [{ divisi: "Pembina Dosen", aktif: true }]
+    ),
+    true
+  );
+});
+
+test("siapkanSheetPendaftar menempatkan sheet detail data lengkap terlebih dahulu mulai dari Nama sampai Alasan Bergabung", () => {
+  assert.equal(helpers.KOLOM_PENDAFTAR_EXCEL[0], "Nama");
+  assert.ok(helpers.KOLOM_PENDAFTAR_EXCEL.includes("Alasan Bergabung"));
+  assert.ok(helpers.KOLOM_PENDAFTAR_EXCEL.indexOf("Nama") < helpers.KOLOM_PENDAFTAR_EXCEL.indexOf("Alasan Bergabung"));
+
+  const rows = [
+    {
+      Nama: "Alya Putri",
+      NIM: "241F10001",
+      "Program Studi": "PLB",
+      Angkatan: "2024",
+      "No. WhatsApp": "08123456789",
+      Email: "alya@example.com",
+      "Tempat Lahir": "Jember",
+      "Tanggal Lahir": "2006-02-14",
+      "Alasan Bergabung": "Ingin berkontribusi di pendidikan inklusif.",
+      Status: "Menunggu",
+      "Waktu Daftar (WIB)": "2026-08-01 09:00",
+      "Persetujuan Data (WIB)": "2026-08-01 09:00",
+      "ID Pendaftar": "p-1",
+    },
+  ];
+  const sheets = helpers.siapkanSheetPendaftar(rows, "semua");
+  assert.equal(sheets[0].nama, "Semua Pendaftar");
+  assert.equal(sheets[0].baris[0]["Alasan Bergabung"], "Ingin berkontribusi di pendidikan inklusif.");
+  assert.equal(sheets[sheets.length - 1].nama, "Ringkasan");
+});
+
+test("siapkanSheetAnggota menempatkan sheet detail anggota lengkap sebagai sheet pertama dan menyertakan Alasan Bergabung", () => {
+  assert.ok(helpers.KOLOM_ANGGOTA_EXCEL.includes("Alasan Bergabung"));
+  assert.ok(helpers.KOLOM_ANGGOTA_EXCEL.includes("No. WhatsApp"));
+
+  const rows = [
+    {
+      Nama: "Rafi Ahmad",
+      NIM: "231F10008",
+      Angkatan: "2023",
+      Status: "Aktif",
+      "Kepengurusan Saat Ini": "Ketua Umum · BPH (2025/2026)",
+      "Riwayat Pengurus": "",
+      "Jabatan / Keterangan": "Ketua Umum",
+      "Program Studi": "PLB",
+      "No. WhatsApp": "081999999",
+      Email: "rafi@example.com",
+      "Tempat Lahir": "Bondowoso",
+      "Tanggal Lahir": "2005-05-05",
+      "Alasan Bergabung": "Mengembangkan organisasi mahasiswa PLB.",
+      "Tanggal Mendaftar (WIB)": "2025-09-01 10:00",
+      "Status Pendaftaran": "Diterima",
+      "Dicatat di Data (WIB)": "2025-09-02 10:00",
+      _pengurusAktif: true,
+    },
+  ];
+
+  const sheets = helpers.siapkanSheetAnggota(rows, "semua");
+  assert.equal(sheets[0].nama, "Semua Angkatan");
+  assert.equal(sheets[0].baris[0].Nama, "Rafi Ahmad");
+  assert.equal(sheets[0].baris[0]["Alasan Bergabung"], "Mengembangkan organisasi mahasiswa PLB.");
+  assert.equal("_pengurusAktif" in sheets[0].baris[0], false);
+  assert.equal(sheets[sheets.length - 1].nama, "Ringkasan");
+});
+
+test("cariKandidatAnggota dan rencanaSimpanStruktur mendukung cari nama/NIM, tambah inline, dan sinkronisasi otomatis", () => {
+  const daftar = [
+    { id: "a1", nama: "Siti Aminah", nim: "", angkatan: "2024", foto_url: null },
+    { id: "a2", nama: "Budi Santoso", nim: "231F10022", angkatan: "2023", foto_url: "https://ex/f.jpg" },
+  ];
+
+  assert.equal(helpers.cariKandidatAnggota(daftar, "231F10022").length, 1);
+  assert.equal(helpers.cariKandidatAnggota(daftar, "tidak ada").length, 0);
+
+  // Cocok nama yang sudah ada tanpa NIM -> otomatis sinkron + lengkapi NIM
+  const rencanaSinkron = helpers.rencanaSimpanStruktur(daftar, {
+    mode: "baru",
+    nama: "  siti aminah ",
+    nim: "241F10099",
+    angkatan: "2024",
+    foto_url: "https://ex/baru.jpg",
+  });
+  assert.equal(rencanaSinkron.valid, true);
+  assert.equal(rencanaSinkron.aksi, "sinkron_ada");
+  assert.equal(rencanaSinkron.anggotaId, "a1");
+  assert.deepEqual(rencanaSinkron.patch, { nim: "241F10099", foto_url: "https://ex/baru.jpg" });
+
+  // Orang benar-benar baru -> buat record anggota baru
+  const rencanaBaru = helpers.rencanaSimpanStruktur(daftar, {
+    mode: "baru",
+    nama: "Dr. Hendra, M.Pd",
+    nim: "19800101",
+    angkatan: "Dosen",
+    foto_url: null,
+  });
+  assert.equal(rencanaBaru.valid, true);
+  assert.equal(rencanaBaru.aksi, "buat_baru");
+  assert.equal(rencanaBaru.dataBaru.nama, "Dr. Hendra, M.Pd");
+});
+
+test("validasiAksiPeranAdmin mencegah turun/hapus diri sendiri atau Admin Utama terakhir, dan mengizinkan tambah/kelola rekan utama", () => {
+  const admins = [
+    { id: "u1", email: "utama1@example.com", peran: "utama" },
+    { id: "u2", email: "biasa@example.com", peran: "admin" },
+  ];
+
+  // Blokir cabut diri sendiri
+  assert.equal(
+    helpers.validasiAksiPeranAdmin({ semuaAdmin: admins, callerId: "u1", targetId: "u1", aksi: "cabut" }).diizinkan,
+    false
+  );
+  // Izinkan promosi admin biasa jadi Admin Utama
+  assert.equal(
+    helpers.validasiAksiPeranAdmin({
+      semuaAdmin: admins,
+      callerId: "u1",
+      targetId: "u2",
+      aksi: "ubah_peran",
+      peranBaru: "utama",
+    }).diizinkan,
+    true
+  );
+
+  // Jika sudah ada 2 Admin Utama, boleh turunkan/cabut rekan utama selain diri sendiri
+  const duaUtama = [
+    { id: "u1", email: "utama1@example.com", peran: "utama" },
+    { id: "u2", email: "utama2@example.com", peran: "utama" },
+  ];
+  assert.equal(
+    helpers.validasiAksiPeranAdmin({
+      semuaAdmin: duaUtama,
+      callerId: "u1",
+      targetId: "u2",
+      aksi: "ubah_peran",
+      peranBaru: "admin",
+    }).diizinkan,
+    true
+  );
+});
