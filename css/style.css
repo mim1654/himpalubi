@@ -1792,15 +1792,81 @@ tr:last-child td { border-bottom: none; }
 .person__badge--periode { border-radius: 0.5rem; }
 .person__badge--lalu { white-space: normal; border-radius: 0.5rem; text-transform: none; letter-spacing: 0.02em; background: var(--surface-variant); color: var(--on-surface); }
 .person__riwayat { margin: 0.35rem 0 0; font-size: 0.8125rem; line-height: 1.4; color: var(--ink-600); }
-.periode-tabs { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 2rem; }
-.periode-tab {
-  min-height: 44px; padding: 0 1.1rem; border-radius: 9999px; cursor: pointer;
-  border: 1px solid var(--surface-container-high); background: var(--surface-container-lowest);
-  color: var(--on-surface); font: inherit; font-size: 0.9375rem; font-weight: 600;
+.periode-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.9rem 1.25rem;
+  padding-bottom: 1.25rem;
+  margin-bottom: 2rem;
+  border-bottom: 1px solid var(--surface-container-high);
 }
-.periode-tab:hover { border-color: var(--primary-container); }
-.periode-tab[aria-selected="true"] { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.periode-nav__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--on-surface);
+}
+.periode-nav__halaman {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--secondary);
+}
+.periode-tabs { display: flex; gap: 0.5rem; flex-wrap: wrap; margin: 0; }
+.periode-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  padding: 0 1.1rem;
+  border-radius: 9999px;
+  cursor: pointer;
+  border: 1px solid var(--surface-container-high);
+  background: var(--surface-container-lowest);
+  color: var(--on-surface);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color .15s ease, background-color .15s ease, color .15s ease;
+}
+.periode-tab:hover { border-color: var(--primary-container); color: var(--primary); }
+.periode-tab[aria-selected="true"],
+.periode-tab[aria-current="page"] { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
 .periode-tab:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+.periode-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 3rem;
+  padding-top: 1.75rem;
+  border-top: 1px solid var(--surface-container-high);
+}
+.periode-pager__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.5rem 1.1rem;
+  border-radius: 9999px;
+  border: 1px solid var(--surface-container-high);
+  background: var(--surface-container-lowest);
+  color: var(--on-surface);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color .15s ease, color .15s ease;
+}
+.periode-pager__link:hover { border-color: var(--primary-container); color: var(--primary); }
+.periode-pager__link:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+.periode-pager__link--next { margin-left: auto; }
 
 /* ---------- Bagan Struktur Organisasi (Pelindung, Pembina Dosen, DPO, Ketua Umum) ---------- */
 .struktur-bagan {
@@ -2172,7 +2238,7 @@ tr:last-child td { border-bottom: none; }
 @media (min-width: 640px) { .visimisi { padding: 3.5rem 1.5rem; } }
 @media (min-width: 900px) { .visimisi { padding: 4.5rem 3rem; grid-template-columns: 1fr 1fr; gap: 4.5rem; } }
 .visimisi h2 { margin: 0 0 1rem; font-size: 1.0625rem; font-weight: 700; color: var(--primary); }
-.visimisi__visi { font-size: clamp(1.4rem, 1rem + 1.4vw, 2rem); line-height: 1.35; font-weight: 700; letter-spacing: -0.02em; color: var(--on-surface); margin: 0; text-wrap: balance; }
+.visimisi__visi { font-size: clamp(1.125rem, 1rem + 0.65vw, 1.5rem); line-height: 1.55; font-weight: 400; letter-spacing: -0.01em; color: var(--on-surface); margin: 0; text-wrap: balance; }
 .misi-list { list-style: none; counter-reset: misi; margin: 0; padding: 0; display: grid; gap: 1rem; }
 .misi-list li { counter-increment: misi; display: grid; grid-template-columns: 2rem 1fr; gap: 0.75rem; font-size: 1rem; line-height: 1.65; color: var(--on-surface); }
 .misi-list li::before {
@@ -2625,3 +2691,122 @@ body[data-page="kampus"] main section + section { border-top: 0; }
 .category-filter-btn {
   min-height: 44px;
 }
+
+/* ===== Bilah Bagikan Artikel (detail.html & artikel statis) ===== */
+.share-quick {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 9999px;
+  background: var(--surface-container-low, #EEF4FF);
+  border: 1px solid var(--surface-container-high, #DFE9FA);
+}
+.share-quick__btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  border: 0;
+  background: transparent;
+  color: var(--secondary, #5C5E66);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.share-quick__btn:hover {
+  background: var(--surface-container-lowest, #FFFFFF);
+  color: var(--primary, #9E001F);
+}
+.share-quick__btn:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.share-bar {
+  padding: 1.5rem 0;
+  border-bottom: 1px solid var(--surface-container, #E5EEFF);
+  display: grid;
+  gap: 1rem;
+}
+@media (min-width: 768px) {
+  .share-bar {
+    grid-template-columns: minmax(0, 12rem) minmax(0, 1fr);
+    align-items: start;
+    gap: 1.25rem;
+  }
+}
+.share-bar__title {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--primary, #9E001F);
+}
+.share-bar__desc {
+  margin: 0.25rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--secondary, #5C5E66);
+}
+.share-bar__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+@media (max-width: 639px) {
+  .share-bar__controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.share-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0 0.85rem;
+  border-radius: 9999px;
+  border: 1px solid var(--surface-container-high, #DFE9FA);
+  background: var(--surface-container-low, #EEF4FF);
+  color: var(--on-surface, #121C28);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.share-btn:hover {
+  background: var(--surface-container-lowest, #FFFFFF);
+  border-color: var(--primary-container, #C8102E);
+  color: var(--primary, #9E001F);
+}
+.share-btn:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+.share-btn .material-symbols-outlined {
+  font-size: 18px;
+  color: var(--secondary, #5C5E66);
+  transition: color 0.15s ease;
+}
+.share-btn:hover .material-symbols-outlined {
+  color: var(--primary, #9E001F);
+}
+.share-btn--util {
+  background: var(--surface-container-lowest, #FFFFFF);
+}
+.share-btn--util[hidden] {
+  display: none;
+}
+

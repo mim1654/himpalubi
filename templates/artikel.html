@@ -115,7 +115,7 @@ fontSize: {
 };
 </script>
 
-<link rel="stylesheet" href="css/style.css?v=6.5">
+<link rel="stylesheet" href="css/style.css?v=6.8">
 </head>
 
 <body data-page="{{HALAMAN_NAV}}" data-artikel-id="{{ID}}" class="bg-surface font-sans text-on-surface antialiased min-h-screen flex flex-col transition-all">
@@ -157,7 +157,6 @@ fontSize: {
 </div>
 <a href="{{TAUTAN_INDUK}}" class="inline-flex items-center gap-1.5 min-h-[44px] text-xs sm:text-sm font-semibold text-primary hover:text-primary-container transition-colors self-start sm:self-auto">
 <span>Lihat Semua Arsip</span>
-<span aria-hidden="true" class="material-symbols-outlined text-[16px]">arrow_forward</span>
 </a>
 </div>
 <div id="rekomendasi-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -179,8 +178,8 @@ fontSize: {
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js"></script>
 <script src="js/supabaseClient.js?v=5.2"></script>
-<script src="js/public.js?v=6.5"></script>
-<script src="js/components.js?v=5.5"></script>
+<script src="js/public.js?v=6.8"></script>
+<script src="js/components.js?v=5.6"></script>
 <script>
 // Halaman ini sudah berisi artikel lengkap di HTML-nya (dibuat saat build).
 // Script di bawah hanya menyalakan fitur tambahan: header/footer, hitung pembaca, salin tautan, dengarkan.
@@ -201,6 +200,8 @@ function tampilkanToast(pesan, ikon = "check_circle") {
 
 function pasangSalinTautan() {
   const alamat = document.querySelector('link[rel="canonical"]').href;
+  const judul = document.querySelector("#detail-konten h1")?.textContent?.trim() || "Publikasi HIMPALUBI UNIPAR";
+  const ringkas = `${judul} | Publikasi Resmi HIMPALUBI UNIPAR\n${alamat}`;
   document.querySelectorAll(".btn-copy-link").forEach((btn) => {
     btn.addEventListener("click", () => {
       if (!navigator.clipboard) { tampilkanToast("Peramban ini tidak mendukung salin otomatis.", "error"); return; }
@@ -209,19 +210,38 @@ function pasangSalinTautan() {
         .catch(() => tampilkanToast("Gagal menyalin tautan.", "error"));
     });
   });
+  document.querySelectorAll(".btn-share-social").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const platform = btn.dataset.platform === "tiktok" ? "TikTok" : "Instagram";
+      const isTouch = typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches;
+      if (isTouch && navigator.share) {
+        try {
+          await navigator.share({ title: judul, text: `${judul} | Publikasi Resmi HIMPALUBI UNIPAR`, url: alamat });
+          return;
+        } catch (err) {
+          if (err && err.name === "AbortError") return;
+        }
+      }
+      if (!navigator.clipboard) { tampilkanToast("Peramban ini tidak mendukung salin otomatis.", "error"); return; }
+      navigator.clipboard.writeText(ringkas)
+        .then(() => tampilkanToast(`Tautan & ringkasan disalin! Tempelkan di ${platform} Anda.`, "check_circle"))
+        .catch(() => tampilkanToast(`Gagal menyalin tautan untuk ${platform}.`, "error"));
+    });
+  });
 }
 
 function pasangDengar() {
   const btn = document.getElementById("btn-dengar");
   if (!btn || !("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") return;
-  btn.classList.remove("hidden");
-  btn.classList.add("flex");
+  btn.hidden = false;
   const ikon = btn.querySelector(".material-symbols-outlined");
+  const labelEl = btn.querySelector("span:last-child");
   const atur = (aktif) => {
     btn.setAttribute("aria-pressed", aktif ? "true" : "false");
     btn.setAttribute("aria-label", aktif ? "Hentikan pembacaan artikel" : "Dengarkan artikel");
     btn.title = aktif ? "Hentikan Pembacaan" : "Dengarkan Artikel";
     if (ikon) ikon.textContent = aktif ? "stop_circle" : "volume_up";
+    if (labelEl) labelEl.textContent = aktif ? "Hentikan" : "Dengarkan";
   };
   btn.addEventListener("click", () => {
     if (window.speechSynthesis.speaking) { window.speechSynthesis.cancel(); atur(false); return; }

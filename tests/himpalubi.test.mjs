@@ -210,3 +210,31 @@ test("validasiAksiPeranAdmin mencegah turun/hapus diri sendiri atau Admin Utama 
     true
   );
 });
+
+test("navigasi periode struktur memetakan slug URL dan halaman sebelum/sesudah tiap periode", () => {
+  const daftar = ["2026/2027", "2025/2026", "2024/2025"];
+  assert.equal(helpers.formatSlugPeriode("2025/2026"), "2025-2026");
+  assert.equal(helpers.cocokkanPeriodeDariParameter(daftar, "2025-2026"), "2025/2026");
+  assert.equal(helpers.cocokkanPeriodeDariParameter(daftar, "2024/2025"), "2024/2025");
+  assert.equal(helpers.cocokkanPeriodeDariParameter(daftar, "2020-2021"), null);
+
+  const nav = helpers.navigasiPeriodeStruktur(daftar, "2025/2026");
+  assert.equal(nav.halamanKe, 2);
+  assert.equal(nav.total, 3);
+  assert.equal(nav.sebelumnya, "2026/2027");
+  assert.equal(nav.berikutnya, "2024/2025");
+});
+
+test("susunTautanBagikanArtikel membangun tautan WhatsApp, Facebook, X, dan teks salin IG/TikTok tanpa em dash", () => {
+  const bagikan = helpers.susunTautanBagikanArtikel({
+    judul: "Pelatihan Bahasa Isyarat",
+    url: "https://mim1654.github.io/himpalubi/detail.html?id=12",
+  });
+  assert.ok(bagikan.whatsapp.startsWith("https://api.whatsapp.com/send?text="));
+  assert.ok(bagikan.facebook.startsWith("https://www.facebook.com/sharer/sharer.php?u="));
+  assert.ok(bagikan.twitter.startsWith("https://twitter.com/intent/tweet?text="));
+  assert.ok(bagikan.captionSalin.includes("Pelatihan Bahasa Isyarat"));
+  assert.ok(bagikan.captionSalin.includes("detail.html?id=12"));
+  assert.equal(bagikan.captionSalin.includes("—"), false);
+});
+

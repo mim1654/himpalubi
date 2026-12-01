@@ -389,6 +389,54 @@
     return { diizinkan: true, alasan: "" };
   }
 
+  function formatSlugPeriode(periode) {
+    return String(periode || "").trim().replace(/\//g, "-");
+  }
+
+  function cocokkanPeriodeDariParameter(daftarPeriode, param) {
+    const daftar = Array.isArray(daftarPeriode) ? daftarPeriode.filter(Boolean) : [];
+    const target = String(param || "").trim();
+    if (!target || !daftar.length) return null;
+    const norm = formatSlugPeriode(target).toLowerCase();
+    return (
+      daftar.find((p) => String(p).trim().toLowerCase() === target.toLowerCase()) ||
+      daftar.find((p) => formatSlugPeriode(p).toLowerCase() === norm) ||
+      null
+    );
+  }
+
+  function navigasiPeriodeStruktur(daftarPeriode, terpilih) {
+    const daftar = Array.isArray(daftarPeriode) ? daftarPeriode.filter(Boolean) : [];
+    const total = daftar.length;
+    if (!total) {
+      return { index: -1, total: 0, halamanKe: 0, sebelumnya: null, berikutnya: null, aktif: null };
+    }
+    const idx = daftar.indexOf(terpilih);
+    const index = idx >= 0 ? idx : 0;
+    return {
+      index,
+      total,
+      halamanKe: index + 1,
+      aktif: daftar[index],
+      sebelumnya: index > 0 ? daftar[index - 1] : null,
+      berikutnya: index < total - 1 ? daftar[index + 1] : null,
+    };
+  }
+
+  function susunTautanBagikanArtikel({ judul, url }) {
+    const judulBersih = String(judul || "Publikasi HIMPALUBI UNIPAR").trim();
+    const urlBersih = String(url || "").trim();
+    const ringkas = `${judulBersih} | Publikasi Resmi HIMPALUBI UNIPAR`;
+    const shareText = encodeURIComponent(`${ringkas}\n\n`);
+    const shareUrl = encodeURIComponent(urlBersih);
+    return {
+      whatsapp: `https://api.whatsapp.com/send?text=${shareText}${shareUrl}`,
+      facebook: `https://www.facebook.com/sharer/sharer.php?u=${shareUrl}`,
+      twitter: `https://twitter.com/intent/tweet?text=${shareText}&url=${shareUrl}`,
+      captionSalin: urlBersih ? `${ringkas}\n${urlBersih}` : ringkas,
+    };
+  }
+
   return {
     DIVISI_STANDAR,
     KOLOM_PENDAFTAR_EXCEL,
@@ -409,5 +457,10 @@
     lengkapiDataAnggota,
     rencanaSimpanStruktur,
     validasiAksiPeranAdmin,
+    formatSlugPeriode,
+    cocokkanPeriodeDariParameter,
+    navigasiPeriodeStruktur,
+    susunTautanBagikanArtikel,
   };
 });
+

@@ -135,6 +135,15 @@ async function muatDetailKonten(elId, backLinkId) {
   const shareText = encodeURIComponent(`${data.judul} | Publikasi Resmi HIMPALUBI UNIPAR\n\n`);
   const shareUrl = encodeURIComponent(currentUrl);
 
+  const shareLinks = (typeof window !== "undefined" && window.HimpalubiHelpers && typeof window.HimpalubiHelpers.susunTautanBagikanArtikel === "function")
+    ? window.HimpalubiHelpers.susunTautanBagikanArtikel({ judul: data.judul, url: currentUrl })
+    : {
+        whatsapp: `https://api.whatsapp.com/send?text=${shareText}${shareUrl}`,
+        facebook: `https://www.facebook.com/sharer/sharer.php?u=${shareUrl}`,
+        twitter: `https://twitter.com/intent/tweet?text=${shareText}&url=${shareUrl}`,
+        captionSalin: `${data.judul} | Publikasi Resmi HIMPALUBI UNIPAR\n${currentUrl}`,
+      };
+
   // Format Paragraf Isi
   const rawParagraphs = (data.isi || "").split(/\n+/).filter(Boolean);
   let paragraphsHtml = "";
@@ -192,16 +201,22 @@ async function muatDetailKonten(elId, backLinkId) {
             </div>
           </div>
 
-          <!-- Quick Share Buttons Desktop -->
-          <div class="inline-flex items-center gap-1 p-1 rounded-full bg-surface-container-low border border-surface-container shadow-xs">
-            <a href="https://api.whatsapp.com/send?text=${shareText}${shareUrl}" target="_blank" rel="noopener noreferrer" class="w-11 h-11 rounded-full hover:bg-surface-container-lowest text-secondary hover:text-primary transition-all flex items-center justify-center cursor-pointer" title="Bagikan ke WhatsApp" aria-label="Bagikan ke WhatsApp">
-              <span aria-hidden="true" class="material-symbols-outlined text-[16px]">chat</span>
+          <!-- Quick Share Buttons -->
+          <div class="share-quick" aria-label="Pintasan bagikan artikel">
+            <a href="${shareLinks.whatsapp}" target="_blank" rel="noopener noreferrer" class="share-quick__btn" title="Bagikan ke WhatsApp" aria-label="Bagikan ke WhatsApp">
+              <span aria-hidden="true" class="material-symbols-outlined text-[18px]">chat</span>
             </a>
-            <a href="https://twitter.com/intent/tweet?text=${shareText}&url=${shareUrl}" target="_blank" rel="noopener noreferrer" class="w-11 h-11 rounded-full hover:bg-surface-container-lowest text-secondary hover:text-primary transition-all flex items-center justify-center cursor-pointer" title="Bagikan ke X / Twitter" aria-label="Bagikan ke X / Twitter">
-              <span aria-hidden="true" class="material-symbols-outlined text-[16px]">share</span>
+            <a href="${shareLinks.facebook}" target="_blank" rel="noopener noreferrer" class="share-quick__btn" title="Bagikan ke Facebook" aria-label="Bagikan ke Facebook">
+              <span aria-hidden="true" class="material-symbols-outlined text-[18px]">public</span>
             </a>
-            <button type="button" class="btn-copy-link w-11 h-11 rounded-full hover:bg-surface-container-lowest text-secondary hover:text-primary transition-all flex items-center justify-center cursor-pointer" title="Salin Tautan" aria-label="Salin Tautan">
-              <span aria-hidden="true" class="material-symbols-outlined text-[16px]">link</span>
+            <button type="button" class="btn-share-social share-quick__btn" data-platform="instagram" title="Bagikan ke Instagram" aria-label="Bagikan ke Instagram">
+              <span aria-hidden="true" class="material-symbols-outlined text-[18px]">photo_camera</span>
+            </button>
+            <button type="button" class="btn-share-social share-quick__btn" data-platform="tiktok" title="Bagikan ke TikTok" aria-label="Bagikan ke TikTok">
+              <span aria-hidden="true" class="material-symbols-outlined text-[18px]">music_note</span>
+            </button>
+            <button type="button" class="btn-copy-link share-quick__btn" title="Salin Tautan" aria-label="Salin Tautan">
+              <span aria-hidden="true" class="material-symbols-outlined text-[18px]">link</span>
             </button>
           </div>
         </div>
@@ -243,34 +258,44 @@ async function muatDetailKonten(elId, backLinkId) {
       </div>
 
       <!-- Social Share & Engagement Footer -->
-      <div class="py-6 border-b border-surface-container flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <span class="text-xs font-bold uppercase tracking-wider text-primary">Bagikan Artikel</span>
-          <p class="text-xs text-secondary mt-0.5">Sebarluaskan warta dan narasi edukasi inklusif ini.</p>
+      <div class="share-bar">
+        <div class="share-bar__intro">
+          <h2 class="share-bar__title">Bagikan Artikel</h2>
+          <p class="share-bar__desc">Sebarluaskan warta dan narasi edukasi inklusif ini.</p>
         </div>
-        
-        <!-- Action Cluster in a single unified pill container -->
-        <div class="flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl sm:rounded-full max-w-full bg-surface-container-low border border-surface-container shadow-xs">
-          <a href="https://api.whatsapp.com/send?text=${shareText}${shareUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 min-h-[44px] rounded-full hover:bg-surface-container-lowest text-on-surface hover:text-primary transition-all text-xs font-semibold" title="Bagikan ke WhatsApp">
-            <span aria-hidden="true" class="material-symbols-outlined text-[16px] text-secondary">chat</span>
+
+        <div class="share-bar__controls" role="group" aria-label="Pilihan bagikan artikel">
+          <a href="${shareLinks.whatsapp}" target="_blank" rel="noopener noreferrer" class="share-btn" title="Bagikan ke WhatsApp">
+            <span aria-hidden="true" class="material-symbols-outlined">chat</span>
             <span>WhatsApp</span>
           </a>
-          <span class="w-[1px] h-4 bg-surface-container" aria-hidden="true"></span>
-          <a href="https://twitter.com/intent/tweet?text=${shareText}&url=${shareUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 min-h-[44px] rounded-full hover:bg-surface-container-lowest text-on-surface hover:text-primary transition-all text-xs font-semibold" title="Bagikan ke X / Twitter">
-            <span aria-hidden="true" class="material-symbols-outlined text-[16px]">send</span>
+          <a href="${shareLinks.facebook}" target="_blank" rel="noopener noreferrer" class="share-btn" title="Bagikan ke Facebook">
+            <span aria-hidden="true" class="material-symbols-outlined">public</span>
+            <span>Facebook</span>
+          </a>
+          <button type="button" class="btn-share-social share-btn" data-platform="instagram" title="Salin tautan dan ringkasan untuk Instagram">
+            <span aria-hidden="true" class="material-symbols-outlined">photo_camera</span>
+            <span>Instagram</span>
+          </button>
+          <button type="button" class="btn-share-social share-btn" data-platform="tiktok" title="Salin tautan dan ringkasan untuk TikTok">
+            <span aria-hidden="true" class="material-symbols-outlined">music_note</span>
+            <span>TikTok</span>
+          </button>
+          <a href="${shareLinks.twitter}" target="_blank" rel="noopener noreferrer" class="share-btn" title="Bagikan ke X / Twitter">
+            <span aria-hidden="true" class="material-symbols-outlined">send</span>
             <span>X / Twitter</span>
           </a>
-          <span class="w-[1px] h-4 bg-surface-container" aria-hidden="true"></span>
-          <button type="button" class="btn-copy-link inline-flex items-center gap-1.5 px-3.5 py-1.5 min-h-[44px] rounded-full hover:bg-surface-container-lowest text-on-surface hover:text-primary transition-all text-xs font-semibold cursor-pointer" title="Salin Tautan Artikel">
-            <span aria-hidden="true" class="material-symbols-outlined text-[16px]">link</span>
-            <span>Salin</span>
+          <button type="button" class="btn-copy-link share-btn" title="Salin Tautan Artikel">
+            <span aria-hidden="true" class="material-symbols-outlined">link</span>
+            <span>Salin Tautan</span>
           </button>
-          <span class="w-[1px] h-4 bg-surface-container" aria-hidden="true"></span>
-          <button type="button" id="btn-dengar" hidden aria-pressed="false" class="w-11 h-11 rounded-full hover:bg-surface-container-lowest text-secondary hover:text-on-surface transition-all flex items-center justify-center cursor-pointer" title="Dengarkan Artikel" aria-label="Dengarkan artikel">
-            <span aria-hidden="true" class="material-symbols-outlined text-[16px]">volume_up</span>
+          <button type="button" id="btn-dengar" hidden aria-pressed="false" class="share-btn share-btn--util" title="Dengarkan Artikel" aria-label="Dengarkan artikel">
+            <span aria-hidden="true" class="material-symbols-outlined">volume_up</span>
+            <span>Dengarkan</span>
           </button>
-          <button type="button" onclick="window.print()" class="w-11 h-11 rounded-full hover:bg-surface-container-lowest text-secondary hover:text-on-surface transition-all flex items-center justify-center cursor-pointer" title="Cetak Artikel" aria-label="Cetak Artikel">
-            <span aria-hidden="true" class="material-symbols-outlined text-[16px]">print</span>
+          <button type="button" onclick="window.print()" class="share-btn share-btn--util" title="Cetak Artikel" aria-label="Cetak Artikel">
+            <span aria-hidden="true" class="material-symbols-outlined">print</span>
+            <span>Cetak</span>
           </button>
         </div>
       </div>
@@ -291,12 +316,10 @@ async function muatDetailKonten(elId, backLinkId) {
           <div class="flex items-center justify-center sm:justify-start gap-4 text-xs font-semibold text-primary">
             <a href="tentang.html" class="hover:underline inline-flex items-center gap-1 min-h-[44px] hover:text-primary-container transition-colors">
               <span>Profil Organisasi</span>
-              <span aria-hidden="true" class="material-symbols-outlined text-[14px]">arrow_forward</span>
             </a>
-            <span class="opacity-30 text-secondary">•</span>
+            <span class="opacity-30 text-secondary" aria-hidden="true">•</span>
             <a href="kontak.html" class="hover:underline inline-flex items-center gap-1 min-h-[44px] hover:text-primary-container transition-colors">
               <span>Hubungi Redaksi</span>
-              <span aria-hidden="true" class="material-symbols-outlined text-[14px]">arrow_forward</span>
             </a>
           </div>
         </div>
@@ -310,11 +333,13 @@ async function muatDetailKonten(elId, backLinkId) {
   if (btnDengar && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined") {
     btnDengar.hidden = false;
     const ikon = btnDengar.querySelector(".material-symbols-outlined");
+    const labelEl = btnDengar.querySelector("span:last-child");
     const atur = (aktif) => {
       btnDengar.setAttribute("aria-pressed", aktif ? "true" : "false");
       btnDengar.setAttribute("aria-label", aktif ? "Hentikan pembacaan artikel" : "Dengarkan artikel");
       btnDengar.title = aktif ? "Hentikan Pembacaan" : "Dengarkan Artikel";
       if (ikon) ikon.textContent = aktif ? "stop_circle" : "volume_up";
+      if (labelEl) labelEl.textContent = aktif ? "Hentikan" : "Dengarkan";
     };
     btnDengar.addEventListener("click", () => {
       if (window.speechSynthesis.speaking) { window.speechSynthesis.cancel(); atur(false); return; }
@@ -332,24 +357,67 @@ async function muatDetailKonten(elId, backLinkId) {
   const copyButtons = el.querySelectorAll(".btn-copy-link");
   copyButtons.forEach(btn => {
     btn.addEventListener("click", () => {
-      if (navigator.clipboard) {
-        navigator.clipboard.writeText(window.location.href).then(() => {
-          if (typeof tampilkanToast === "function") {
-            tampilkanToast("Tautan artikel berhasil disalin ke papan klip!", "check_circle");
-          } else {
-            alert("Tautan artikel berhasil disalin!");
-          }
-        }).catch(() => {
-          if (typeof tampilkanToast === "function") {
-            tampilkanToast("Gagal menyalin tautan.", "error");
-          }
-        });
+      salinTeksKeClipboard(window.location.href).then((berhasil) => {
+        if (typeof tampilkanToast === "function") {
+          tampilkanToast(
+            berhasil ? "Tautan artikel berhasil disalin ke papan klip!" : "Gagal menyalin tautan.",
+            berhasil ? "check_circle" : "error"
+          );
+        }
+      });
+    });
+  });
+
+  // Pasang event listener bagikan Instagram & TikTok
+  el.querySelectorAll(".btn-share-social").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const platform = btn.dataset.platform === "tiktok" ? "TikTok" : "Instagram";
+      const isTouch = typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches;
+      if (isTouch && navigator.share) {
+        try {
+          await navigator.share({ title: data.judul, text: `${data.judul} | Publikasi Resmi HIMPALUBI UNIPAR`, url: currentUrl });
+          return;
+        } catch (err) {
+          if (err && err.name === "AbortError") return;
+        }
+      }
+      const berhasil = await salinTeksKeClipboard(shareLinks.captionSalin);
+      if (typeof tampilkanToast === "function") {
+        tampilkanToast(
+          berhasil
+            ? `Tautan & ringkasan disalin! Tempelkan di ${platform} Anda.`
+            : `Gagal menyalin tautan untuk ${platform}.`,
+          berhasil ? "check_circle" : "error"
+        );
       }
     });
   });
 
   // Muat Rekomendasi Terkait Lainnya
   muatRekomendasiTerkait(id, kategori);
+}
+
+async function salinTeksKeClipboard(teks) {
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+    try {
+      await navigator.clipboard.writeText(teks);
+      return true;
+    } catch (_) {}
+  }
+  try {
+    const area = document.createElement("textarea");
+    area.value = teks;
+    area.setAttribute("readonly", "");
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    const ok = document.execCommand("copy");
+    area.remove();
+    return ok;
+  } catch (_) {
+    return false;
+  }
 }
 
 // ================= REKOMENDASI TERKAIT DI HALAMAN DETAIL =================
@@ -1369,26 +1437,115 @@ async function muatStruktur(elId) {
 
   if (!rows.length) return tampilStrukturKosong(el);
 
+  const Helpers = typeof window !== "undefined" ? window.HimpalubiHelpers : null;
+  const formatSlug = (p) => (Helpers && typeof Helpers.formatSlugPeriode === "function")
+    ? Helpers.formatSlugPeriode(p)
+    : String(p || "").trim().replace(/\//g, "-");
+  const cocokPeriode = (daftar, param) => (Helpers && typeof Helpers.cocokkanPeriodeDariParameter === "function")
+    ? Helpers.cocokkanPeriodeDariParameter(daftar, param)
+    : daftar.find(p => p === param || formatSlug(p) === param) || null;
+  const infoNavPeriode = (daftar, terpilih) => (Helpers && typeof Helpers.navigasiPeriodeStruktur === "function")
+    ? Helpers.navigasiPeriodeStruktur(daftar, terpilih)
+    : {
+        index: Math.max(0, daftar.indexOf(terpilih)),
+        total: daftar.length,
+        halamanKe: Math.max(1, daftar.indexOf(terpilih) + 1),
+        aktif: terpilih,
+        sebelumnya: daftar.indexOf(terpilih) > 0 ? daftar[daftar.indexOf(terpilih) - 1] : null,
+        berikutnya: daftar.indexOf(terpilih) >= 0 && daftar.indexOf(terpilih) < daftar.length - 1 ? daftar[daftar.indexOf(terpilih) + 1] : null,
+      };
+
   const daftarPeriode = [...new Set(rows.map(r => r.periode))].sort().reverse();
   const periodeBerjalan = rows.filter(r => r.aktif).map(r => r.periode).sort().pop() || daftarPeriode[0];
-  const gambar = (periode) => {
+
+  const ambilPeriodeDariUrl = () => {
+    const param = new URLSearchParams(window.location.search).get("periode");
+    return cocokPeriode(daftarPeriode, param) || periodeBerjalan;
+  };
+
+  const perbaruiTajukPeriode = (periode) => {
+    const adalahBerjalan = periode === periodeBerjalan;
+    const judulEl = document.getElementById("struktur-hero-judul");
+    const leadEl = document.getElementById("struktur-hero-lead");
+    const crumbEl = document.getElementById("struktur-breadcrumb-periode");
+    if (judulEl) judulEl.textContent = `Struktur Organisasi Periode ${periode}`;
+    if (leadEl) {
+      leadEl.textContent = adalahBerjalan
+        ? `Susunan Badan Pengurus Harian (BPH) dan divisi fungsionaris aktif HIMPALUBI UNIPAR Jember periode ${periode}.`
+        : `Arsip susunan Badan Pengurus Harian (BPH) dan divisi fungsionaris HIMPALUBI UNIPAR Jember periode ${periode}.`;
+    }
+    if (crumbEl) crumbEl.textContent = `Periode ${periode}`;
+    document.title = `Struktur Pengurus Periode ${periode} | HIMPALUBI UNIPAR Jember`;
+  };
+
+  const gambar = (periode, perbaruiUrl = false, gulirKeAtas = false) => {
+    if (perbaruiUrl) {
+      const urlBaru = new URL(window.location.href);
+      urlBaru.searchParams.set("periode", formatSlug(periode));
+      window.history.pushState({ periode }, "", urlBaru.toString());
+    }
+    perbaruiTajukPeriode(periode);
+
     // Pada periode berjalan hanya yang masih menjabat; periode lama menampilkan semuanya.
     const terpilih = rows.filter(r => r.periode === periode && (periode !== periodeBerjalan || r.aktif));
     const kartu = terpilih.map(r => ({ divisi: r.divisi, orang: { nama: r.anggota.nama, foto_url: r.anggota.foto_url, jabatan: r.jabatan } }));
-    el.innerHTML = tabPeriodeStruktur(daftarPeriode, periode) + kelompokDivisiHtml(kartu);
-    el.querySelectorAll("[data-periode]").forEach(tombol => {
-      tombol.addEventListener("click", () => gambar(tombol.dataset.periode));
+    const nav = infoNavPeriode(daftarPeriode, periode);
+
+    el.innerHTML =
+      navigasiHalamanPeriodeHtml(daftarPeriode, periode, periodeBerjalan, nav, formatSlug) +
+      kelompokDivisiHtml(kartu) +
+      pagerHalamanPeriodeHtml(nav, formatSlug);
+
+    el.querySelectorAll("a[data-periode]").forEach(tautan => {
+      tautan.addEventListener("click", (e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+        e.preventDefault();
+        const target = tautan.dataset.periode;
+        if (!target || target === periode) return;
+        const dariPager = tautan.classList.contains("periode-pager__link");
+        gambar(target, true, dariPager);
+      });
     });
+
+    if (gulirKeAtas) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   };
-  gambar(periodeBerjalan);
+
+  window.addEventListener("popstate", () => {
+    gambar(ambilPeriodeDariUrl(), false, false);
+  });
+
+  gambar(ambilPeriodeDariUrl(), false, false);
 }
 
-function tabPeriodeStruktur(daftar, terpilih) {
-  if (daftar.length < 2) return "";
+function navigasiHalamanPeriodeHtml(daftar, terpilih, periodeBerjalan, nav, formatSlug) {
+  const tombolHalaman = daftar.map(p => {
+    const slug = encodeURIComponent(formatSlug(p));
+    const aktif = p === terpilih;
+    const tandaBerjalan = p === periodeBerjalan ? " (Berjalan)" : "";
+    return `<a href="struktur.html?periode=${slug}" class="periode-tab" data-periode="${escapeHtml(p)}"${aktif ? ' aria-current="page"' : ""}>Periode ${escapeHtml(p)}${tandaBerjalan}</a>`;
+  }).join("");
+
   return `
-    <div class="periode-tabs" role="tablist" aria-label="Periode kepengurusan">
-      ${daftar.map(p => `<button type="button" role="tab" class="periode-tab" data-periode="${escapeHtml(p)}" aria-selected="${p === terpilih}">Periode ${escapeHtml(p)}</button>`).join("")}
-    </div>`;
+    <nav class="periode-nav" aria-label="Halaman periode kepengurusan">
+      <div class="periode-nav__meta">
+        <span>Halaman Periode ${escapeHtml(terpilih)}</span>
+        <span class="periode-nav__halaman">Halaman ${nav.halamanKe} dari ${nav.total} periode</span>
+      </div>
+      <div class="periode-tabs">${tombolHalaman}</div>
+    </nav>`;
+}
+
+function pagerHalamanPeriodeHtml(nav, formatSlug) {
+  if (!nav || nav.total < 2) return "";
+  const prevHtml = nav.sebelumnya
+    ? `<a href="struktur.html?periode=${encodeURIComponent(formatSlug(nav.sebelumnya))}" class="periode-pager__link" data-periode="${escapeHtml(nav.sebelumnya)}"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span><span>Periode ${escapeHtml(nav.sebelumnya)}</span></a>`
+    : "";
+  const nextHtml = nav.berikutnya
+    ? `<a href="struktur.html?periode=${encodeURIComponent(formatSlug(nav.berikutnya))}" class="periode-pager__link periode-pager__link--next" data-periode="${escapeHtml(nav.berikutnya)}"><span>Periode ${escapeHtml(nav.berikutnya)}</span><span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span></a>`
+    : "";
+  return `<nav class="periode-pager" aria-label="Navigasi antar periode kepengurusan">${prevHtml}${nextHtml}</nav>`;
 }
 
 function kelompokDivisiHtml(kartu) {

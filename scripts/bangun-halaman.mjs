@@ -156,8 +156,9 @@ function bangunArtikel(it) {
   const kata = String(it.isi || "").trim().split(/\s+/).filter(Boolean).length;
   const menit = Math.max(1, Math.ceil(kata / 180));
   const kategori = it.adalahKegiatan ? "Kegiatan" : "Berita";
-  const teksBagikan = encodeURIComponent(`${it.judul} — Publikasi Resmi HIMPALUBI UNIPAR\n\n`);
+  const teksBagikan = encodeURIComponent(`${it.judul} | Publikasi Resmi HIMPALUBI UNIPAR\n\n`);
   const urlBagikan = encodeURIComponent(it.url);
+  const urlFacebook = `https://www.facebook.com/sharer/sharer.php?u=${urlBagikan}`;
   const paragraf = String(it.isi || "").split(/\n+/).map((p) => p.trim()).filter(Boolean);
   const isiHtml = paragraf.length
     ? paragraf.map((p, i) => i === 0
@@ -220,26 +221,35 @@ function bangunArtikel(it) {
 ${isiHtml}
       </div>
 
-      <div class="py-6 border-b border-surface-container flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <h2 class="text-xs font-bold uppercase tracking-wider text-primary">Bagikan Artikel</h2>
-          <p class="text-xs text-secondary mt-0.5">Sebarluaskan warta dan narasi edukasi inklusif ini.</p>
+      <div class="share-bar">
+        <div class="share-bar__intro">
+          <h2 class="share-bar__title">Bagikan Artikel</h2>
+          <p class="share-bar__desc">Sebarluaskan warta dan narasi edukasi inklusif ini.</p>
         </div>
-        <div class="flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl sm:rounded-full max-w-full bg-surface-container-low border border-surface-container shadow-xs">
-          <a href="https://api.whatsapp.com/send?text=${teksBagikan}${urlBagikan}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 min-h-[44px] rounded-full hover:bg-surface-container-lowest text-on-surface hover:text-primary transition-all text-xs font-semibold">
-            <span aria-hidden="true" class="material-symbols-outlined text-[16px] text-secondary">chat</span><span>WhatsApp</span><span class="sr-only">(tab baru)</span>
+        <div class="share-bar__controls" role="group" aria-label="Pilihan bagikan artikel">
+          <a href="https://api.whatsapp.com/send?text=${teksBagikan}${urlBagikan}" target="_blank" rel="noopener noreferrer" class="share-btn">
+            <span aria-hidden="true" class="material-symbols-outlined">chat</span><span>WhatsApp</span><span class="sr-only">(tab baru)</span>
           </a>
-          <a href="https://twitter.com/intent/tweet?text=${teksBagikan}&url=${urlBagikan}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 min-h-[44px] rounded-full hover:bg-surface-container-lowest text-on-surface hover:text-primary transition-all text-xs font-semibold">
-            <span aria-hidden="true" class="material-symbols-outlined text-[16px]">send</span><span>X / Twitter</span><span class="sr-only">(tab baru)</span>
+          <a href="${urlFacebook}" target="_blank" rel="noopener noreferrer" class="share-btn">
+            <span aria-hidden="true" class="material-symbols-outlined">public</span><span>Facebook</span><span class="sr-only">(tab baru)</span>
           </a>
-          <button type="button" class="btn-copy-link inline-flex items-center gap-1.5 px-3.5 py-1.5 min-h-[44px] rounded-full hover:bg-surface-container-lowest text-on-surface hover:text-primary transition-all text-xs font-semibold cursor-pointer">
-            <span aria-hidden="true" class="material-symbols-outlined text-[16px]">link</span><span>Salin tautan</span>
+          <button type="button" class="btn-share-social share-btn" data-platform="instagram" title="Salin tautan dan ringkasan untuk Instagram">
+            <span aria-hidden="true" class="material-symbols-outlined">photo_camera</span><span>Instagram</span>
           </button>
-          <button type="button" id="btn-dengar" aria-pressed="false" aria-label="Dengarkan artikel" title="Dengarkan Artikel" class="hidden w-11 h-11 rounded-full hover:bg-surface-container-lowest text-secondary hover:text-on-surface transition-all items-center justify-center cursor-pointer">
-            <span aria-hidden="true" class="material-symbols-outlined text-[16px]">volume_up</span>
+          <button type="button" class="btn-share-social share-btn" data-platform="tiktok" title="Salin tautan dan ringkasan untuk TikTok">
+            <span aria-hidden="true" class="material-symbols-outlined">music_note</span><span>TikTok</span>
           </button>
-          <button type="button" onclick="window.print()" aria-label="Cetak artikel" title="Cetak Artikel" class="w-11 h-11 rounded-full hover:bg-surface-container-lowest text-secondary hover:text-on-surface transition-all flex items-center justify-center cursor-pointer">
-            <span aria-hidden="true" class="material-symbols-outlined text-[16px]">print</span>
+          <a href="https://twitter.com/intent/tweet?text=${teksBagikan}&url=${urlBagikan}" target="_blank" rel="noopener noreferrer" class="share-btn">
+            <span aria-hidden="true" class="material-symbols-outlined">send</span><span>X / Twitter</span><span class="sr-only">(tab baru)</span>
+          </a>
+          <button type="button" class="btn-copy-link share-btn">
+            <span aria-hidden="true" class="material-symbols-outlined">link</span><span>Salin Tautan</span>
+          </button>
+          <button type="button" id="btn-dengar" hidden aria-pressed="false" aria-label="Dengarkan artikel" title="Dengarkan Artikel" class="share-btn share-btn--util">
+            <span aria-hidden="true" class="material-symbols-outlined">volume_up</span><span>Dengarkan</span>
+          </button>
+          <button type="button" onclick="window.print()" aria-label="Cetak artikel" title="Cetak Artikel" class="share-btn share-btn--util">
+            <span aria-hidden="true" class="material-symbols-outlined">print</span><span>Cetak</span>
           </button>
         </div>
       </div>
@@ -252,8 +262,8 @@ ${isiHtml}
           <h2 class="text-sm sm:text-base font-bold text-on-surface mb-1.5">Redaksi &amp; Media HIMPALUBI UNIPAR</h2>
           <p class="text-xs text-secondary leading-relaxed mb-3">Himpunan Mahasiswa Pendidikan Luar Biasa (HIMPALUBI) FKIP Universitas PGRI Argopuro Jember. Wadah aspirasi mahasiswa, advokasi disabilitas, dan pengembangan keilmuan pendidikan khusus.</p>
           <div class="flex items-center justify-center sm:justify-start gap-4 text-xs font-semibold text-primary">
-            <a href="tentang.html" class="hover:underline inline-flex items-center gap-1 min-h-[44px] hover:text-primary-container transition-colors"><span>Profil Organisasi</span><span aria-hidden="true" class="material-symbols-outlined text-[14px]">arrow_forward</span></a>
-            <a href="kontak.html" class="hover:underline inline-flex items-center gap-1 min-h-[44px] hover:text-primary-container transition-colors"><span>Hubungi Redaksi</span><span aria-hidden="true" class="material-symbols-outlined text-[14px]">arrow_forward</span></a>
+            <a href="tentang.html" class="hover:underline inline-flex items-center gap-1 min-h-[44px] hover:text-primary-container transition-colors"><span>Profil Organisasi</span></a>
+            <a href="kontak.html" class="hover:underline inline-flex items-center gap-1 min-h-[44px] hover:text-primary-container transition-colors"><span>Hubungi Redaksi</span></a>
           </div>
         </div>
       </footer>

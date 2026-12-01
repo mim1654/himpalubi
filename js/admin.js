@@ -2987,6 +2987,8 @@ function badgeMenjabat(aktif) {
   return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-surface-container-high text-secondary border border-surface-container"><span class="material-symbols-outlined text-[14px]">history</span>Selesai</span>`;
 }
 
+let periodeFilterStruktur = "semua";
+
 async function muatTabelKepengurusan(page) {
   const el = document.getElementById("tabel-struktur");
   if (!el) return;
@@ -3012,15 +3014,53 @@ async function muatTabelKepengurusan(page) {
     saran.innerHTML = unik.map(d => `<option value="${escapeHtml(d)}"></option>`).join("");
   }
 
-  const total = data ? data.length : 0;
+  const daftarPeriode = [...new Set((data || []).map(k => k.periode).filter(Boolean))].sort().reverse();
+  if (periodeFilterStruktur !== "semua" && !daftarPeriode.includes(periodeFilterStruktur)) {
+    periodeFilterStruktur = "semua";
+  }
+
+  const filterEl = document.getElementById("filter-periode-struktur");
+  if (filterEl) {
+    if (daftarPeriode.length > 0) {
+      const opsi = [{ nilai: "semua", label: `Semua (${(data || []).length})` }]
+        .concat(daftarPeriode.map(p => ({
+          nilai: p,
+          label: `Periode ${p} (${(data || []).filter(k => k.periode === p).length})`,
+        })));
+      filterEl.innerHTML = opsi.map(o => {
+        const aktif = periodeFilterStruktur === o.nilai;
+        return `<button type="button" role="tab" aria-selected="${aktif ? "true" : "false"}" data-filter-periode="${escapeHtml(o.nilai)}" class="min-h-[44px] px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${aktif ? "bg-primary text-on-primary border-primary" : "bg-surface-container-lowest text-on-surface border-surface-container hover:border-primary/40"}">${escapeHtml(o.label)}</button>`;
+      }).join("");
+      filterEl.querySelectorAll("[data-filter-periode]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          periodeFilterStruktur = btn.dataset.filterPeriode || "semua";
+          muatTabelKepengurusan(1);
+        });
+      });
+    } else {
+      filterEl.innerHTML = "";
+    }
+  }
+
+  const baris = periodeFilterStruktur === "semua"
+    ? (data || [])
+    : (data || []).filter(k => k.periode === periodeFilterStruktur);
+
+  const total = baris.length;
   if (!total) {
     el.innerHTML = `<tr><td colspan="7">${emptyState("Belum ada pengurus", "Pilih anggota pada formulir di atas, lalu isi jabatan, divisi, dan periodenya.", { icon: "badge" })}</td></tr>`;
     renderBarisPaginasi("tabel-struktur", 0, 1, () => {});
     return;
   }
 
+  const totalHal = Math.max(1, Math.ceil(total / BATAS_PER_HALAMAN));
+  if (page > totalHal) {
+    page = totalHal;
+    aturHalamanTabel("tabel-struktur", page);
+  }
+
   const offset = (page - 1) * BATAS_PER_HALAMAN;
-  el.innerHTML = data.slice(offset, offset + BATAS_PER_HALAMAN).map(k => {
+  el.innerHTML = baris.slice(offset, offset + BATAS_PER_HALAMAN).map(k => {
     const nama = k.anggota ? k.anggota.nama : "(anggota dihapus)";
     return `
       <tr class="hover:bg-surface-container-low/70 transition-colors border-b border-surface-container/60 last:border-b-0">
