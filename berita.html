@@ -23,7 +23,7 @@
 {
   "@context": "https://schema.org",
   "@type": "CollectionPage",
-  "name": "Warta & Berita — HIMPALUBI UNIPAR",
+  "name": "Warta & Berita | HIMPALUBI UNIPAR",
   "description": "Kabar terbaru, advokasi inklusif, dan prestasi mahasiswa dari HIMPALUBI UNIPAR Jember, Himpunan Mahasiswa Pendidikan Luar Biasa.",
   "url": "https://mim1654.github.io/himpalubi/berita.html",
   "publisher": {
@@ -42,7 +42,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400..500,0..1,0" rel="stylesheet">
 
 <!-- Tailwind CDN & Unified Design System -->
-<link rel="stylesheet" href="css/style.css?v=6.5">
+<link rel="stylesheet" href="css/style.css?v=6.7">
   <link rel="stylesheet" href="css/tailwind.css?v=1.0">
 </head>
 <body data-page="berita" class="bg-surface font-sans text-on-surface antialiased min-h-screen flex flex-col transition-all">
@@ -75,10 +75,9 @@
         <!-- Search Input -->
         <div class="relative w-full">
           <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-secondary text-[22px]" aria-hidden="true">search</span>
-          <input class="w-full pl-12 pr-28 py-3.5 rounded-xl bg-surface text-sm text-on-surface placeholder:text-secondary/60 focus:outline-none focus:ring-2 focus:ring-primary-container border border-surface-container" id="news-search-input" aria-label="Cari berita" placeholder="Cari berita advokasi, nomor rilis pers, judul kajian ilmiah, atau nama mahasiswa..." type="search">
+          <input class="w-full pl-12 pr-28 py-3.5 rounded-xl bg-surface text-sm text-on-surface placeholder:text-secondary focus:outline-none focus:ring-2 focus:ring-primary-container border border-surface-container" id="news-search-input" aria-label="Cari berita" placeholder="Cari berita advokasi, nomor rilis pers, judul kajian ilmiah, atau nama mahasiswa..." type="search">
           <button class="absolute right-2 top-1/2 -translate-y-1/2 px-4 py-2 rounded-lg bg-primary-container text-on-primary text-xs font-semibold hover:bg-primary transition-all flex items-center gap-1.5 shadow-sm min-h-[36px]" type="button" id="news-search-btn">
             <span>Cari</span>
-            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
           </button>
         </div>
       </div>
@@ -97,11 +96,8 @@
       
       <!-- Left Column: The News Grid -->
       <div class="lg:col-span-12 flex flex-col gap-8">
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-3">
-            <span class="w-2.5 h-6 rounded-full bg-primary-container" aria-hidden="true"></span>
-            <h2 class="text-xl sm:text-2xl font-bold text-on-surface">Warta Terkini &amp; Liputan Khusus</h2>
-          </div>
+        <div class="flex flex-wrap items-baseline justify-between gap-2 pb-3 border-b border-surface-container-high">
+          <h2 class="text-xl sm:text-2xl font-bold text-on-surface">Warta Terkini &amp; Liputan Khusus</h2>
           <span class="text-xs text-secondary" id="news-counter-notice"></span>
         </div>
 
@@ -125,8 +121,8 @@
 <!-- Core Scripts -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js"></script>
 <script src="js/supabaseClient.js?v=5.2"></script>
-<script src="js/public.js?v=6.5"></script>
-<script src="js/components.js?v=5.5"></script>
+<script src="js/public.js?v=6.7"></script>
+<script src="js/components.js?v=5.6"></script>
 
 <script>
   document.addEventListener("DOMContentLoaded", () => {

@@ -123,7 +123,7 @@ async function muatDetailKonten(elId, backLinkId) {
   }
 
   // Update Judul Halaman & Jejak Navigasi
-  document.title = `${data.judul} — HIMPALUBI UNIPAR`;
+  document.title = `${data.judul} | HIMPALUBI UNIPAR`;
   if (breadcrumbCurrent) breadcrumbCurrent.textContent = data.judul;
   perbaruiMetaDetail(data, kategori);
 
@@ -132,7 +132,7 @@ async function muatDetailKonten(elId, backLinkId) {
   const waktuBaca = Math.max(1, Math.ceil(kata / 180));
   const totalViews = _pembacaServer[id] ?? (data.views || ambilJumlahKlikBerita(id, 1));
   const currentUrl = window.location.href;
-  const shareText = encodeURIComponent(`${data.judul} — Publikasi Resmi HIMPALUBI UNIPAR\n\n`);
+  const shareText = encodeURIComponent(`${data.judul} | Publikasi Resmi HIMPALUBI UNIPAR\n\n`);
   const shareUrl = encodeURIComponent(currentUrl);
 
   // Format Paragraf Isi
@@ -495,11 +495,7 @@ async function muatKegiatanTerbaru(elId) {
   el.innerHTML = emptyState(
     "Belum ada kegiatan yang diunggah",
     "Saat ini belum ada publikasi agenda kegiatan atau program kerja di database. Pengurus akan segera memperbarui jadwal kegiatan mendatang.",
-    {
-      icon: "event_busy",
-      btnText: "Lihat Seluruh Kegiatan",
-      btnHref: "kegiatan.html"
-    }
+    { icon: "event_busy" }
   );
 }
 
@@ -552,11 +548,8 @@ async function muatHalamanKegiatan(gridId = "daftar-kegiatan-grid", featuredSect
     featuredSec.style.display = "block";
     const fItem = data[0];
     featuredSec.innerHTML = `
-      <div class="flex items-center justify-between mb-6">
-        <div class="flex items-center gap-2">
-          <span class="w-2.5 h-6 rounded-full bg-primary-container" aria-hidden="true"></span>
-          <h2 class="text-xl sm:text-2xl font-bold text-on-surface">Sorotan Utama Kegiatan Terdekat</h2>
-        </div>
+      <div class="flex flex-wrap items-baseline justify-between gap-2 pb-3 mb-6 border-b border-surface-container-high">
+        <h2 class="text-xl sm:text-2xl font-bold text-on-surface">Sorotan Utama Kegiatan Terdekat</h2>
         <span class="hidden sm:inline-flex items-center gap-1 text-xs text-primary-container font-semibold">
           <span class="material-symbols-outlined text-[18px]" aria-hidden="true">verified</span>
           <span>Kegiatan Terbaru</span>
@@ -576,8 +569,7 @@ async function muatHalamanKegiatan(gridId = "daftar-kegiatan-grid", featuredSect
             <span class="text-xs font-bold text-on-surface/80 tracking-wider uppercase">HIMPALUBI UNIPAR</span>
           </div>
           <div class="absolute inset-0 bg-gradient-to-t from-inverse-surface/80 via-transparent to-transparent lg:hidden" aria-hidden="true"></div>
-          <div class="absolute top-4 left-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-container text-on-primary text-xs font-bold tracking-wide uppercase shadow-md">
-            <span class="w-2 h-2 rounded-full bg-on-primary animate-ping" aria-hidden="true"></span>
+          <div class="absolute top-4 left-4 inline-flex items-center px-3 py-1 rounded-full bg-primary-container text-on-primary text-xs font-bold tracking-wide uppercase shadow-md">
             <span>Publikasi Resmi</span>
           </div>
         </div>
@@ -635,7 +627,6 @@ async function muatHalamanKegiatan(gridId = "daftar-kegiatan-grid", featuredSect
             <div class="flex items-center gap-3">
               <a class="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-primary-container hover:bg-primary text-on-primary text-xs font-semibold transition-colors shadow-md min-h-[44px]" href="detail.html?id=${fItem.id}&kategori=Kegiatan">
                 <span>Lihat Detail Agenda</span>
-                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
               </a>
             </div>
           </div>
@@ -663,7 +654,7 @@ async function muatHalamanKegiatan(gridId = "daftar-kegiatan-grid", featuredSect
               ${escapeHtml(labelJenisKegiatan(item.jenis_kegiatan, "Kegiatan Resmi"))}
             </span>
           </div>
-          <div class="absolute top-3 right-3 bg-surface-container-lowest/95 backdrop-blur px-2.5 py-1 rounded-lg shadow-sm text-center">
+          <div class="absolute top-3 right-3 bg-surface-container-lowest px-2.5 py-1 rounded-lg shadow-sm border border-surface-container-high text-center">
             <div class="text-[10px] uppercase font-bold text-primary-container">AGENDA</div>
             <div class="text-xs font-extrabold text-on-surface leading-none">${formatTanggal(item.tanggal)}</div>
           </div>
@@ -671,11 +662,10 @@ async function muatHalamanKegiatan(gridId = "daftar-kegiatan-grid", featuredSect
 
         <div class="p-5">
           <div class="flex items-center gap-2 mb-2">
-            <span class="inline-flex items-center gap-1 text-xs font-semibold text-primary-container">
-              <span class="w-2 h-2 rounded-full bg-primary-container animate-pulse"></span>
+            <span class="text-xs font-semibold text-primary-container">
               Publikasi Resmi
             </span>
-            <span class="text-secondary/50">&bull;</span>
+            <span class="text-secondary">&bull;</span>
             <span class="text-xs text-secondary">HIMPALUBI</span>
           </div>
 
@@ -699,7 +689,6 @@ async function muatHalamanKegiatan(gridId = "daftar-kegiatan-grid", featuredSect
       <div class="p-5 pt-0">
         <a class="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-full bg-surface-container hover:bg-primary-container hover:text-on-primary text-on-surface text-xs font-semibold transition-all min-h-[44px]" href="detail.html?id=${item.id}&kategori=Kegiatan">
           <span>Lihat Detail Kegiatan</span>
-          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
         </a>
       </div>
     </article>
@@ -796,14 +785,14 @@ async function muatHalamanBerita(gridId = "news-grid-container", featuredId = "f
           
           <!-- Top Meta Badges -->
           <div class="relative z-10 flex flex-wrap items-center gap-2">
-            <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 min-h-[44px] rounded-full bg-primary-container text-on-primary text-xs uppercase tracking-wider font-bold shadow-sm">
+            <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-primary-container text-on-primary text-xs uppercase tracking-wider font-bold shadow-sm">
               <span class="material-symbols-outlined text-[16px]" aria-hidden="true">campaign</span>
               <span>Sorotan Khusus</span>
             </span>
-            <span class="px-3 py-1.5 rounded-full bg-inverse-surface/80 backdrop-blur-md text-white text-xs font-medium">
+            <span class="px-3 py-1.5 rounded-full bg-inverse-surface text-on-primary text-xs font-medium">
               ${formatTanggal(latestItem.tanggal)}
             </span>
-            <span class="px-3 py-1.5 rounded-full bg-inverse-surface/80 backdrop-blur-md text-white text-xs font-medium flex items-center gap-1">
+            <span class="px-3 py-1.5 rounded-full bg-inverse-surface text-on-primary text-xs font-medium flex items-center gap-1">
               <span class="material-symbols-outlined text-[14px]" aria-hidden="true">schedule</span>
               <span>${readMin} Menit Baca</span>
             </span>
@@ -845,9 +834,8 @@ async function muatHalamanBerita(gridId = "news-grid-container", featuredId = "f
 
             <!-- Action Cluster -->
             <div class="flex items-center gap-2.5">
-              <a class="px-5 py-2.5 rounded-full bg-primary-container text-on-primary text-xs font-semibold hover:bg-primary transition-all shadow-sm flex items-center gap-1.5 whitespace-nowrap min-h-[38px]" href="${detailUrl}">
+              <a class="px-5 py-2.5 rounded-full bg-primary-container text-on-primary text-xs font-semibold hover:bg-primary transition-all shadow-sm flex items-center gap-1.5 whitespace-nowrap min-h-[44px]" href="${detailUrl}">
                 <span>Baca Liputan Lengkap</span>
-                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
               </a>
             </div>
           </div>
@@ -893,14 +881,14 @@ async function muatHalamanBerita(gridId = "news-grid-container", featuredId = "f
             </div>
             <span class="text-xs font-bold text-on-surface/70 tracking-wide uppercase">HIMPALUBI UNIPAR</span>
           </div>
-          <span class="absolute top-3 left-3 px-3 py-1 rounded-full bg-surface-container-lowest/90 backdrop-blur-md text-primary-container text-xs font-bold shadow-sm">
+          <span class="absolute top-3 left-3 px-3 py-1 rounded-full bg-surface-container-lowest text-primary-container text-xs font-bold shadow-sm border border-surface-container-high">
             ${escapeHtml(item.kategori || 'Warta')}
           </span>
         </div>
         <div class="flex items-center gap-2 text-xs text-secondary">
           <span aria-hidden="true" class="material-symbols-outlined text-[14px]">calendar_today</span>
           <span>${formatTanggal(item.tanggal)}</span>
-          <span>•</span>
+          <span>&bull;</span>
           <span class="flex items-center gap-1"><span aria-hidden="true" class="material-symbols-outlined text-[14px] text-primary-container">visibility</span><span>${item.views.toLocaleString("id-ID")} Pembaca</span></span>
         </div>
         <h3 class="text-base font-bold text-on-surface group-hover:text-primary-container transition-colors leading-snug">
@@ -912,9 +900,8 @@ async function muatHalamanBerita(gridId = "news-grid-container", featuredId = "f
       </div>
       <div class="pt-4 mt-4 flex items-center justify-between text-secondary border-t border-surface-container">
         <span class="text-xs text-on-surface-variant font-medium">${escapeHtml(item.penulis || 'Redaksi')}</span>
-        <a class="text-xs text-primary font-bold flex items-center gap-1 hover:underline" href="detail.html?id=${item.id}&kategori=Berita">
-          <span>Baca</span>
-          <span aria-hidden="true" class="material-symbols-outlined text-[16px]">arrow_forward</span>
+        <a class="text-xs text-primary font-bold inline-flex items-center min-h-[44px] hover:underline" href="detail.html?id=${item.id}&kategori=Berita">
+          <span>Baca Selengkapnya</span>
         </a>
       </div>
     </article>
@@ -1157,7 +1144,7 @@ async function muatBeritaKartu(elId, batas) {
   }
 
   // Database kosong: tampilkan empty state (bukan berita contoh palsu)
-  el.innerHTML = `<div class="col-span-full">${emptyState("Belum ada berita", "Berita resmi akan tampil di sini begitu admin mempublikasikannya.", { icon: "newspaper", btnText: "Lihat Halaman Berita", btnHref: "berita.html" })}</div>`;
+  el.innerHTML = `<div class="col-span-full">${emptyState("Belum ada berita yang diterbitkan", "Berita resmi HIMPALUBI akan tampil di sini setelah admin mempublikasikannya.", { icon: "newspaper" })}</div>`;
 }
 
 // ================= PENGURUS BERANDA (index.html) =================
@@ -1947,6 +1934,12 @@ async function muatPengaturanFooter() {
   pasangTautanSosial("footer-instagram", data.instagram, true);
   pasangTautanSosial("footer-youtube", data.youtube, true);
   pasangTautanSosial("footer-tiktok", data.tiktok, true);
+
+  const adaSosial = Boolean(urlTautanAman(data.instagram) || urlTautanAman(data.youtube) || urlTautanAman(data.tiktok));
+  const sosialLabel = document.getElementById("footer-sosial-label");
+  const sosialGrup = document.getElementById("footer-sosial-grup");
+  if (sosialLabel) sosialLabel.hidden = !adaSosial;
+  if (sosialGrup) sosialGrup.hidden = !adaSosial;
 }
 
 // ================= BERANDA: Tagline Hero (dinamis dari Pengaturan) =================
@@ -1992,37 +1985,25 @@ async function muatStatistikBeranda(elId) {
     const totalAnggota = anggotaRes.count !== null && anggotaRes.count !== undefined ? anggotaRes.count : 0;
     const totalProgram = programRes.count !== null && programRes.count !== undefined ? programRes.count : 0;
 
-    el.innerHTML = `
-      <div class="stat-mini flex flex-col items-center justify-center min-h-[85px] sm:min-h-[100px] p-2.5 sm:p-4 rounded-2xl bg-surface-container-lowest/10 backdrop-blur-md border border-surface-container-lowest/15 shadow-sm hover:bg-surface-container-lowest/15 transition-all duration-200 text-center group">
-        <span class="angka text-xs sm:text-base font-bold text-primary-fixed-dim leading-snug group-hover:scale-105 transition-transform break-words">
-          ${labelTahun}
-        </span>
-        <span class="label text-[11px] sm:text-xs font-medium text-secondary-fixed-dim mt-1">Berdiri</span>
-      </div>
+    const daftarStat = [];
+    if (labelTahun) daftarStat.push({ nilai: labelTahun, label: "Berdiri", aksen: true });
+    if (totalAnggota > 0) daftarStat.push({ nilai: String(totalAnggota), label: "Anggota Aktif", aksen: false });
+    if (jumlahDivisi > 0) daftarStat.push({ nilai: String(jumlahDivisi), label: "Divisi Aktif", aksen: true });
+    if (totalProgram > 0) daftarStat.push({ nilai: String(totalProgram), label: "Program Kerja", aksen: false });
 
-      <div class="stat-mini flex flex-col items-center justify-center min-h-[85px] sm:min-h-[100px] p-2.5 sm:p-4 rounded-2xl bg-surface-container-lowest/10 backdrop-blur-md border border-surface-container-lowest/15 shadow-sm hover:bg-surface-container-lowest/15 transition-all duration-200 text-center group">
-        <span class="angka text-xl sm:text-2xl lg:text-3xl font-extrabold text-on-primary leading-tight group-hover:scale-105 transition-transform">
-          ${totalAnggota}
-        </span>
-        <span class="label text-[11px] sm:text-xs font-medium text-secondary-fixed-dim mt-1">Anggota Aktif</span>
-      </div>
+    if (daftarStat.length === 0) {
+      el.innerHTML = "";
+      el.hidden = true;
+      return;
+    }
 
-      <div class="stat-mini flex flex-col items-center justify-center min-h-[85px] sm:min-h-[100px] p-2.5 sm:p-4 rounded-2xl bg-surface-container-lowest/10 backdrop-blur-md border border-surface-container-lowest/15 shadow-sm hover:bg-surface-container-lowest/15 transition-all duration-200 text-center group">
-        <span class="angka text-xl sm:text-2xl lg:text-3xl font-extrabold text-primary-fixed leading-tight group-hover:scale-105 transition-transform">
-          ${jumlahDivisi}
-        </span>
-        <span class="label text-[11px] sm:text-xs font-medium text-secondary-fixed-dim mt-1">Divisi</span>
+    el.innerHTML = daftarStat.map((s) => `
+      <div class="home-stat-item">
+        <span class="home-stat-item__val${s.aksen ? " home-stat-item__val--accent" : ""}">${s.nilai}</span>
+        <span class="home-stat-item__lbl">${s.label}</span>
       </div>
-
-      <div class="stat-mini flex flex-col items-center justify-center min-h-[85px] sm:min-h-[100px] p-2.5 sm:p-4 rounded-2xl bg-surface-container-lowest/10 backdrop-blur-md border border-surface-container-lowest/15 shadow-sm hover:bg-surface-container-lowest/15 transition-all duration-200 text-center group">
-        <span class="angka text-xl sm:text-2xl lg:text-3xl font-extrabold text-on-primary leading-tight group-hover:scale-105 transition-transform">
-          ${totalProgram}
-        </span>
-        <span class="label text-[11px] sm:text-xs font-medium text-secondary-fixed-dim mt-1">Program Kerja</span>
-      </div>
-    `;
-    // Tahun berdiri belum diisi di Pengaturan: jangan tampilkan angka karangan.
-    if (!labelTahun && el.firstElementChild) el.firstElementChild.remove();
+    `).join("");
+    el.hidden = false;
   } catch (err) {
     console.warn("Gagal memuat statistik beranda dari database:", err);
   }
@@ -2667,7 +2648,7 @@ pasangFallbackGambar();
 // ================= SEO: update meta/OG tag dinamis di halaman detail =================
 function perbaruiMetaDetail(data, kategori) {
   const BASE = "https://mim1654.github.io/himpalubi/";
-  const judul = `${data.judul} — HIMPALUBI`;
+  const judul = `${data.judul} | HIMPALUBI`;
   const deskripsi = ringkas((data.isi || "").replace(/\n+/g, " "), 160);
   const gambar = data.foto_url || `${BASE}img/og-default.png`;
   const url = `${BASE}detail.html?id=${data.id}&kategori=${kategori}`;
