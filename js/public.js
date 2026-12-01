@@ -719,7 +719,7 @@ async function muatHalamanBerita(gridId = "news-grid-container", featuredId = "f
 
   if (!grid) return;
 
-  grid.innerHTML = skeletonListItems(4);
+  setPublicLoadingState(grid, skeletonListItems(4), "Sedang memuat konten");
 
   let supabaseData = null;
   try {
@@ -1233,7 +1233,7 @@ async function muatPengurusBeranda(elId = "pengurus-beranda-grid", batas = 5) {
 async function muatAnggota(elId) {
   const el = document.getElementById(elId);
   if (!el) return;
-  el.innerHTML = skeletonMemberGrid(4);
+  setPublicLoadingState(el, skeletonMemberGrid(4), "Sedang memuat konten");
 
   let data = null;
   try {
@@ -1342,7 +1342,7 @@ function kartuAnggota(a, unggulan, kep) {
 async function muatStruktur(elId) {
   const el = document.getElementById(elId);
   if (!el) return;
-  el.innerHTML = skeletonMemberGrid(4);
+  setPublicLoadingState(el, skeletonMemberGrid(4), "Sedang memuat konten");
 
   let rows = null;
   try {
@@ -1433,7 +1433,7 @@ async function muatStrukturLama(el) {
 async function muatProgramKerja(elId) {
   const el = document.getElementById(elId);
   if (!el) return;
-  el.innerHTML = Array(3).fill(0).map(skeletonProgramItem).join("");
+  setPublicLoadingState(el, Array(3).fill(0).map(skeletonProgramItem).join(""), "Sedang memuat konten");
 
   let data = null;
   try {
@@ -1539,7 +1539,7 @@ function htmlLencanaTautan(info) {
 async function muatGaleriHalaman(elId) {
   const el = document.getElementById(elId);
   if (!el) return;
-  el.innerHTML = skeletonGaleri(6);
+  setPublicLoadingState(el, skeletonGaleri(6), "Sedang memuat konten");
 
   const { data, error } = await supabaseClient
     .from("galeri")
@@ -1661,7 +1661,7 @@ async function muatGaleriBeranda(elId = "galeri-beranda-grid", batas = 4) {
 async function muatTentangHalaman(elId) {
   const el = document.getElementById(elId);
   if (!el) return;
-  el.innerHTML = skeletonParagraf(4);
+  setPublicLoadingState(el, skeletonParagraf(4), "Sedang memuat konten");
 
   const { data, error } = await ambilPengaturan();
   if (error || !data) {
@@ -1676,7 +1676,7 @@ async function muatTentangHalaman(elId) {
 async function muatTentangRingkas(elId) {
   const el = document.getElementById(elId);
   if (!el) return;
-  el.innerHTML = skeletonParagraf(2);
+  setPublicLoadingState(el, skeletonParagraf(2), "Sedang memuat konten");
   const { data, error } = await ambilPengaturan();
   if (error || !data) return;
   el.textContent = ringkas(data.tentang || "", 260);
@@ -2316,6 +2316,22 @@ function initial(nama) {
   }
   return bersih(nama.trim().slice(0, 2)).toUpperCase() || "?";
 }
+function setPublicLoadingState(el, markup, label = "Sedang memuat data") {
+  if (!el) return;
+  el.dataset.feedbackState = "loading"; el.setAttribute("aria-busy", "true"); el.setAttribute("aria-label", label); el.innerHTML = markup;
+  if (!document.body.dataset.publicFeedbackObserver) {
+    document.body.dataset.publicFeedbackObserver = "aktif";
+    const observer = new MutationObserver(() => {
+      document.querySelectorAll('[data-feedback-state="loading"][aria-busy="true"]').forEach(wadah => {
+        if (wadah.querySelector(".skeleton")) return;
+        const gagal = wadah.querySelector('[data-feedback-state="error"]'); const kosong = wadah.querySelector('[data-feedback-state="empty"]');
+        wadah.dataset.feedbackState = gagal ? "error" : kosong ? "empty" : "ready"; wadah.removeAttribute("aria-busy"); wadah.removeAttribute("aria-label");
+      });
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+  }
+}
+
 // ================= SKELETON LOADING: placeholder shimmer sebelum data siap =================
 function skeletonListItem() {
   return `<li class="news-item">
@@ -2367,12 +2383,17 @@ function skeletonBarisTabel(kolom, jumlahBaris) {
 // Tampilan seragam saat data gagal dimuat (jaringan/Supabase bermasalah), supaya tidak disangka "data kosong".
 function tampilGagalMuat(el, pesan) {
   if (!el) return;
+  el.dataset.feedbackState = "error";
+  el.removeAttribute("aria-busy");
+  el.removeAttribute("aria-label");
   el.innerHTML = `
-    <div role="alert" class="col-span-full p-8 text-center bg-surface-container-lowest rounded-2xl border border-surface-container">
-      <p class="text-body-md text-on-surface font-semibold mb-1">Data belum bisa dimuat</p>
-      <p class="text-body-md text-secondary mb-4">${escapeHtml(pesan || "Periksa koneksi internet Anda, lalu coba lagi.")}</p>
-      <button type="button" onclick="location.reload()" class="inline-flex items-center justify-center min-h-[44px] px-6 rounded-full bg-primary-container hover:bg-primary text-on-primary text-sm font-semibold transition-colors">Muat ulang halaman</button>
+    <div class="empty-note feedback-state feedback-state--error" data-feedback-state="error" role="alert" aria-live="assertive">
+      <div class="empty-note__icon"><span aria-hidden="true" class="material-symbols-outlined">error</span></div>
+      <h4>Data belum bisa dimuat</h4>
+      <p>${escapeHtml(pesan || "Periksa koneksi internet Anda, lalu coba lagi.")}</p>
+      <button type="button" data-feedback-retry class="empty-note__aksi">Coba lagi</button>
     </div>`;
+  el.querySelector("[data-feedback-retry]")?.addEventListener("click", () => location.reload());
 }
 
 // Kunci fokus di dalam dialog (Tab berputar di dalam), Esc menutup, fokus kembali ke pemicu.
@@ -2401,7 +2422,7 @@ function emptyState(judul, deskripsi, options = {}) {
   const btnHref = typeof options === "object" ? options.btnHref : "";
 
   return `
-    <div class="empty-note">
+    <div class="empty-note feedback-state feedback-state--empty" data-feedback-state="empty" role="status" aria-live="polite">
       <div class="empty-note__icon"><span aria-hidden="true" class="material-symbols-outlined">${escapeHtml(icon)}</span></div>
       <h4>${escapeHtml(judul)}</h4>
       <p>${escapeHtml(deskripsi)}</p>
@@ -2427,7 +2448,12 @@ function urlGambarAman(u) {
 }
 function urlTautanAman(u) {
   const s = String(u === null || u === undefined ? "" : u).trim();
-  return /^https?:\/\//i.test(s) ? s : "";
+  if (!s) return "";
+  try {
+    const url = new URL(s);
+    if (!["http:", "https:"].includes(url.protocol) || !url.hostname || url.username || url.password) return "";
+    return url.href;
+  } catch (e) { return ""; }
 }
 
 function urlProfilInstagramAman(nilai) {
@@ -2440,6 +2466,30 @@ function urlProfilInstagramAman(nilai) {
     return `https://www.instagram.com/${bagian[0]}/`;
   } catch (e) { return ""; }
 }
+
+function pasangFallbackGambar() {
+  const tampilkanFallback = (gambar) => {
+    if (!(gambar instanceof HTMLImageElement) || gambar.dataset.fallbackApplied === "true") return;
+    gambar.dataset.fallbackApplied = "true";
+    const logoOrganisasi = gambar.closest(".ukm-logo");
+    if (logoOrganisasi) { gambar.replaceWith(document.createTextNode(gambar.dataset.fallbackText || "?")); return; }
+    const fallback = document.createElement("span");
+    fallback.className = "image-fallback";
+    const gaya = window.getComputedStyle(gambar);
+    ["width", "height", "maxWidth", "maxHeight", "borderRadius", "flex"].forEach(properti => {
+      const nilai = gaya[properti]; if (nilai && nilai !== "auto" && nilai !== "0px") fallback.style[properti] = nilai;
+    });
+    const alt = String(gambar.getAttribute("alt") || "").trim();
+    if (alt) { fallback.setAttribute("role", "img"); fallback.setAttribute("aria-label", alt + ": gambar tidak dapat dimuat"); }
+    else fallback.setAttribute("aria-hidden", "true");
+    const ikon = document.createElement("span"); ikon.className = "material-symbols-outlined image-fallback__ikon"; ikon.setAttribute("aria-hidden", "true"); ikon.textContent = "image_not_supported";
+    const pesan = document.createElement("span"); pesan.className = "image-fallback__teks"; pesan.textContent = "Gambar tidak tersedia";
+    fallback.append(ikon, pesan); gambar.replaceWith(fallback);
+  };
+  document.addEventListener("error", event => { if (event.target instanceof HTMLImageElement) tampilkanFallback(event.target); }, true);
+  document.querySelectorAll("img").forEach(gambar => { if (gambar.complete && gambar.naturalWidth === 0) tampilkanFallback(gambar); });
+}
+pasangFallbackGambar();
 
 // ================= SEO: update meta/OG tag dinamis di halaman detail =================
 function perbaruiMetaDetail(data, kategori) {
@@ -2602,13 +2652,40 @@ function tampilkanToast(pesan, jenis) {
   if (!wrap) {
     wrap = document.createElement("div");
     wrap.className = "toast-wrap";
+    wrap.setAttribute("aria-label", "Notifikasi");
     document.body.appendChild(wrap);
   }
+  const kode = String(jenis || "").toLowerCase();
+  const gagal = ["gagal", "error"].includes(kode);
+  const informasi = ["info", "informasi"].includes(kode);
+  const status = gagal ? "gagal" : informasi ? "info" : "sukses";
   const toast = document.createElement("div");
-  toast.className = `toast ${jenis || ""}`.trim();
-  toast.textContent = pesan;
+  toast.className = `toast ${status}`;
+  toast.dataset.feedbackState = gagal ? "error" : informasi ? "info" : "success";
+  toast.setAttribute("role", gagal ? "alert" : "status");
+  toast.setAttribute("aria-live", gagal ? "assertive" : "polite");
+  const ikon = document.createElement("span");
+  ikon.className = "material-symbols-outlined toast__ikon";
+  ikon.setAttribute("aria-hidden", "true");
+  ikon.textContent = gagal ? "error" : informasi ? "info" : "check_circle";
+  const salinan = document.createElement("span");
+  salinan.className = "toast__salinan";
+  const judul = document.createElement("strong");
+  judul.textContent = gagal ? "Perhatian" : informasi ? "Informasi" : "Berhasil";
+  const isi = document.createElement("span");
+  isi.textContent = pesan;
+  salinan.append(judul, isi);
+  const tutup = document.createElement("button");
+  tutup.type = "button";
+  tutup.className = "toast__tutup";
+  tutup.setAttribute("aria-label", "Tutup notifikasi");
+  tutup.textContent = "×";
+  let timer;
+  const hapus = () => { clearTimeout(timer); toast.remove(); };
+  tutup.addEventListener("click", hapus);
+  toast.append(ikon, salinan, tutup);
   wrap.appendChild(toast);
-  setTimeout(() => toast.remove(), 3200);
+  timer = setTimeout(hapus, 3800);
 }
 
 // ================= LIGHTBOX: klik foto galeri untuk perbesar =================
@@ -2776,7 +2853,7 @@ function htmlUkmKampus(daftar, expandable = false) {
     const penjelasan = String(u.keterangan || "").trim();
     const idDetail = "ukm-detail-" + String(u.id || index).replace(/[^A-Za-z0-9_-]/g, "");
     const logoIsi = logo
-      ? `<img src="${escapeHtml(logo)}" alt="" class="ukm-logo__gambar" loading="lazy" width="64" height="64">`
+      ? `<img src="${escapeHtml(logo)}" alt="" data-fallback-text="${escapeHtml(inisialNama(u.nama))}" class="ukm-logo__gambar" loading="lazy" width="64" height="64">`
       : escapeHtml(inisialNama(u.nama));
     const logoMarkup = expandable
       ? `<span class="ukm-logo" aria-hidden="true">${logoIsi}</span>`
@@ -2807,7 +2884,7 @@ function htmlUkmKampus(daftar, expandable = false) {
                       <div class="ukm-instagram__embed" data-ukm-instagram data-url="${escapeHtml(profilInstagram)}" data-embed-status="belum">
                         <p class="ukm-instagram__status" role="status" aria-live="polite">Pratinjau profil Instagram akan dimuat.</p>
                         <div class="ukm-instagram__widget"></div>
-                        <a class="ukm-instagram__fallback" href="${escapeHtml(profilInstagram)}" target="_blank" rel="noopener noreferrer" hidden>Buka profil Instagram</a>
+                        <a class="ukm-instagram__fallback" href="${escapeHtml(profilInstagram)}" target="_blank" rel="noopener noreferrer">Jika pratinjau tidak tampil, buka profil Instagram</a>
                       </div>
                     </section>`
                   : `<section class="ukm-instagram">
@@ -2876,6 +2953,7 @@ async function muatPratinjauInstagram(wadah) {
     fallback.hidden = true;
     if (observer) observer.disconnect();
     if (timer) clearTimeout(timer);
+    fallback.hidden = false;
     return true;
   };
 
