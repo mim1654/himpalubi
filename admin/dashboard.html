@@ -229,6 +229,11 @@
       .admin-section table td[colspan] { display: block; text-align: center; }
       .admin-section table td * { -webkit-line-clamp: unset !important; max-width: none; }
     }
+  
+    @media (prefers-reduced-motion: reduce) {
+      html:focus-within { scroll-behavior: auto !important; }
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+    }
   </style>
   <link rel="stylesheet" href="../css/tailwind.css?v=1.0">
 </head>
