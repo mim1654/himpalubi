@@ -2200,3 +2200,25 @@ body[data-page="kampus"] main section + section { border-top: 0; }
 .direktori-organisasi__kosong h3 { margin: 0 0 .25rem; color: var(--on-surface); font-size: .95rem; font-weight: 700; }
 .direktori-organisasi__kosong p { margin: 0; font-size: .875rem; line-height: 1.55; }
 @media (max-width: 639px) { .direktori-organisasi__pilihan { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Status konten bersama: empty dan error mengikuti struktur visual yang konsisten. */
+.feedback-state { width: 100%; }
+.feedback-state--error { border-color: color-mix(in srgb, var(--danger) 24%, var(--line)); }
+.feedback-state--error .empty-note__icon { background: color-mix(in srgb, var(--danger) 12%, white); color: var(--danger); }
+.feedback-state--error button.empty-note__aksi { font: inherit; border: 0; cursor: pointer; }
+.image-fallback { display: grid; place-items: center; gap: .25rem; min-width: 3rem; min-height: 3rem; padding: .6rem; overflow: hidden; background: var(--surface-container-low, #EEF4FF); color: var(--secondary, #5C5E66); text-align: center; }
+.image-fallback__ikon { font-size: 1.35rem; line-height: 1; }
+.image-fallback__teks { font-size: .72rem; line-height: 1.2; }
+.toast { display: flex; align-items: center; gap: .7rem; background: var(--surface-container-lowest, #fff); color: var(--on-surface, #121C28); border: 1px solid var(--surface-container-high, #D9E3F4); border-left: 4px solid var(--ok, #16803C); border-radius: 1rem; text-align: left; }
+.toast.sukses { background: var(--surface-container-lowest, #fff); color: var(--on-surface, #121C28); border-color: var(--surface-container-high, #D9E3F4); border-left-color: var(--ok, #16803C); }
+.toast.gagal { background: var(--surface-container-lowest, #fff); color: var(--on-surface, #121C28); border-color: color-mix(in srgb, var(--danger) 24%, var(--line)); border-left-color: var(--danger); }
+.toast.info { background: var(--surface-container-lowest, #fff); color: var(--on-surface, #121C28); border-color: var(--surface-container-high, #D9E3F4); border-left-color: #2563EB; }
+.toast__ikon { flex: 0 0 auto; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: .65rem; color: var(--ok, #16803C); background: color-mix(in srgb, var(--ok, #16803C) 12%, white); }
+.toast.gagal .toast__ikon { color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, white); }
+.toast.info .toast__ikon { color: #1D4ED8; background: #EFF6FF; }
+.toast__salinan { display: grid; gap: .12rem; min-width: 0; flex: 1; }
+.toast__salinan strong { font-size: .82rem; line-height: 1.2; }
+.toast__salinan > span { font-size: .82rem; line-height: 1.4; overflow-wrap: anywhere; }
+.toast__tutup { display: grid; place-items: center; flex: 0 0 auto; width: 2rem; height: 2rem; border: 0; border-radius: .5rem; color: var(--secondary); background: transparent; font: inherit; font-size: 1.3rem; cursor: pointer; }
+.toast__tutup:hover { color: var(--on-surface); background: var(--surface-container-low); }
+@media (prefers-reduced-motion: reduce) { html:focus-within { scroll-behavior: auto !important; } *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
