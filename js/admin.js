@@ -1,4 +1,19 @@
 // ================= UTIL BERSAMA =================
+function setAdminLoadingState(el, markup, label = "Sedang memuat data") {
+  if (!el) return;
+  el.dataset.feedbackState = "loading"; el.setAttribute("aria-busy", "true"); el.setAttribute("aria-label", label); el.innerHTML = markup;
+  if (!document.body.dataset.adminFeedbackObserver) {
+    document.body.dataset.adminFeedbackObserver = "aktif";
+    const observer = new MutationObserver(() => {
+      document.querySelectorAll('[data-feedback-state="loading"][aria-busy="true"]').forEach(wadah => {
+        if (wadah.querySelector(".skeleton")) return;
+        const gagal = wadah.querySelector('[data-feedback-state="error"]'); const kosong = wadah.querySelector('[data-feedback-state="empty"]');
+        wadah.dataset.feedbackState = gagal ? "error" : kosong ? "empty" : "ready"; wadah.removeAttribute("aria-busy"); wadah.removeAttribute("aria-label");
+      });
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+  }
+}
 function escapeHtml(str) {
   if (str === null || str === undefined) return "";
   return String(str)
@@ -13,8 +28,16 @@ function escapeHtml(str) {
 function urlGambarAman(u) {
   const s = String(u === null || u === undefined ? "" : u).trim();
   if (!s) return "";
+  if (/^data:image\/(png|jpe?g|gif|webp|avif|svg\+xml)[;,]/i.test(s)) return escapeHtml(s);
+  if (/^https?:\/\//i.test(s)) {
+    try {
+      const url = new URL(s);
+      if (!url.hostname || url.username || url.password) return "";
+      return escapeHtml(url.href);
+    } catch (e) { return ""; }
+  }
   const adaSkema = /^[a-z][a-z0-9+.-]*:/i.test(s);
-  const aman = /^https?:\/\//i.test(s) || /^data:image\/(png|jpe?g|gif|webp|avif|svg\+xml)[;,]/i.test(s) || (!adaSkema && !s.startsWith("//"));
+  const aman = !adaSkema && !s.startsWith("//") && !s.startsWith("\\");
   return aman ? escapeHtml(s) : "";
 }
 function urlTautanAman(u) {
@@ -25,49 +48,19 @@ function urlTautanAman(u) {
 // ================= TOAST NOTIFIKASI POPUP (FLOATING TOAST) =================
 function tampilkanToast(pesan, jenis = "sukses") {
   let wrap = document.getElementById("admin-toast-container");
-  if (!wrap) {
-    wrap = document.createElement("div");
-    wrap.id = "admin-toast-container";
-    wrap.className = "fixed top-5 right-5 z-[9999] flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0";
-    document.body.appendChild(wrap);
-  }
-
-  const toast = document.createElement("div");
-  const isGagal = jenis === "gagal" || jenis === "error";
-  const iconName = isGagal ? "error" : "check_circle";
-  const iconColor = isGagal ? "text-error bg-error-container" : "text-emerald-700 bg-emerald-100";
-  const borderColor = isGagal ? "border-error/20" : "border-emerald-500/20";
-
-  toast.className = `pointer-events-auto flex items-start gap-3 p-3.5 bg-surface-container-lowest text-on-surface rounded-2xl shadow-xl border ${borderColor} transition-all duration-300 transform translate-y-[-10px] opacity-0 select-none`;
-  toast.setAttribute("role", "status");
-  toast.setAttribute("aria-live", "polite");
-
+  if (!wrap) { wrap = document.createElement("div"); wrap.id = "admin-toast-container"; wrap.className = "fixed top-5 right-5 z-[9999] flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"; wrap.setAttribute("aria-label", "Notifikasi admin"); document.body.appendChild(wrap); }
+  const kode = String(jenis || "sukses").toLowerCase(); const isGagal = ["gagal", "error"].includes(kode); const isInfo = ["info", "informasi"].includes(kode);
+  const status = isGagal ? "error" : isInfo ? "info" : "success"; const iconName = isGagal ? "error" : isInfo ? "info" : "check_circle";
+  const iconColor = isGagal ? "text-error bg-error-container" : isInfo ? "text-blue-700 bg-blue-100" : "text-emerald-700 bg-emerald-100"; const borderColor = isGagal ? "border-error/20" : isInfo ? "border-blue-500/20" : "border-emerald-500/20";
+  const toast = document.createElement("div"); toast.className = `pointer-events-auto flex items-start gap-3 p-3.5 bg-surface-container-lowest text-on-surface rounded-2xl shadow-xl border ${borderColor} transition-all duration-300 transform translate-y-[-10px] opacity-0 select-none`;
+  toast.dataset.feedbackState = status; toast.setAttribute("role", isGagal ? "alert" : "status"); toast.setAttribute("aria-live", isGagal ? "assertive" : "polite");
   toast.innerHTML = `
-    <div class="w-8 h-8 rounded-xl ${iconColor} flex items-center justify-center flex-shrink-0 mt-0.5">
-      <span class="material-symbols-outlined text-[18px]">${iconName}</span>
-    </div>
-    <div class="min-w-0 flex-1 py-0.5">
-      <p class="text-xs sm:text-sm font-semibold text-on-surface leading-tight">${isGagal ? "Perhatian" : "Berhasil"}</p>
-      <p class="text-xs text-secondary mt-0.5 leading-snug">${escapeHtml(pesan)}</p>
-    </div>
-    <button type="button" class="w-6 h-6 rounded-lg text-secondary hover:text-on-surface hover:bg-surface-container-low flex items-center justify-center cursor-pointer transition-colors" aria-label="Tutup notifikasi">
-      <span class="material-symbols-outlined text-[16px]">close</span>
-    </button>
-  `;
-
-  const tutup = () => {
-    toast.classList.add("opacity-0", "translate-x-4");
-    setTimeout(() => toast.remove(), 250);
-  };
-
-  toast.querySelector("button")?.addEventListener("click", tutup);
-  wrap.appendChild(toast);
-
-  requestAnimationFrame(() => {
-    toast.classList.remove("translate-y-[-10px]", "opacity-0");
-  });
-
-  setTimeout(tutup, 3800);
+    <div class="w-8 h-8 rounded-xl ${iconColor} flex items-center justify-center flex-shrink-0 mt-0.5"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">${iconName}</span></div>
+    <div class="min-w-0 flex-1 py-0.5"><p class="text-xs sm:text-sm font-semibold text-on-surface leading-tight">${isGagal ? "Perhatian" : isInfo ? "Informasi" : "Berhasil"}</p><p class="text-xs text-secondary mt-0.5 leading-snug">${escapeHtml(pesan)}</p></div>
+    <button type="button" class="w-6 h-6 rounded-lg text-secondary hover:text-on-surface hover:bg-surface-container-low flex items-center justify-center cursor-pointer transition-colors" aria-label="Tutup notifikasi"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span></button>`;
+  const tutup = () => { toast.classList.add("opacity-0", "translate-x-4"); setTimeout(() => toast.remove(), 250); };
+  toast.querySelector("button")?.addEventListener("click", tutup); wrap.appendChild(toast);
+  requestAnimationFrame(() => toast.classList.remove("translate-y-[-10px]", "opacity-0")); setTimeout(tutup, 3800);
 }
 
 // ================= UTIL: TOMBOL TOGGLE SANDI =================
@@ -619,9 +612,9 @@ async function muatUndanganAdmin(page) {
   if (!page) page = ambilHalamanTabel("tabel-undangan-admin");
   aturHalamanTabel("tabel-undangan-admin", page);
 
-  el.innerHTML = skeletonBarisTabel(3, 2);
+  setAdminLoadingState(el, skeletonBarisTabel(3, 2), "Sedang memuat data");
   const { data, error } = await supabaseClient.from("admin_undangan").select("*").order("dibuat_pada", { ascending: false });
-  if (error) { el.innerHTML = `<tr><td colspan="3" class="py-4 px-4 text-center text-error text-xs">Gagal memuat data.</td></tr>`; return; }
+  if (error) { el.innerHTML = `<tr><td colspan="3" class="py-4 px-4 text-center text-error text-xs" role="alert" aria-live="assertive" data-feedback-state="error">Gagal memuat data.</td></tr>`; return; }
 
   const total = data ? data.length : 0;
   if (!total) {
@@ -698,7 +691,7 @@ async function muatDaftarAdminAktifUtama(page) {
   if (!page) page = ambilHalamanTabel("tabel-admin-aktif");
   aturHalamanTabel("tabel-admin-aktif", page);
 
-  el.innerHTML = skeletonBarisTabel(4, 2);
+  setAdminLoadingState(el, skeletonBarisTabel(4, 2), "Sedang memuat data");
   const { data, error } = await supabaseClient.from("admin_users").select("*").order("dibuat_pada");
   if (error) { el.innerHTML = `<tr><td colspan="4" class="py-4 px-4 text-center text-error text-xs">Gagal memuat data.</td></tr>`; return; }
 
@@ -877,7 +870,7 @@ async function muatRiwayatResetSandi(page) {
   if (!page) page = ambilHalamanTabel("tabel-riwayat-reset");
   aturHalamanTabel("tabel-riwayat-reset", page);
 
-  el.innerHTML = skeletonBarisTabel(3, 2);
+  setAdminLoadingState(el, skeletonBarisTabel(3, 2), "Sedang memuat data");
   const { data, error } = await supabaseClient
     .from("admin_activity_log")
     .select("*")
@@ -2246,10 +2239,10 @@ if (typeof document !== "undefined") {
 async function muatRingkasan() {
   ["jumlah-anggota", "jumlah-pengurus", "jumlah-berita", "jumlah-kegiatan", "jumlah-pendaftar"].forEach(id => {
     const el = document.getElementById(id);
-    if (el) el.innerHTML = `<span class="skeleton skeleton-text" style="width:2em; height:1.5rem; display:inline-block;"></span>`;
+    if (el) setAdminLoadingState(el, `<span class="skeleton skeleton-text" style="width:2em; height:1.5rem; display:inline-block;"></span>`, "Sedang memuat data");
   });
   const elTerbaruAwal = document.getElementById("pendaftar-terbaru");
-  if (elTerbaruAwal) elTerbaruAwal.innerHTML = skeletonBarisTabel(3, 3);
+  if (elTerbaruAwal) setAdminLoadingState(elTerbaruAwal, skeletonBarisTabel(3, 3), "Sedang memuat data");
 
   const [anggota, pengurus, berita, kegiatan, pendaftar] = await Promise.all([
     supabaseClient.from("anggota").select("id", { count: "exact", head: true }).eq("kategori", "Anggota").eq("status", "Aktif"),
@@ -2301,7 +2294,7 @@ async function muatTabelKonten(kategori, tabelElId, page) {
   if (!page) page = ambilHalamanTabel(tabelElId);
   aturHalamanTabel(tabelElId, page);
 
-  el.innerHTML = skeletonBarisTabel(4, 3);
+  setAdminLoadingState(el, skeletonBarisTabel(4, 3), "Sedang memuat data");
   const { data, error } = await supabaseClient.from("berita").select("*").eq("kategori", kategori).order("tanggal", { ascending: false });
   if (error) { el.innerHTML = `<tr><td colspan="4" class="py-4 px-4 text-center text-error text-xs">Gagal memuat data.</td></tr>`; return; }
 
@@ -2536,7 +2529,7 @@ async function muatTabelOrang(kategori, tabelElId, page) {
   if (!page) page = ambilHalamanTabel(tabelElId);
   aturHalamanTabel(tabelElId, page);
 
-  el.innerHTML = skeletonBarisTabel(6, 3);
+  setAdminLoadingState(el, skeletonBarisTabel(6, 3), "Sedang memuat data");
   const [hasil, peta] = await Promise.all([
     supabaseClient.from("anggota").select("*").eq("kategori", kategori).order("nama"),
     ambilPetaKepengurusan(),
@@ -2755,7 +2748,7 @@ async function muatTabelKepengurusan(page) {
   if (!page) page = ambilHalamanTabel("tabel-struktur");
   aturHalamanTabel("tabel-struktur", page);
 
-  el.innerHTML = skeletonBarisTabel(7, 3);
+  setAdminLoadingState(el, skeletonBarisTabel(7, 3), "Sedang memuat data");
   const { data, error } = await supabaseClient
     .from("kepengurusan")
     .select("id, periode, jabatan, divisi, urutan, aktif, anggota(id, nama)")
@@ -2906,7 +2899,7 @@ async function muatTabelPendaftaran(page) {
   if (!page) page = ambilHalamanTabel("tabel-pendaftaran");
   aturHalamanTabel("tabel-pendaftaran", page);
 
-  el.innerHTML = skeletonBarisTabel(6, 3);
+  setAdminLoadingState(el, skeletonBarisTabel(6, 3), "Sedang memuat data");
   const { data, error } = await supabaseClient.from("pendaftaran").select("*").order("created_at", { ascending: false });
   if (error) { el.innerHTML = `<tr><td colspan="6" class="py-4 px-4 text-center text-error text-xs">Gagal memuat data pendaftaran.</td></tr>`; return; }
 
@@ -3153,7 +3146,7 @@ async function muatTabelAspirasi(page) {
   if (!page) page = ambilHalamanTabel("tabel-aspirasi");
   aturHalamanTabel("tabel-aspirasi", page);
 
-  el.innerHTML = skeletonBarisTabel(5, 3);
+  setAdminLoadingState(el, skeletonBarisTabel(5, 3), "Sedang memuat data");
   let q = supabaseClient.from("aspirasi").select("*").order("created_at", { ascending: false });
   if (_filterAspirasi === "baru") q = q.eq("dibaca", false);
   const { data, error } = await q;
@@ -3347,7 +3340,7 @@ async function muatTabelGaleri(page) {
   if (!page) page = ambilHalamanTabel("tabel-galeri");
   aturHalamanTabel("tabel-galeri", page);
 
-  el.innerHTML = skeletonBarisTabel(4, 3);
+  setAdminLoadingState(el, skeletonBarisTabel(4, 3), "Sedang memuat data");
   const { data, error } = await supabaseClient.from("galeri").select("*").order("tanggal", { ascending: false });
   if (error) { el.innerHTML = `<tr><td colspan="4" class="py-4 px-4 text-center text-error text-xs">Gagal memuat foto galeri.</td></tr>`; return; }
 
@@ -3493,7 +3486,7 @@ async function muatDaftarProgramAdmin(page) {
   if (!page) page = ambilHalamanTabel("daftar-program-admin");
   aturHalamanTabel("daftar-program-admin", page);
 
-  el.innerHTML = `<div class="overflow-x-auto" tabindex="0" role="region" aria-label="Tabel program kerja"><table class="w-full text-left text-sm"><tbody>${skeletonBarisTabel(4, 3)}</tbody></table></div>`;
+  setAdminLoadingState(el, `<div class="overflow-x-auto" tabindex="0" role="region" aria-label="Tabel program kerja"><table class="w-full text-left text-sm"><tbody>${skeletonBarisTabel(4, 3)}</tbody></table></div>`, "Sedang memuat data");
   const { data, error } = await supabaseClient.from("program_kerja").select("*").order("divisi");
   if (error) { el.innerHTML = `<p class="py-4 text-center text-error text-xs">Gagal memuat data program kerja.</p>`; return; }
 
@@ -3717,7 +3710,7 @@ async function muatTabelFaq(page) {
   if (!page) page = ambilHalamanTabel("tabel-faq");
   aturHalamanTabel("tabel-faq", page);
 
-  el.innerHTML = skeletonBarisTabel(4, 2);
+  setAdminLoadingState(el, skeletonBarisTabel(4, 2), "Sedang memuat data");
   const { data, error } = await supabaseClient.from("faq").select("*").order("urutan", { ascending: true, nullsFirst: false });
   if (error) { el.innerHTML = `<tr><td colspan="4" class="py-4 px-4 text-center text-error text-xs">Gagal memuat FAQ.</td></tr>`; return; }
 
@@ -3831,7 +3824,7 @@ async function muatTabelTestimoni(page) {
   if (!page) page = ambilHalamanTabel("tabel-testimoni");
   aturHalamanTabel("tabel-testimoni", page);
 
-  el.innerHTML = skeletonBarisTabel(4, 2);
+  setAdminLoadingState(el, skeletonBarisTabel(4, 2), "Sedang memuat data");
   const { data, error } = await supabaseClient.from("testimoni").select("*").order("urutan", { ascending: true, nullsFirst: false });
   if (error) { el.innerHTML = `<tr><td colspan="4" class="py-4 px-4 text-center text-error text-xs">Gagal memuat testimoni.</td></tr>`; return; }
 
@@ -4103,7 +4096,7 @@ async function muatTabelMitra(page) {
   if (!page) page = ambilHalamanTabel("tabel-mitra");
   aturHalamanTabel("tabel-mitra", page);
 
-  el.innerHTML = skeletonBarisTabel(4, 6);
+  setAdminLoadingState(el, skeletonBarisTabel(4, 6), "Sedang memuat data");
   const { data, error } = await supabaseClient.from("mitra_tautan").select("*")
     .order("jenis", { ascending: true }).order("urutan", { ascending: true, nullsFirst: false });
   const infoSql = document.getElementById("mitra-info-sql");
@@ -4278,7 +4271,7 @@ async function muatTabelLomba(page) {
   if (!el) return;
   if (!page) page = ambilHalamanTabel("tabel-lomba");
   aturHalamanTabel("tabel-lomba", page);
-  el.innerHTML = skeletonBarisTabel(3, 4);
+  setAdminLoadingState(el, skeletonBarisTabel(3, 4), "Sedang memuat data");
   const { data, error } = await supabaseClient.from("lomba").select("*").order("created_at", { ascending: false });
   const infoSql = document.getElementById("lomba-info-sql");
   if (error) {
@@ -4417,7 +4410,7 @@ function bukaKategoriLomba(id) {
 async function muatTabelKategoriLomba() {
   const el = document.getElementById("tabel-kategori-lomba");
   if (!el || !lombaTerpilihId) return;
-  el.innerHTML = skeletonBarisTabel(2, 5);
+  setAdminLoadingState(el, skeletonBarisTabel(2, 5), "Sedang memuat data");
   const { data, error } = await supabaseClient.from("lomba_kategori").select("*").eq("lomba_id", lombaTerpilihId)
     .order("urutan", { ascending: true, nullsFirst: false }).order("created_at", { ascending: true });
   if (error) { el.innerHTML = `<tr><td colspan="5" class="py-4 px-4 text-center text-secondary text-xs">Gagal memuat kategori.</td></tr>`; return; }

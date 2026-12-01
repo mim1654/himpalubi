@@ -45,6 +45,17 @@
     }
   </style>
   <link rel="stylesheet" href="../css/tailwind.css?v=1.0">
+<style>
+  @media (prefers-reduced-motion: reduce) {
+    html:focus-within { scroll-behavior: auto !important; }
+    *, *::before, *::after {
+      animation-duration: .01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: .01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+</style>
 </head>
 <body class="min-h-screen flex items-center justify-center p-4 sm:p-6 lg:p-8">
 
@@ -168,7 +179,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js" integrity="sha384-BWcjm9OdFth9TbhCxZPdm+gAOUMAzQy9nmTs12ioXdCcbVnJaPMn+fMUoQCLt60R" crossorigin="anonymous"></script>
   <script src="../js/supabaseClient.js?v=5.2"></script>
-  <script src="../js/admin.js?v=5.8"></script>
+  <script src="../js/admin.js?v=6.5"></script>
   <script>
     pasangFormLogin("form-login");
     pasangTogglePassword("password", "toggle-password-login");
