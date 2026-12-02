@@ -200,32 +200,12 @@ function tampilkanToast(pesan, ikon = "check_circle") {
 
 function pasangSalinTautan() {
   const alamat = document.querySelector('link[rel="canonical"]').href;
-  const judul = document.querySelector("#detail-konten h1")?.textContent?.trim() || "Publikasi HIMPALUBI UNIPAR";
-  const ringkas = `${judul} | Publikasi Resmi HIMPALUBI UNIPAR\n${alamat}`;
   document.querySelectorAll(".btn-copy-link").forEach((btn) => {
     btn.addEventListener("click", () => {
       if (!navigator.clipboard) { tampilkanToast("Peramban ini tidak mendukung salin otomatis.", "error"); return; }
       navigator.clipboard.writeText(alamat)
         .then(() => tampilkanToast("Tautan artikel berhasil disalin!", "check_circle"))
         .catch(() => tampilkanToast("Gagal menyalin tautan.", "error"));
-    });
-  });
-  document.querySelectorAll(".btn-share-social").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      const platform = btn.dataset.platform === "tiktok" ? "TikTok" : "Instagram";
-      const isTouch = typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches;
-      if (isTouch && navigator.share) {
-        try {
-          await navigator.share({ title: judul, text: `${judul} | Publikasi Resmi HIMPALUBI UNIPAR`, url: alamat });
-          return;
-        } catch (err) {
-          if (err && err.name === "AbortError") return;
-        }
-      }
-      if (!navigator.clipboard) { tampilkanToast("Peramban ini tidak mendukung salin otomatis.", "error"); return; }
-      navigator.clipboard.writeText(ringkas)
-        .then(() => tampilkanToast(`Tautan & ringkasan disalin! Tempelkan di ${platform} Anda.`, "check_circle"))
-        .catch(() => tampilkanToast(`Gagal menyalin tautan untuk ${platform}.`, "error"));
     });
   });
 }

@@ -19,7 +19,35 @@ const BASE = (process.env.SITE_BASE_URL || "https://mim1654.github.io/himpalubi/
 const NAMA_ORG = "HIMPALUBI UNIPAR";
 
 // Berkas/folder di root repo yang TIDAK ikut dipublikasikan
-const DILEWATI = new Set([".git", ".github", ".gitattributes", ".gitignore", "scripts", "templates", "sql", "supabase", "_site", "build", "node_modules", "package.json", "package-lock.json"]);
+const DILEWATI = new Set([
+  ".git",
+  ".github",
+  ".gitattributes",
+  ".gitignore",
+  ".env.example",
+  ".agents",
+  ".aistudio",
+  "anti-slop",
+  "build",
+  "bun.lock",
+  "LANGKAH-PASANG-TAILWIND.txt",
+  "LANGKAH-PASANG.txt",
+  "metadata.json",
+  "node_modules",
+  "package-lock.json",
+  "package.json",
+  "public",
+  "scripts",
+  "server.js",
+  "sql",
+  "supabase",
+  "tailwind.config.js",
+  "templates",
+  "tests",
+  "workspace",
+  "_referensi-perubahan.patch",
+  "_site",
+]);
 
 // ---------- Util teks ----------
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -233,12 +261,12 @@ ${isiHtml}
           <a href="${urlFacebook}" target="_blank" rel="noopener noreferrer" class="share-btn">
             <span aria-hidden="true" class="material-symbols-outlined">public</span><span>Facebook</span><span class="sr-only">(tab baru)</span>
           </a>
-          <button type="button" class="btn-share-social share-btn" data-platform="instagram" title="Salin tautan dan ringkasan untuk Instagram">
-            <span aria-hidden="true" class="material-symbols-outlined">photo_camera</span><span>Instagram</span>
-          </button>
-          <button type="button" class="btn-share-social share-btn" data-platform="tiktok" title="Salin tautan dan ringkasan untuk TikTok">
-            <span aria-hidden="true" class="material-symbols-outlined">music_note</span><span>TikTok</span>
-          </button>
+          <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" class="share-btn">
+            <span aria-hidden="true" class="material-symbols-outlined">photo_camera</span><span>Instagram</span><span class="sr-only">(tab baru)</span>
+          </a>
+          <a href="https://www.tiktok.com/" target="_blank" rel="noopener noreferrer" class="share-btn">
+            <span aria-hidden="true" class="material-symbols-outlined">music_note</span><span>TikTok</span><span class="sr-only">(tab baru)</span>
+          </a>
           <a href="https://twitter.com/intent/tweet?text=${teksBagikan}&url=${urlBagikan}" target="_blank" rel="noopener noreferrer" class="share-btn">
             <span aria-hidden="true" class="material-symbols-outlined">send</span><span>X / Twitter</span><span class="sr-only">(tab baru)</span>
           </a>

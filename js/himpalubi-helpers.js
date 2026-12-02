@@ -432,9 +432,88 @@
     return {
       whatsapp: `https://api.whatsapp.com/send?text=${shareText}${shareUrl}`,
       facebook: `https://www.facebook.com/sharer/sharer.php?u=${shareUrl}`,
+      instagram: "https://www.instagram.com/",
+      tiktok: "https://www.tiktok.com/",
       twitter: `https://twitter.com/intent/tweet?text=${shareText}&url=${shareUrl}`,
       captionSalin: urlBersih ? `${ringkas}\n${urlBersih}` : ringkas,
     };
+  }
+
+  function buatUrlCallbackOauth(currentHref) {
+    try {
+      const u = new URL("auth-callback.html", String(currentHref || ""));
+      u.search = "";
+      u.hash = "";
+      return u.href;
+    } catch {
+      return "auth-callback.html";
+    }
+  }
+
+  function ekstrakPayloadCallbackOauth(searchStr, hashStr) {
+    const q = new URLSearchParams(String(searchStr || "").replace(/^\?/, ""));
+    const h = new URLSearchParams(String(hashStr || "").replace(/^#/, ""));
+    return {
+      code: (q.get("code") || "").trim(),
+      accessToken: (h.get("access_token") || "").trim(),
+      refreshToken: (h.get("refresh_token") || "").trim(),
+      error: (q.get("error") || h.get("error") || "").trim(),
+      errorDescription: (q.get("error_description") || h.get("error_description") || "").trim(),
+      hash: String(hashStr || "").startsWith("#") ? String(hashStr || "") : (hashStr ? "#" + String(hashStr) : ""),
+    };
+  }
+
+  function apakahDiDalamIframe(win) {
+    if (!win) return false;
+    try {
+      return win.self !== win.top;
+    } catch {
+      return true;
+    }
+  }
+
+  function apakahJalurServerDiblokir(rawPath) {
+    let decoded = String(rawPath || "/");
+    try {
+      decoded = decodeURIComponent(decoded);
+    } catch {
+      return true;
+    }
+    const clean = decoded.replace(/\\+/g, "/").replace(/\/+/g, "/").toLowerCase();
+    const rel = clean === "/himpalubi" ? "/" : clean.replace(/^\/himpalubi(?=\/)/, "");
+    const segmen = rel.split("/").filter(Boolean);
+    if (segmen.some((s) => s.startsWith("."))) return true;
+
+    const dirDiblokir = new Set([
+      "sql",
+      "scripts",
+      "supabase",
+      "templates",
+      "tests",
+      "anti-slop",
+      "workspace",
+      "public",
+      "node_modules",
+      "build",
+      "_site",
+    ]);
+    if (segmen.length > 0 && dirDiblokir.has(segmen[0])) return true;
+
+    const berkasRootDiblokir = new Set([
+      "/package.json",
+      "/package-lock.json",
+      "/metadata.json",
+      "/server.js",
+      "/tailwind.config.js",
+      "/bun.lock",
+      "/langakah-pasang.txt",
+      "/langkah-pasang.txt",
+      "/langkah-pasang-tailwind.txt",
+    ]);
+    if (berkasRootDiblokir.has(rel)) return true;
+
+    if (/\.(md|patch|lock|sql)$/i.test(rel)) return true;
+    return false;
   }
 
   return {
@@ -461,6 +540,10 @@
     cocokkanPeriodeDariParameter,
     navigasiPeriodeStruktur,
     susunTautanBagikanArtikel,
+    buatUrlCallbackOauth,
+    ekstrakPayloadCallbackOauth,
+    apakahDiDalamIframe,
+    apakahJalurServerDiblokir,
   };
 });
 

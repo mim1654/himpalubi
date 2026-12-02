@@ -140,6 +140,8 @@ async function muatDetailKonten(elId, backLinkId) {
     : {
         whatsapp: `https://api.whatsapp.com/send?text=${shareText}${shareUrl}`,
         facebook: `https://www.facebook.com/sharer/sharer.php?u=${shareUrl}`,
+        instagram: "https://www.instagram.com/",
+        tiktok: "https://www.tiktok.com/",
         twitter: `https://twitter.com/intent/tweet?text=${shareText}&url=${shareUrl}`,
         captionSalin: `${data.judul} | Publikasi Resmi HIMPALUBI UNIPAR\n${currentUrl}`,
       };
@@ -209,12 +211,12 @@ async function muatDetailKonten(elId, backLinkId) {
             <a href="${shareLinks.facebook}" target="_blank" rel="noopener noreferrer" class="share-quick__btn" title="Bagikan ke Facebook" aria-label="Bagikan ke Facebook">
               <span aria-hidden="true" class="material-symbols-outlined text-[18px]">public</span>
             </a>
-            <button type="button" class="btn-share-social share-quick__btn" data-platform="instagram" title="Bagikan ke Instagram" aria-label="Bagikan ke Instagram">
+            <a href="${shareLinks.instagram}" target="_blank" rel="noopener noreferrer" class="share-quick__btn" title="Buka Instagram" aria-label="Buka Instagram">
               <span aria-hidden="true" class="material-symbols-outlined text-[18px]">photo_camera</span>
-            </button>
-            <button type="button" class="btn-share-social share-quick__btn" data-platform="tiktok" title="Bagikan ke TikTok" aria-label="Bagikan ke TikTok">
+            </a>
+            <a href="${shareLinks.tiktok}" target="_blank" rel="noopener noreferrer" class="share-quick__btn" title="Buka TikTok" aria-label="Buka TikTok">
               <span aria-hidden="true" class="material-symbols-outlined text-[18px]">music_note</span>
-            </button>
+            </a>
             <button type="button" class="btn-copy-link share-quick__btn" title="Salin Tautan" aria-label="Salin Tautan">
               <span aria-hidden="true" class="material-symbols-outlined text-[18px]">link</span>
             </button>
@@ -273,14 +275,14 @@ async function muatDetailKonten(elId, backLinkId) {
             <span aria-hidden="true" class="material-symbols-outlined">public</span>
             <span>Facebook</span>
           </a>
-          <button type="button" class="btn-share-social share-btn" data-platform="instagram" title="Salin tautan dan ringkasan untuk Instagram">
+          <a href="${shareLinks.instagram}" target="_blank" rel="noopener noreferrer" class="share-btn" title="Buka Instagram">
             <span aria-hidden="true" class="material-symbols-outlined">photo_camera</span>
             <span>Instagram</span>
-          </button>
-          <button type="button" class="btn-share-social share-btn" data-platform="tiktok" title="Salin tautan dan ringkasan untuk TikTok">
+          </a>
+          <a href="${shareLinks.tiktok}" target="_blank" rel="noopener noreferrer" class="share-btn" title="Buka TikTok">
             <span aria-hidden="true" class="material-symbols-outlined">music_note</span>
             <span>TikTok</span>
-          </button>
+          </a>
           <a href="${shareLinks.twitter}" target="_blank" rel="noopener noreferrer" class="share-btn" title="Bagikan ke X / Twitter">
             <span aria-hidden="true" class="material-symbols-outlined">send</span>
             <span>X / Twitter</span>
@@ -365,31 +367,6 @@ async function muatDetailKonten(elId, backLinkId) {
           );
         }
       });
-    });
-  });
-
-  // Pasang event listener bagikan Instagram & TikTok
-  el.querySelectorAll(".btn-share-social").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      const platform = btn.dataset.platform === "tiktok" ? "TikTok" : "Instagram";
-      const isTouch = typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches;
-      if (isTouch && navigator.share) {
-        try {
-          await navigator.share({ title: data.judul, text: `${data.judul} | Publikasi Resmi HIMPALUBI UNIPAR`, url: currentUrl });
-          return;
-        } catch (err) {
-          if (err && err.name === "AbortError") return;
-        }
-      }
-      const berhasil = await salinTeksKeClipboard(shareLinks.captionSalin);
-      if (typeof tampilkanToast === "function") {
-        tampilkanToast(
-          berhasil
-            ? `Tautan & ringkasan disalin! Tempelkan di ${platform} Anda.`
-            : `Gagal menyalin tautan untuk ${platform}.`,
-          berhasil ? "check_circle" : "error"
-        );
-      }
     });
   });
 
@@ -1251,7 +1228,7 @@ async function muatPengurusBeranda(elId = "pengurus-beranda-grid", batas = 5) {
       const isPucuk = idx === 0 || (p.jabatan && p.jabatan.toLowerCase().includes("ketua umum"));
       const initialName = initial(p.nama);
       const photoHtml = p.foto_url
-        ? `<img src="${urlGambarAman(p.foto_url)}" alt="Foto ${escapeHtml(p.nama)}" class="w-full h-full object-cover rounded-full" loading="lazy" onerror="this.parentElement.innerHTML='<div class=\\'w-full h-full rounded-full ${isPucuk ? 'bg-primary-fixed text-primary-container' : 'bg-surface-container-high text-on-surface'} flex items-center justify-center font-bold text-lg sm:text-xl\\'>${initialName}</div>'">`
+        ? `<img src="${urlGambarAman(p.foto_url)}" alt="Foto ${escapeHtml(p.nama)}" class="w-full h-full object-cover rounded-full" loading="lazy" onerror="this.hidden=true; this.nextElementSibling.hidden=false;"><div hidden class="w-full h-full rounded-full ${isPucuk ? 'bg-primary-fixed text-primary-container' : 'bg-surface-container-high text-on-surface'} flex items-center justify-center font-bold text-lg sm:text-xl">${initialName}</div>`
         : `<div class="w-full h-full rounded-full ${isPucuk ? 'bg-primary-fixed text-primary-container' : 'bg-surface-container-high text-on-surface'} flex items-center justify-center font-bold text-lg sm:text-xl">${initialName}</div>`;
 
       return `
@@ -1383,7 +1360,7 @@ function kartuAnggota(a, unggulan, kep) {
   const initialName = initial(a.nama);
   const fallback = `<span aria-hidden="true">${initialName}</span>`;
   const photoHtml = a.foto_url
-    ? `<img src="${urlGambarAman(a.foto_url)}" alt="Foto ${escapeHtml(a.nama)}" loading="lazy" onerror="this.outerHTML='${fallback.replace(/'/g, "&#39;")}'">`
+    ? `<img src="${urlGambarAman(a.foto_url)}" alt="Foto ${escapeHtml(a.nama)}" loading="lazy" onerror="this.hidden=true; this.nextElementSibling.hidden=false;"><span hidden aria-hidden="true">${initialName}</span>`
     : fallback;
 
   let peran = escapeHtml(a.jabatan || "Anggota");
@@ -2745,7 +2722,7 @@ function escapeHtml(str) {
 function urlGambarAman(u) {
   const s = String(u === null || u === undefined ? "" : u).trim();
   if (!s) return "";
-  if (/^data:image\/(png|jpe?g|gif|webp|avif|svg\+xml)[;,]/i.test(s)) return escapeHtml(s);
+  if (/^data:image\/(png|jpe?g|gif|webp|avif)[;,]/i.test(s)) return escapeHtml(s);
   if (/^https?:\/\//i.test(s)) {
     try {
       const url = new URL(s);

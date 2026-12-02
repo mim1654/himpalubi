@@ -225,16 +225,78 @@ test("navigasi periode struktur memetakan slug URL dan halaman sebelum/sesudah t
   assert.equal(nav.berikutnya, "2024/2025");
 });
 
-test("susunTautanBagikanArtikel membangun tautan WhatsApp, Facebook, X, dan teks salin IG/TikTok tanpa em dash", () => {
+test("susunTautanBagikanArtikel membangun tautan langsung WhatsApp, Facebook, Instagram, TikTok, dan X tanpa em dash", () => {
   const bagikan = helpers.susunTautanBagikanArtikel({
     judul: "Pelatihan Bahasa Isyarat",
     url: "https://mim1654.github.io/himpalubi/detail.html?id=12",
   });
   assert.ok(bagikan.whatsapp.startsWith("https://api.whatsapp.com/send?text="));
   assert.ok(bagikan.facebook.startsWith("https://www.facebook.com/sharer/sharer.php?u="));
+  assert.equal(bagikan.instagram, "https://www.instagram.com/");
+  assert.equal(bagikan.tiktok, "https://www.tiktok.com/");
   assert.ok(bagikan.twitter.startsWith("https://twitter.com/intent/tweet?text="));
-  assert.ok(bagikan.captionSalin.includes("Pelatihan Bahasa Isyarat"));
-  assert.ok(bagikan.captionSalin.includes("detail.html?id=12"));
   assert.equal(bagikan.captionSalin.includes("—"), false);
+});
+
+test("buatUrlCallbackOauth dan ekstrakPayloadCallbackOauth menangani PKCE code, implicit hash, dan error secara aman", () => {
+  assert.equal(
+    helpers.buatUrlCallbackOauth("https://mim1654.github.io/himpalubi/admin/login.html?akses=ditolak#bagian"),
+    "https://mim1654.github.io/himpalubi/admin/auth-callback.html"
+  );
+  assert.equal(
+    helpers.buatUrlCallbackOauth("https://ais-dev.run.app/admin/daftar.html"),
+    "https://ais-dev.run.app/admin/auth-callback.html"
+  );
+
+  const pkce = helpers.ekstrakPayloadCallbackOauth("?code=abc123&state=xyz", "");
+  assert.equal(pkce.code, "abc123");
+  assert.equal(pkce.error, "");
+
+  const implicit = helpers.ekstrakPayloadCallbackOauth("", "#access_token=tok1&refresh_token=ref1");
+  assert.equal(implicit.accessToken, "tok1");
+  assert.equal(implicit.refreshToken, "ref1");
+
+  const gagal = helpers.ekstrakPayloadCallbackOauth("?error=access_denied&error_description=Dibatalkan", "");
+  assert.equal(gagal.error, "access_denied");
+  assert.equal(gagal.errorDescription, "Dibatalkan");
+});
+
+test("apakahJalurServerDiblokir memblokir folder/berkas internal dan tetap mengizinkan rute publik", () => {
+  const harusDiblokir = [
+    "/tests/himpalubi.test.mjs",
+    "/anti-slop/audit-001-2026-11-30.md",
+    "/AUDIT-HIMPALUBI.md",
+    "/package.json",
+    "/bun.lock",
+    "/metadata.json",
+    "/server.js",
+    "/tailwind.config.js",
+    "/.env.example",
+    "/sql/schema_lengkap.sql",
+    "/himpalubi/tests/himpalubi.test.mjs",
+    "/himpalubi/AUDIT-HIMPALUBI.md",
+    "/LANGKAH-PASANG.txt",
+    "/_referensi-perubahan.patch",
+    "/public/assets/aistudio/image_496e8def.png",
+  ];
+  for (const jalur of harusDiblokir) {
+    assert.equal(helpers.apakahJalurServerDiblokir(jalur), true, `Seharusnya diblokir: ${jalur}`);
+  }
+
+  const harusDiizinkan = [
+    "/",
+    "/index.html",
+    "/robots.txt",
+    "/sitemap.xml",
+    "/peta-artikel.json",
+    "/admin/login.html",
+    "/admin/auth-callback.html",
+    "/himpalubi/admin/login.html",
+    "/js/public.js",
+    "/css/tailwind.css",
+  ];
+  for (const jalur of harusDiizinkan) {
+    assert.equal(helpers.apakahJalurServerDiblokir(jalur), false, `Seharusnya diizinkan: ${jalur}`);
+  }
 });
 

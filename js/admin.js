@@ -28,7 +28,7 @@ function escapeHtml(str) {
 function urlGambarAman(u) {
   const s = String(u === null || u === undefined ? "" : u).trim();
   if (!s) return "";
-  if (/^data:image\/(png|jpe?g|gif|webp|avif|svg\+xml)[;,]/i.test(s)) return escapeHtml(s);
+  if (/^data:image\/(png|jpe?g|gif|webp|avif)[;,]/i.test(s)) return escapeHtml(s);
   if (/^https?:\/\//i.test(s)) {
     try {
       const url = new URL(s);
@@ -42,7 +42,12 @@ function urlGambarAman(u) {
 }
 function urlTautanAman(u) {
   const s = String(u === null || u === undefined ? "" : u).trim();
-  return /^https?:\/\//i.test(s) ? s : "";
+  if (!s) return "";
+  try {
+    const url = new URL(s);
+    if (!["http:", "https:"].includes(url.protocol) || !url.hostname || url.username || url.password) return "";
+    return url.href;
+  } catch (e) { return ""; }
 }
 
 // ================= TOAST NOTIFIKASI POPUP (FLOATING TOAST) =================
@@ -120,6 +125,356 @@ function pasangFormLogin(formId) {
       return;
     }
     window.location.href = "dashboard.html";
+  });
+}
+
+function terjemahkanErrorOauthGoogle(pesan) {
+  const s = String(pesan || "").toLowerCase();
+  if (!s) return "Gagal masuk menggunakan Google. Silakan coba lagi.";
+  if (s.includes("access_denied")) return "Proses masuk dengan Google dibatalkan.";
+  if (s.includes("provider is not enabled") || s.includes("unsupported provider")) {
+    return "Login Google belum diaktifkan di pengaturan Supabase (Authentication > Providers > Google).";
+  }
+  if (s.includes("redirect") && s.includes("not allowed")) {
+    return "Alamat callback halaman ini belum didaftarkan di Redirect URLs Supabase.";
+  }
+  if (s.includes("code verifier") || s.includes("invalid_grant")) {
+    return "Sesi autentikasi Google kedaluwarsa. Silakan klik tombol Masuk dengan Google sekali lagi.";
+  }
+  return "Gagal masuk menggunakan Google. Pastikan akun terdaftar sebagai admin lalu coba lagi.";
+}
+
+async function selesaikanSesiDariCallbackOauth(searchStr, hashStr) {
+  const Helpers = window.HimpalubiHelpers;
+  const payload = Helpers?.ekstrakPayloadCallbackOauth
+    ? Helpers.ekstrakPayloadCallbackOauth(searchStr, hashStr)
+    : { code: "", accessToken: "", refreshToken: "", error: "", errorDescription: "" };
+
+  if (payload.error) {
+    return { ok: false, session: null, pesan: terjemahkanErrorOauthGoogle(payload.errorDescription || payload.error) };
+  }
+
+  const { data: sesiAwal } = await supabaseClient.auth.getSession();
+  if (sesiAwal?.session) {
+    return { ok: true, session: sesiAwal.session, pesan: "" };
+  }
+
+  if (payload.code) {
+    const { data, error } = await supabaseClient.auth.exchangeCodeForSession(payload.code);
+    if (error || !data?.session) {
+      return { ok: false, session: null, pesan: terjemahkanErrorOauthGoogle(error?.message) };
+    }
+    return { ok: true, session: data.session, pesan: "" };
+  }
+
+  if (payload.accessToken && payload.refreshToken) {
+    const { data, error } = await supabaseClient.auth.setSession({
+      access_token: payload.accessToken,
+      refresh_token: payload.refreshToken,
+    });
+    if (error || !data?.session) {
+      return { ok: false, session: null, pesan: terjemahkanErrorOauthGoogle(error?.message) };
+    }
+    return { ok: true, session: data.session, pesan: "" };
+  }
+
+  return { ok: false, session: null, pesan: "Respon autentikasi Google tidak lengkap. Silakan coba lagi." };
+}
+
+async function verifikasiAksesAdminDanMasuk(pesanEl) {
+  const { data: sesiData } = await supabaseClient.auth.getSession();
+  const user = sesiData?.session?.user;
+  if (!user) {
+    if (pesanEl) {
+      pesanEl.className = "form-message error";
+      pesanEl.textContent = "Sesi Google tidak ditemukan. Silakan coba lagi.";
+    }
+    return false;
+  }
+
+  const { data: baris, error } = await supabaseClient
+    .from("admin_users")
+    .select("id")
+    .eq("id", user.id)
+    .limit(1);
+
+  if (error) {
+    if (pesanEl) {
+      pesanEl.className = "form-message error";
+      pesanEl.textContent = "Tidak dapat memverifikasi hak akses admin ke server. Periksa koneksi lalu coba lagi.";
+    }
+    return false;
+  }
+
+  if (!baris || baris.length === 0) {
+    await supabaseClient.auth.signOut();
+    if (pesanEl) {
+      pesanEl.className = "form-message error";
+      pesanEl.textContent = "Akun Google Anda belum terdaftar sebagai admin. Jika Anda sudah menerima undangan dari Admin Utama, aktifkan akun terlebih dahulu melalui halaman Daftar Admin.";
+    }
+    return false;
+  }
+
+  window.location.href = "dashboard.html";
+  return true;
+}
+
+function mulaiOauthGoogle({ tombol, labelAsli, pesanEl, target = "login.html", onSessionSiap }) {
+  const Helpers = window.HimpalubiHelpers;
+  const redirectTo = Helpers?.buatUrlCallbackOauth
+    ? Helpers.buatUrlCallbackOauth(window.location.href)
+    : new URL("auth-callback.html", window.location.href).href;
+  const dalamIframe = Helpers?.apakahDiDalamIframe ? Helpers.apakahDiDalamIframe(window) : (window.self !== window.top);
+
+  const setTombolLoading = (aktif) => {
+    if (!tombol) return;
+    tombol.disabled = aktif;
+    if (aktif) {
+      tombol.innerHTML = `
+        <span class="inline-block animate-spin material-symbols-outlined text-[18px]" aria-hidden="true">progress_activity</span>
+        <span>Menghubungkan Google...</span>
+      `;
+    } else if (labelAsli) {
+      tombol.innerHTML = labelAsli;
+    }
+  };
+
+  const tampilPesanError = (teks) => {
+    if (!pesanEl) return;
+    pesanEl.className = "form-message error";
+    pesanEl.textContent = teks;
+  };
+
+  try {
+    sessionStorage.setItem("himpalubi_oauth_target", target === "daftar.html" ? "daftar.html" : "login.html");
+  } catch (_) {}
+
+  if (pesanEl) {
+    pesanEl.className = "";
+    pesanEl.textContent = "";
+  }
+
+  const lebar = 500;
+  const tinggi = 640;
+  const kiri = Math.max(0, Math.round((window.screen.width - lebar) / 2));
+  const atas = Math.max(0, Math.round((window.screen.height - tinggi) / 2));
+  const popup = window.open(
+    "about:blank",
+    "himpalubi_google_oauth",
+    `width=${lebar},height=${tinggi},left=${kiri},top=${atas},resizable=yes,scrollbars=yes`
+  );
+
+  if (!popup || popup.closed) {
+    if (dalamIframe) {
+      tampilPesanError("Jendela masuk Google diblokir oleh browser. Izinkan pop-up untuk situs ini lalu klik tombol Google kembali.");
+      return;
+    }
+    setTombolLoading(true);
+    supabaseClient.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo,
+        queryParams: { prompt: "select_account" },
+      },
+    }).then(({ error }) => {
+      if (error) {
+        setTombolLoading(false);
+        tampilPesanError(terjemahkanErrorOauthGoogle(error.message));
+      }
+    });
+    return;
+  }
+
+  try {
+    popup.document.title = "Masuk dengan Google | HIMPALUBI";
+    popup.document.body.innerHTML = '<div style="font-family:Inter,system-ui,sans-serif;min-height:90vh;display:flex;align-items:center;justify-content:center;color:#121C28;background:#F8F9FF;margin:0;padding:24px;text-align:center;"><div><p style="font-weight:700;margin:0 0 6px;">Menghubungkan ke Google</p><p style="font-size:13px;color:#5C5E66;margin:0;">Mohon tunggu sebentar...</p></div></div>';
+  } catch (_) {}
+
+  setTombolLoading(true);
+  let selesai = false;
+  let timerTutup = null;
+  let timerBatas = null;
+  let graceTutup = null;
+
+  const bersihkan = () => {
+    window.removeEventListener("message", onMessage);
+    if (timerTutup) clearInterval(timerTutup);
+    if (timerBatas) clearTimeout(timerBatas);
+    if (graceTutup) clearTimeout(graceTutup);
+  };
+
+  const onMessage = async (event) => {
+    if (event.origin !== window.location.origin) return;
+    if (!event.data || event.data.type !== "himpalubi_oauth_callback") return;
+    if (selesai) return;
+    selesai = true;
+    bersihkan();
+    try { popup.close(); } catch (_) {}
+
+    const hasil = await selesaikanSesiDariCallbackOauth(event.data.search || "", event.data.hash || "");
+    if (!hasil.ok) {
+      setTombolLoading(false);
+      tampilPesanError(hasil.pesan);
+      return;
+    }
+
+    try {
+      await onSessionSiap(hasil.session);
+    } finally {
+      setTombolLoading(false);
+    }
+  };
+
+  window.addEventListener("message", onMessage);
+
+  timerTutup = setInterval(() => {
+    if (selesai) return;
+    if (popup.closed && !graceTutup) {
+      graceTutup = setTimeout(() => {
+        if (selesai) return;
+        selesai = true;
+        bersihkan();
+        setTombolLoading(false);
+        tampilPesanError("Jendela masuk Google ditutup sebelum proses selesai.");
+      }, 900);
+    }
+  }, 450);
+
+  timerBatas = setTimeout(() => {
+    if (selesai) return;
+    selesai = true;
+    bersihkan();
+    try { popup.close(); } catch (_) {}
+    setTombolLoading(false);
+    tampilPesanError("Waktu masuk dengan Google habis. Silakan coba lagi.");
+  }, 5 * 60 * 1000);
+
+  supabaseClient.auth.signInWithOAuth({
+    provider: "google",
+    options: {
+      redirectTo,
+      skipBrowserRedirect: true,
+      queryParams: { prompt: "select_account" },
+    },
+  }).then(({ data, error }) => {
+    if (selesai) return;
+    if (error || !data?.url) {
+      selesai = true;
+      bersihkan();
+      try { popup.close(); } catch (_) {}
+      setTombolLoading(false);
+      tampilPesanError(terjemahkanErrorOauthGoogle(error?.message));
+      return;
+    }
+    try {
+      popup.location.href = data.url;
+    } catch (_) {
+      selesai = true;
+      bersihkan();
+      setTombolLoading(false);
+      tampilPesanError("Tidak dapat mengarahkan jendela pop-up ke Google.");
+    }
+  });
+}
+
+async function tanganiCallbackGoogleDiHalaman(pesanEl, onSessionSiap) {
+  const search = window.location.search || "";
+  const hash = window.location.hash || "";
+  const adaParamOauth = /[?&](code|error)=/.test(search) || /#(access_token|error)=/.test(hash);
+  if (!adaParamOauth) return;
+
+  if (pesanEl) {
+    pesanEl.className = "form-message info";
+    pesanEl.textContent = "Memverifikasi akun Google Anda...";
+  }
+  const hasil = await selesaikanSesiDariCallbackOauth(search, hash);
+  try {
+    window.history.replaceState({}, document.title, window.location.pathname);
+  } catch (_) {}
+
+  if (!hasil.ok) {
+    if (pesanEl) {
+      pesanEl.className = "form-message error";
+      pesanEl.textContent = hasil.pesan;
+    }
+    return;
+  }
+  await onSessionSiap(hasil.session);
+}
+
+function pasangLoginGoogle(tombolId, pesanElId) {
+  const tombol = document.getElementById(tombolId || "btn-login-google");
+  const pesanEl = document.getElementById(pesanElId || "pesan-login");
+  tanganiCallbackGoogleDiHalaman(pesanEl, () => verifikasiAksesAdminDanMasuk(pesanEl));
+  if (!tombol) return;
+  const labelAsli = tombol.innerHTML;
+  tombol.addEventListener("click", () => {
+    mulaiOauthGoogle({
+      tombol,
+      labelAsli,
+      pesanEl,
+      target: "login.html",
+      onSessionSiap: () => verifikasiAksesAdminDanMasuk(pesanEl),
+    });
+  });
+}
+
+function pasangDaftarGoogle(tombolId, formId, pesanElId) {
+  const tombol = document.getElementById(tombolId || "btn-daftar-google");
+  const form = document.getElementById(formId || "form-daftar-admin");
+  const pesanEl = document.getElementById(pesanElId || "pesan-daftar");
+
+  const prosesAktivasi = async (kode) => {
+    const { data, error } = await supabaseClient.rpc("aktivasi_admin_google", { p_kode: kode });
+    if (error || !data?.sukses) {
+      await supabaseClient.auth.signOut();
+      if (pesanEl) {
+        pesanEl.className = "form-message error";
+        pesanEl.textContent = data?.pesan || terjemahkanErrorOauthGoogle(error?.message);
+      }
+      return;
+    }
+    try { sessionStorage.removeItem("himpalubi_kode_undangan_oauth"); } catch (_) {}
+    window.location.href = "dashboard.html";
+  };
+
+  tanganiCallbackGoogleDiHalaman(pesanEl, async () => {
+    let kode = form?.kode_undangan?.value?.trim() || "";
+    try {
+      if (!kode) kode = sessionStorage.getItem("himpalubi_kode_undangan_oauth") || "";
+      sessionStorage.removeItem("himpalubi_kode_undangan_oauth");
+    } catch (_) {}
+    if (!kode) {
+      await supabaseClient.auth.signOut();
+      if (pesanEl) {
+        pesanEl.className = "form-message error";
+        pesanEl.textContent = "Masukkan kode undangan dari Admin Utama terlebih dahulu sebelum mengaktifkan dengan Google.";
+      }
+      return;
+    }
+    await prosesAktivasi(kode);
+  });
+
+  if (!tombol || !form) return;
+  const labelAsli = tombol.innerHTML;
+  tombol.addEventListener("click", () => {
+    const kode = form.kode_undangan ? form.kode_undangan.value.trim() : "";
+    if (!kode) {
+      if (pesanEl) {
+        pesanEl.className = "form-message error";
+        pesanEl.textContent = "Masukkan kode undangan dari Admin Utama terlebih dahulu sebelum mengaktifkan dengan Google.";
+      }
+      form.kode_undangan?.focus();
+      return;
+    }
+    try { sessionStorage.setItem("himpalubi_kode_undangan_oauth", kode); } catch (_) {}
+    mulaiOauthGoogle({
+      tombol,
+      labelAsli,
+      pesanEl,
+      target: "daftar.html",
+      onSessionSiap: () => prosesAktivasi(kode),
+    });
   });
 }
 
@@ -4604,7 +4959,7 @@ async function muatTabelMitra(page) {
     <tr class="hover:bg-surface-container-low/70 transition-colors border-b border-surface-container/60 last:border-b-0">
       <td class="py-3.5 px-4 text-xs text-secondary">${escapeHtml(JENIS_MITRA[r.jenis]?.label || r.jenis)}</td>
       <td class="py-3.5 px-4 font-semibold text-on-surface">${escapeHtml(r.nama)}</td>
-      <td class="py-3.5 px-4 text-xs text-secondary max-w-[16rem] truncate">${r.url ? `<a class="underline" href="${escapeHtml(r.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(r.url.replace(/^https?:\/\/(www\.)?/, ""))}</a>` : "-"}</td>
+      <td class="py-3.5 px-4 text-xs text-secondary max-w-[16rem] truncate">${(() => { const aman = urlTautanAman(r.url); return aman ? `<a class="underline" href="${escapeHtml(aman)}" target="_blank" rel="noopener noreferrer">${escapeHtml(aman.replace(/^https?:\/\/(www\.)?/, ""))}</a>` : "-"; })()}</td>
       <td class="py-3.5 px-4 text-xs text-secondary">${r.urutan ?? "-"}</td>
       <td class="py-3.5 px-4 text-xs">${r.aktif ? '<span class="px-2 py-1 rounded-full bg-emerald-50 text-emerald-800 font-semibold">Tampil</span>' : '<span class="px-2 py-1 rounded-full bg-surface-container text-secondary font-semibold">Disembunyikan</span>'}</td>
       <td class="py-3.5 px-4 text-right">

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Autentikasi Google | HIMPALUBI UNIPAR</title>
+  <link rel="icon" type="image/png" href="../img/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #F8F9FF;
+      color: #121C28;
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      box-sizing: border-box;
+    }
+    .cb-card {
+      width: 100%;
+      max-width: 24rem;
+      background-color: #FFFFFF;
+      border: 1px solid #E5EEFF;
+      border-radius: 1rem;
+      box-shadow: 0 1px 3px rgba(18, 28, 40, 0.06);
+      padding: 1.5rem;
+      text-align: center;
+    }
+    .cb-card h1 {
+      margin: 0 0 0.5rem;
+      font-size: 1.125rem;
+      font-weight: 700;
+      color: #121C28;
+    }
+    .cb-card p {
+      margin: 0 0 1.25rem;
+      font-size: 0.875rem;
+      line-height: 1.5;
+      color: #5C5E66;
+    }
+    .cb-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .cb-actions[hidden] { display: none; }
+    .cb-btn-primary, .cb-btn-secondary {
+      min-height: 44px;
+      padding: 0.625rem 1.25rem;
+      border-radius: 9999px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .cb-btn-primary {
+      background-color: #9E001F;
+      color: #FFFFFF;
+      border: 0;
+    }
+    .cb-btn-primary:hover { background-color: #C8102E; }
+    .cb-btn-secondary {
+      background-color: #FFFFFF;
+      color: #121C28;
+      border: 1px solid #D9E3F4;
+    }
+  </style>
+</head>
+<body>
+  <main class="cb-card">
+    <h1>Menyelesaikan Masuk Google</h1>
+    <p id="status-callback" aria-live="polite">
+      Sedang meneruskan hasil autentikasi ke halaman admin...
+    </p>
+    <div id="aksi-callback" class="cb-actions" hidden>
+      <button type="button" id="btn-tutup-popup" class="cb-btn-primary">
+        Tutup Jendela Ini
+      </button>
+      <a id="tautan-kembali-login" href="login.html" class="cb-btn-secondary">
+        Kembali ke Halaman Login
+      </a>
+    </div>
+  </main>
+
+  <script src="../js/himpalubi-helpers.js?v=1.2"></script>
+  <script>
+    (function () {
+      var statusEl = document.getElementById("status-callback");
+      var aksiEl = document.getElementById("aksi-callback");
+      var btnTutup = document.getElementById("btn-tutup-popup");
+      var tautanKembali = document.getElementById("tautan-kembali-login");
+
+      if (btnTutup) {
+        btnTutup.addEventListener("click", function () {
+          window.close();
+        });
+      }
+
+      var target = "login.html";
+      try {
+        var disimpan = sessionStorage.getItem("himpalubi_oauth_target");
+        if (disimpan === "daftar.html" || disimpan === "login.html") {
+          target = disimpan;
+        }
+      } catch (e) {}
+
+      if (window.opener && !window.opener.closed) {
+        try {
+          window.opener.postMessage(
+            {
+              type: "himpalubi_oauth_callback",
+              search: window.location.search || "",
+              hash: window.location.hash || "",
+            },
+            window.location.origin
+          );
+          if (statusEl) {
+            statusEl.textContent = "Autentikasi berhasil diteruskan. Jendela ini akan tertutup otomatis.";
+          }
+          setTimeout(function () {
+            window.close();
+            if (aksiEl) aksiEl.hidden = false;
+          }, 350);
+          return;
+        } catch (e) {
+          if (statusEl) {
+            statusEl.textContent = "Gagal mengirim hasil autentikasi ke jendela utama. Silakan kembali ke halaman login.";
+          }
+          if (aksiEl) aksiEl.hidden = false;
+          return;
+        }
+      }
+
+      var tujuan = new URL(target, window.location.href);
+      tujuan.search = window.location.search || "";
+      tujuan.hash = window.location.hash || "";
+      if (tautanKembali) tautanKembali.href = tujuan.href;
+      window.location.replace(tujuan.href);
+    })();
+  </script>
+</body>
+</html>

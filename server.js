@@ -1,7 +1,9 @@
 const express = require('express');
 const path = require('path');
+const { apakahJalurServerDiblokir } = require('./js/himpalubi-helpers.js');
 
 const app = express();
+app.disable('x-powered-by');
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = '0.0.0.0';
 
@@ -10,10 +12,10 @@ const staticOptions = {
   extensions: ['html'],
 };
 
-// Block direct HTTP access to internal/non-public directories
 app.use((req, res, next) => {
-  const blockedPrefixes = ['/sql/', '/scripts/', '/supabase/', '/templates/', '/node_modules/'];
-  if (blockedPrefixes.some((prefix) => req.path.startsWith(prefix))) {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  if (apakahJalurServerDiblokir(req.path)) {
     return res.status(404).sendFile(path.join(__dirname, '404.html'));
   }
   next();
