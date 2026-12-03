@@ -507,29 +507,24 @@ async function muatKegiatanTerbaru(elId) {
             </div>
             <span class="text-xs font-bold text-on-surface/70 tracking-wide uppercase">HIMPALUBI UNIPAR</span>
           </div>
-          <div class="absolute top-3.5 left-3.5 bg-primary-container text-on-primary px-3 py-1 rounded-full text-xs font-bold shadow-sm">
-            ${formatTanggal(item.tanggal)}
-          </div>
-          <div class="absolute top-3.5 right-3.5 bg-inverse-surface/85 text-surface-bright px-2.5 py-0.5 rounded-full text-[11px] font-medium">
-            Kegiatan Resmi
-          </div>
+          <span class="absolute top-3 left-3 px-3 py-1 rounded-full bg-surface-container-lowest text-primary-container text-xs font-bold shadow-sm border border-surface-container-high">
+            Kegiatan
+          </span>
         </div>
         <div class="p-5 flex flex-col flex-1">
+          <div class="flex items-center gap-2 text-xs text-secondary mb-2">
+            <span aria-hidden="true" class="material-symbols-outlined text-[14px]">calendar_today</span>
+            <time datetime="${escapeHtml(item.tanggal || '')}">${formatTanggal(item.tanggal)}</time>
+          </div>
           <h3 class="text-base font-bold text-on-surface mb-2 group-hover:text-primary-container transition-colors line-clamp-2">
             <a href="detail.html?id=${item.id}&kategori=Kegiatan" class="hover:underline">${escapeHtml(item.judul)}</a>
           </h3>
-          <p class="text-xs text-secondary mb-5 flex-1 line-clamp-3 leading-relaxed">
+          <p class="text-xs text-secondary mb-4 flex-1 line-clamp-3 leading-relaxed">
             ${escapeHtml(ringkas(item.isi, 120))}
           </p>
-          <div class="flex items-center justify-between pt-3 border-t border-surface-container mt-auto">
-            <span class="flex items-center gap-1 text-secondary text-xs">
-              <span class="material-symbols-outlined text-[16px] text-primary-container" aria-hidden="true">event</span>
-              ${formatTanggal(item.tanggal)}
-            </span>
-            <a href="detail.html?id=${item.id}&kategori=Kegiatan" class="px-4 py-1.5 rounded-full bg-surface-container text-on-surface hover:bg-primary-container hover:text-on-primary text-xs font-semibold transition-colors">
-              Detail
-            </a>
-          </div>
+          <a href="detail.html?id=${item.id}&kategori=Kegiatan" class="text-xs text-primary font-bold inline-flex items-center min-h-[44px] mt-auto hover:underline">
+            <span>Lihat Detail Kegiatan</span>
+          </a>
         </div>
       </article>
     `).join("");
@@ -537,11 +532,11 @@ async function muatKegiatanTerbaru(elId) {
   }
 
   // Jika belum ada data kegiatan di database
-  el.innerHTML = emptyState(
-    "Belum ada kegiatan yang diunggah",
-    "Saat ini belum ada publikasi agenda kegiatan atau program kerja di database. Pengurus akan segera memperbarui jadwal kegiatan mendatang.",
-    { icon: "event_busy" }
-  );
+  el.innerHTML = `<div class="col-span-full">${emptyState(
+    "Belum ada agenda kegiatan baru yang dipublikasikan",
+    "Agenda seminar, pelatihan BISINDO/Braille, dan pengabdian masyarakat akan tampil di sini begitu diperbarui pengurus.",
+    { icon: "event_note" }
+  )}</div>`;
 }
 
 // ================= HALAMAN KEGIATAN (kegiatan.html) =================
@@ -699,7 +694,7 @@ async function muatHalamanKegiatan(gridId = "daftar-kegiatan-grid", featuredSect
               ${escapeHtml(labelJenisKegiatan(item.jenis_kegiatan, "Kegiatan Resmi"))}
             </span>
           </div>
-          <div class="absolute top-3 right-3 bg-surface-container-lowest px-2.5 py-1 rounded-lg shadow-sm border border-surface-container-high text-center">
+          <div class="absolute top-3 right-3 bg-surface-container-lowest px-3 py-1.5 rounded-xl shadow-sm border border-surface-container-high text-center">
             <div class="text-[10px] uppercase font-bold text-primary-container">AGENDA</div>
             <div class="text-xs font-extrabold text-on-surface leading-none">${formatTanggal(item.tanggal)}</div>
           </div>
@@ -1126,7 +1121,7 @@ function inisialisasiFilterKegiatan() {
   });
 }
 
-// ================= BERANDA: Berita Terbaru (3 kartu) =================
+// ================= BERANDA: Berita Terbaru (Editorial / Kartu) =================
 async function muatBeritaKartu(elId, batas) {
   const el = document.getElementById(elId);
   if (!el) return;
@@ -1147,6 +1142,79 @@ async function muatBeritaKartu(elId, batas) {
   }
 
   if (data && data.length > 0) {
+    if (el.dataset.layout === "editorial") {
+      const Helpers = typeof window !== "undefined" ? window.HimpalubiHelpers : null;
+      const susun = (Helpers && typeof Helpers.susunBeritaEditorialBeranda === "function")
+        ? Helpers.susunBeritaEditorialBeranda(data, batas || 4)
+        : { utama: data[0], samping: data.slice(1, batas || 4) };
+      const utama = susun.utama;
+      const samping = susun.samping || [];
+      el.classList.toggle("news-editorial--split", samping.length > 0);
+
+      const leadHtml = utama ? `
+        <article class="news-editorial__lead">
+          <a href="detail.html?id=${utama.id}&kategori=Berita" class="news-editorial__lead-media block" aria-label="Baca ${escapeHtml(utama.judul)}">
+            ${utama.foto_url ? `
+              <img src="${urlGambarAman(utama.foto_url)}" alt="Foto ${escapeHtml(utama.judul)}" loading="lazy" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');">
+            ` : ""}
+            <div class="${utama.foto_url ? "hidden " : ""}w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-surface-container-low to-surface-container text-secondary p-6 text-center select-none">
+              <div class="w-12 h-12 rounded-2xl bg-primary-fixed text-primary flex items-center justify-center mb-2 shadow-xs">
+                <span aria-hidden="true" class="material-symbols-outlined text-[24px]">newspaper</span>
+              </div>
+              <span class="text-xs font-bold text-on-surface/70 tracking-wide uppercase">HIMPALUBI UNIPAR</span>
+            </div>
+            <span class="absolute top-3.5 left-3.5 px-3 py-1 rounded-full bg-primary-container text-on-primary text-xs font-bold shadow-sm">
+              Sorotan Utama
+            </span>
+          </a>
+          <div class="news-editorial__lead-body">
+            <div class="flex items-center gap-2 text-xs text-secondary">
+              <span aria-hidden="true" class="material-symbols-outlined text-[14px]">calendar_today</span>
+              <time datetime="${escapeHtml(utama.tanggal || "")}">${formatTanggal(utama.tanggal)}</time>
+            </div>
+            <h3 class="news-editorial__lead-title">
+              <a href="detail.html?id=${utama.id}&kategori=Berita">${escapeHtml(utama.judul)}</a>
+            </h3>
+            <p class="text-body-md text-secondary mb-4 flex-1 line-clamp-3 leading-relaxed">
+              ${escapeHtml(ringkas(utama.isi, 180))}
+            </p>
+            <a href="detail.html?id=${utama.id}&kategori=Berita" class="text-label-md text-primary font-bold inline-flex items-center gap-1 min-h-[44px] mt-auto hover:underline">
+              <span>Baca Artikel Lengkap</span>
+              <span aria-hidden="true" class="material-symbols-outlined text-[17px]">arrow_forward</span>
+            </a>
+          </div>
+        </article>
+      ` : "";
+
+      const sideHtml = samping.length > 0 ? `
+        <div class="news-editorial__side">
+          ${samping.map(item => `
+            <a href="detail.html?id=${item.id}&kategori=Berita" class="news-editorial__item">
+              <div class="news-editorial__thumb">
+                ${item.foto_url ? `
+                  <img src="${urlGambarAman(item.foto_url)}" alt="Foto ${escapeHtml(item.judul)}" loading="lazy" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');">
+                ` : ""}
+                <div class="${item.foto_url ? "hidden " : ""}w-full h-full flex items-center justify-center bg-surface-container-low text-primary">
+                  <span aria-hidden="true" class="material-symbols-outlined text-[24px]">newspaper</span>
+                </div>
+              </div>
+              <div class="news-editorial__item-body">
+                <div class="flex items-center gap-1.5 text-[11px] text-secondary font-medium">
+                  <span aria-hidden="true" class="material-symbols-outlined text-[13px]">calendar_today</span>
+                  <time datetime="${escapeHtml(item.tanggal || "")}">${formatTanggal(item.tanggal)}</time>
+                </div>
+                <h3 class="news-editorial__item-title">${escapeHtml(item.judul)}</h3>
+                <p class="news-editorial__item-excerpt">${escapeHtml(ringkas(item.isi, 95))}</p>
+              </div>
+            </a>
+          `).join("")}
+        </div>
+      ` : "";
+
+      el.innerHTML = leadHtml + sideHtml;
+      return;
+    }
+
     el.innerHTML = data.map(item => `
       <article class="bg-surface-container-lowest rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 flex flex-col border border-surface-container group">
         <div class="relative h-48 bg-surface-container overflow-hidden flex items-center justify-center">
@@ -1159,29 +1227,24 @@ async function muatBeritaKartu(elId, batas) {
             </div>
             <span class="text-xs font-bold text-on-surface/70 tracking-wide uppercase">HIMPALUBI UNIPAR</span>
           </div>
-          <div class="absolute top-3.5 left-3.5 bg-primary-container text-on-primary px-3 py-1 rounded-full text-xs font-bold shadow-sm">
-            ${formatTanggal(item.tanggal)}
-          </div>
-          <div class="absolute top-3.5 right-3.5 bg-inverse-surface/85 text-surface-bright px-2.5 py-0.5 rounded-full text-[11px] font-medium">
+          <span class="absolute top-3 left-3 px-3 py-1 rounded-full bg-surface-container-lowest text-primary-container text-xs font-bold shadow-sm border border-surface-container-high">
             Warta Berita
-          </div>
+          </span>
         </div>
         <div class="p-5 flex flex-col flex-1">
+          <div class="flex items-center gap-2 text-xs text-secondary mb-2">
+            <span aria-hidden="true" class="material-symbols-outlined text-[14px]">calendar_today</span>
+            <time datetime="${escapeHtml(item.tanggal || '')}">${formatTanggal(item.tanggal)}</time>
+          </div>
           <h3 class="text-base font-bold text-on-surface mb-2 group-hover:text-primary-container transition-colors line-clamp-2">
             <a href="detail.html?id=${item.id}&kategori=Berita" class="hover:underline">${escapeHtml(item.judul)}</a>
           </h3>
-          <p class="text-xs text-secondary mb-5 flex-1 line-clamp-3 leading-relaxed">
+          <p class="text-xs text-secondary mb-4 flex-1 line-clamp-3 leading-relaxed">
             ${escapeHtml(ringkas(item.isi, 120))}
           </p>
-          <div class="flex items-center justify-between pt-3 border-t border-surface-container mt-auto">
-            <span class="flex items-center gap-1 text-secondary text-xs">
-              <span class="material-symbols-outlined text-[16px] text-primary-container" aria-hidden="true">feed</span>
-              ${formatTanggal(item.tanggal)}
-            </span>
-            <a href="detail.html?id=${item.id}&kategori=Berita" class="px-4 py-1.5 rounded-full bg-surface-container text-on-surface hover:bg-primary-container hover:text-on-primary text-xs font-semibold transition-colors">
-              Baca
-            </a>
-          </div>
+          <a href="detail.html?id=${item.id}&kategori=Berita" class="text-xs text-primary font-bold inline-flex items-center min-h-[44px] mt-auto hover:underline">
+            <span>Baca Artikel</span>
+          </a>
         </div>
       </article>
     `).join("");
@@ -1189,7 +1252,79 @@ async function muatBeritaKartu(elId, batas) {
   }
 
   // Database kosong: tampilkan empty state (bukan berita contoh palsu)
+  el.classList.remove("news-editorial--split");
   el.innerHTML = `<div class="col-span-full">${emptyState("Belum ada berita yang diterbitkan", "Berita resmi HIMPALUBI akan tampil di sini setelah admin mempublikasikannya.", { icon: "newspaper" })}</div>`;
+}
+
+// ================= BERANDA: Pratinjau Kabinet & Divisi Aktif =================
+async function muatDivisiBeranda(elId = "divisi-beranda-grid") {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  const section = el.closest("section");
+  const Helpers = typeof window !== "undefined" ? window.HimpalubiHelpers : null;
+
+  try {
+    const res = await supabaseClient
+      .from("kepengurusan")
+      .select("periode, jabatan, divisi, urutan, aktif, anggota(nama)")
+      .order("urutan", { ascending: true, nullsFirst: false });
+    if (res.error || !res.data || !res.data.length) {
+      if (section) section.hidden = true;
+      return;
+    }
+
+    const ringkasan = (Helpers && typeof Helpers.ringkasDivisiBeranda === "function")
+      ? Helpers.ringkasDivisiBeranda(res.data, 4)
+      : { periode: "", totalDivisi: 0, utama: [], sisaCount: 0 };
+
+    if (!ringkasan.utama.length) {
+      if (section) section.hidden = true;
+      return;
+    }
+
+    const periodeEl = document.getElementById("divisi-beranda-periode");
+    if (periodeEl) {
+      periodeEl.textContent = ringkasan.periode ? `periode ${ringkasan.periode}` : "periode berjalan";
+    }
+
+    const formatSlug = (Helpers && typeof Helpers.formatSlugPeriode === "function")
+      ? Helpers.formatSlugPeriode
+      : (p) => String(p || "").trim().replace(/\//g, "-");
+    const targetUrl = ringkasan.periode
+      ? `struktur.html?periode=${encodeURIComponent(formatSlug(ringkasan.periode))}`
+      : "struktur.html";
+
+    const kartuUtamaHtml = ringkasan.utama.map((d, idx) => `
+      <a href="${targetUrl}" class="division-preview-card">
+        <div class="division-preview-card__index">
+          <span>0${idx + 1}</span>
+          <span class="division-preview-card__count">${d.jumlah} pengurus</span>
+        </div>
+        <div>
+          <h3 class="division-preview-card__name">${escapeHtml(d.nama)}</h3>
+          ${d.pimpinan ? `<p class="division-preview-card__lead">${escapeHtml(d.pimpinan)}</p>` : ""}
+        </div>
+      </a>
+    `).join("");
+
+    const judulEkspansi = ringkasan.sisaCount > 0 ? `+${ringkasan.sisaCount}` : "Semua";
+    const labelEkspansi = ringkasan.sisaCount > 0 ? "Divisi Lainnya" : "Struktur Lengkap";
+    const kartuLainnyaHtml = `
+      <a href="struktur.html" class="division-preview-card division-preview-card--more">
+        <div class="division-preview-card__big-plus">${escapeHtml(judulEkspansi)}</div>
+        <div>
+          <p class="division-preview-card__more-title">${labelEkspansi}</p>
+          <p class="division-preview-card__more-sub">Jelajahi bagan dan riwayat kepengurusan per periode</p>
+        </div>
+      </a>
+    `;
+
+    el.innerHTML = kartuUtamaHtml + kartuLainnyaHtml;
+    if (section) section.hidden = false;
+  } catch (err) {
+    console.warn("Gagal memuat pratinjau divisi beranda:", err);
+    if (section) section.hidden = true;
+  }
 }
 
 // ================= PENGURUS BERANDA (index.html) =================
@@ -1896,7 +2031,7 @@ async function muatGaleriBeranda(elId = "galeri-beranda-grid", batas = 4) {
       .order("tanggal", { ascending: false })
       .limit(batas);
     data = res.data;
-    if (res.error) { console.error(res.error); return tampilGagalMuat(el); }
+    if (res.error) return tampilGagalMuat(el);
   } catch (err) {
     console.warn("Info: Tidak dapat memuat galeri dari Supabase.", err);
   }
@@ -1914,7 +2049,6 @@ async function muatGaleriBeranda(elId = "galeri-beranda-grid", batas = 4) {
     );
     return;
   }
-
   el.innerHTML = data.map((item) => {
     const hrefTautan = urlTautanAman(item.tautan_url);
     const infoTautan = hrefTautan ? infoTautanSosial(hrefTautan) : null;
@@ -2357,11 +2491,23 @@ async function muatTickerBerjalan() {
   const track = document.getElementById("ticker-track");
   if (!bar || !track) return;
 
+  if (bar.dataset.dismissed === "1") {
+    bar.hidden = true;
+    document.body.classList.remove("has-warta");
+    return;
+  }
+
   const fallbackPotongan = [
     "Selamat datang di Portal Resmi HIMPALUBI UNIPAR Jember",
     "Informasi kegiatan dan pendaftaran anggota tersedia di website ini",
     "Mari wujudkan lingkungan kampus yang ramah, inklusif, dan berdaya bersama"
   ];
+
+  const tampilkanJikaAktif = () => {
+    if (bar.dataset.dismissed === "1") return;
+    bar.hidden = false;
+    document.body.classList.add("has-warta");
+  };
 
   try {
     const [pengaturanRes, beritaRes, kegiatanRes] = await Promise.all([
@@ -2378,11 +2524,11 @@ async function muatTickerBerjalan() {
     const listTeks = potongan.length ? potongan : fallbackPotongan;
     const blok = listTeks.map(t => `<span class="px-3">${escapeHtml(t)}</span>`).join('<span class="pemisah text-primary-container font-bold shrink-0">&bull;</span>');
     track.innerHTML = `${blok} <span class="pemisah text-primary-container font-bold shrink-0">&bull;</span> ${blok}`;
-    bar.hidden = false;
+    tampilkanJikaAktif();
   } catch (e) {
     const blok = fallbackPotongan.map(t => `<span class="px-3">${escapeHtml(t)}</span>`).join('<span class="pemisah text-primary-container font-bold shrink-0">&bull;</span>');
     track.innerHTML = `${blok} <span class="pemisah text-primary-container font-bold shrink-0">&bull;</span> ${blok}`;
-    bar.hidden = false;
+    tampilkanJikaAktif();
   }
 }
 

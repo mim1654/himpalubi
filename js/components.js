@@ -24,13 +24,14 @@ async function muatKomponen() {
 
   if (headerSlot) {
     try {
-      const res = await fetch(BASE + "partials/header.html");
+      const res = await fetch(BASE + "partials/header.html?v=6.0");
       if (res.ok) {
         headerSlot.innerHTML = await res.text();
         perbaikiJalurRelatif(headerSlot);
         tandaiMenuAktif();
         pasangHamburger();
         pasangDropdown();
+        pasangTickerKontrol();
         if (typeof pasangPencarian === "function") pasangPencarian("tombol-search");
         if (typeof muatTickerBerjalan === "function") muatTickerBerjalan();
       }
@@ -41,7 +42,7 @@ async function muatKomponen() {
 
   if (footerSlot) {
     try {
-      const res = await fetch(BASE + "partials/footer.html");
+      const res = await fetch(BASE + "partials/footer.html?v=6.0");
       if (res.ok) {
         footerSlot.innerHTML = await res.text();
         perbaikiJalurRelatif(footerSlot);
@@ -60,34 +61,31 @@ function tandaiMenuAktif() {
   const halaman = document.body.dataset.page;
   if (!halaman) return;
 
-  // 1. Desktop Nav Items
-  const linkDesktop = document.querySelector(`.main-nav-container a[data-page="${halaman}"]`);
+  // 1. Desktop Nav Items (gaya pill untuk Navbar Kapsul Mengambang)
+  const linkDesktop = document.querySelector(`.main-nav-container > a[data-page="${halaman}"]`);
   if (linkDesktop) {
     linkDesktop.setAttribute("aria-current", "page");
-    linkDesktop.classList.remove("text-secondary");
-    linkDesktop.classList.add("text-primary-container", "font-bold", "border-b-2", "border-primary-container");
+    linkDesktop.classList.add("is-active");
+  }
+
+  // Tandai tautan aktif di dalam dropdown
+  const linkSub = document.querySelector(`.nav-capsule__dropdown a[data-page="${halaman}"]`);
+  if (linkSub) {
+    linkSub.setAttribute("aria-current", "page");
+    linkSub.classList.add("is-active");
   }
 
   // Tandai kelompok navigasi yang menaungi halaman saat ini.
-  if (["tentang", "struktur", "program-kerja", "anggota"].includes(halaman)) {
+  if (["tentang", "struktur", "program-kerja", "anggota", "kampus", "hmps"].includes(halaman)) {
     const btnTentang = document.getElementById("btn-dropdown-tentang");
     if (btnTentang) {
-      btnTentang.classList.remove("text-secondary");
-      btnTentang.classList.add("text-primary-container", "font-bold");
+      btnTentang.classList.add("is-active");
     }
   }
   if (["kegiatan", "lomba", "galeri"].includes(halaman)) {
     const btnKegiatan = document.getElementById("btn-dropdown-kegiatan");
     if (btnKegiatan) {
-      btnKegiatan.classList.remove("text-secondary");
-      btnKegiatan.classList.add("text-primary-container", "font-bold");
-    }
-  }
-  if (["kampus", "hmps"].includes(halaman)) {
-    const btnOrganisasi = document.getElementById("btn-dropdown-organisasi");
-    if (btnOrganisasi) {
-      btnOrganisasi.classList.remove("text-secondary");
-      btnOrganisasi.classList.add("text-primary-container", "font-bold");
+      btnKegiatan.classList.add("is-active");
     }
   }
 
@@ -95,7 +93,11 @@ function tandaiMenuAktif() {
   const linkMobile = document.querySelector(`#mobile-nav-panel a[data-page="${halaman}"]`);
   if (linkMobile) {
     linkMobile.setAttribute("aria-current", "page");
-    linkMobile.classList.add("font-semibold", "text-primary-container", "bg-surface-container");
+    linkMobile.classList.add("is-active");
+    const parentGroup = linkMobile.closest(".nav-capsule__mobile-group");
+    if (parentGroup) {
+      parentGroup.querySelector(".nav-capsule__mobile-trigger")?.classList.add("is-active");
+    }
   }
 
   // 3. Mobile Bottom Nav Items
@@ -115,6 +117,32 @@ function pasangHamburger() {
   const icon = document.getElementById("mobile-menu-icon");
   if (!tombol || !panel) return;
 
+  const akordionTriggers = [...panel.querySelectorAll("[data-mobile-accordion]")];
+
+  function tutupSemuaAkordion(kecualiId = "") {
+    akordionTriggers.forEach((btn) => {
+      const targetId = btn.getAttribute("data-mobile-accordion") || "";
+      if (targetId === kecualiId) return;
+      btn.setAttribute("aria-expanded", "false");
+      const sub = document.getElementById(targetId);
+      if (sub) sub.hidden = true;
+      btn.closest(".nav-capsule__mobile-group")?.classList.remove("is-open");
+    });
+  }
+
+  akordionTriggers.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const targetId = btn.getAttribute("data-mobile-accordion") || "";
+      const sub = document.getElementById(targetId);
+      if (!sub) return;
+      const akanBuka = btn.getAttribute("aria-expanded") !== "true";
+      tutupSemuaAkordion(akanBuka ? targetId : "");
+      btn.setAttribute("aria-expanded", String(akanBuka));
+      sub.hidden = !akanBuka;
+      btn.closest(".nav-capsule__mobile-group")?.classList.toggle("is-open", akanBuka);
+    });
+  });
+
   // Saat menu terbuka: halaman di belakangnya tidak ikut ter-scroll, fokus pindah ke menu.
   function kunciScroll(aktif) {
     document.body.style.overflow = aktif ? "hidden" : "";
@@ -125,7 +153,9 @@ function pasangHamburger() {
     tombol.setAttribute("aria-expanded", !isHidden);
     if (icon) icon.textContent = isHidden ? "menu" : "close";
     kunciScroll(!isHidden);
-    if (!isHidden) {
+    if (isHidden) {
+      tutupSemuaAkordion();
+    } else {
       const pertama = panel.querySelector("a, button");
       if (pertama) pertama.focus({ preventScroll: true });
     }
@@ -136,6 +166,7 @@ function pasangHamburger() {
     tombol.setAttribute("aria-expanded", "false");
     if (icon) icon.textContent = "menu";
     kunciScroll(false);
+    tutupSemuaAkordion();
   }
 
   // Layar melebar ke mode desktop: tutup menu mobile agar scroll tidak terkunci.
@@ -168,12 +199,19 @@ function pasangHamburger() {
 }
 
 function pasangDropdown() {
-  document.querySelectorAll(".has-dropdown").forEach(dropdown => {
+  const semuaDropdown = [...document.querySelectorAll(".has-dropdown")];
+  semuaDropdown.forEach(dropdown => {
     const tombol = dropdown.querySelector(".dropdown-toggle");
     const wrapper = dropdown.querySelector(".dropdown-menu-wrapper");
     if (!tombol || !wrapper) return;
 
     function buka() {
+      semuaDropdown.forEach(lain => {
+        if (lain !== dropdown) {
+          lain.querySelector(".dropdown-menu-wrapper")?.classList.add("hidden");
+          lain.querySelector(".dropdown-toggle")?.setAttribute("aria-expanded", "false");
+        }
+      });
       wrapper.classList.remove("hidden");
       tombol.setAttribute("aria-expanded", "true");
     }
@@ -199,6 +237,29 @@ function pasangDropdown() {
     });
   });
 }
+
+function pasangTickerKontrol() {
+  const bar = document.getElementById("ticker-bar");
+  const tombolTutup = document.getElementById("tombol-tutup-warta");
+  if (!bar) return;
+
+  try {
+    sessionStorage.removeItem("himpalubi_warta_tutup");
+  } catch (_) {}
+
+  bar.hidden = false;
+  delete bar.dataset.dismissed;
+  document.body.classList.add("has-warta");
+
+  if (tombolTutup) {
+    tombolTutup.addEventListener("click", () => {
+      bar.hidden = true;
+      bar.dataset.dismissed = "1";
+      document.body.classList.remove("has-warta");
+    });
+  }
+}
+
 if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", muatKomponen);
 } else {

@@ -85,7 +85,7 @@
       100% { background-position: -200% 0; }
     }
   </style>
-  <link rel="stylesheet" href="css/style.css?v=6.7">
+  <link rel="stylesheet" href="css/style.css?v=7.3">
   <link rel="stylesheet" href="css/tailwind.css?v=1.0">
 </head>
 <body class="bg-surface font-sans text-on-surface antialiased min-h-screen flex flex-col" data-page="beranda">
@@ -101,11 +101,15 @@
   <!-- Main Content Container -->
   <main id="konten" class="flex-1 w-full bg-surface pb-16 md:pb-0">
 
-    <!-- Hero Section (Editorial Institutional Split) -->
+    <!-- Hero Section (Editorial Split + Braille) -->
     <section class="home-hero">
       <div class="home-hero__inner">
         <div>
-          <p class="home-hero__kicker">HIMPALUBI UNIPAR Jember</p>
+          <p class="home-hero__meta">
+            <span>HIMPALUBI UNIPAR Jember</span>
+            <span class="home-hero__meta-sep" aria-hidden="true">/</span>
+            <span id="label-kepengurusan" class="home-hero__period">Pendidikan Luar Biasa FKIP</span>
+          </p>
           <h1 id="hero-tagline" class="home-hero__title">
             Bergerak Bersama, Peduli untuk Semua
           </h1>
@@ -113,28 +117,41 @@
             Wadah kolaborasi, advokasi inklusif, inovasi akademis, dan kepemimpinan Himpunan Mahasiswa Pendidikan Luar Biasa Universitas PGRI Argopuro Jember.
           </p>
           <div class="home-hero__actions">
-            <a class="inline-flex items-center justify-center px-7 py-3 rounded-full text-label-md font-semibold bg-primary-container text-on-primary hover:bg-primary transition-colors shadow-md min-h-[44px]" href="pendaftaran.html">
-              Daftar Anggota Baru
+            <a class="home-hero__btn-primary" href="pendaftaran.html">
+              <span>Daftar Anggota Baru</span>
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
             </a>
-            <a class="inline-flex items-center justify-center px-7 py-3 rounded-full text-label-md font-semibold bg-surface-container-lowest text-inverse-surface hover:bg-surface-container-low transition-colors shadow-sm min-h-[44px]" href="#kegiatan">
-              Lihat Kegiatan
+            <a class="home-hero__btn-secondary" href="#kegiatan">
+              <span>Jelajahi Agenda</span>
             </a>
           </div>
         </div>
 
-        <div class="home-hero__panel">
-          <div class="home-hero__emblem">
-            <picture>
+        <aside class="hero-identity-card" aria-label="Identitas Program Studi dan Akreditasi">
+          <div class="hero-identity-card__head">
+            <picture class="shrink-0">
               <source srcset="img/logo.webp" type="image/webp">
-              <img src="img/logo.png" alt="Logo Lambang HIMPALUBI" width="48" height="48">
+              <img src="img/logo.png" alt="Logo Pendidikan Luar Biasa UNIPAR" class="hero-identity-card__logo" width="44" height="44">
             </picture>
-            <div>
-              <span class="home-hero__emblem-name">Pendidikan Luar Biasa</span>
-              <span class="home-hero__emblem-sub">FKIP Universitas PGRI Argopuro Jember</span>
+            <div class="min-w-0">
+              <p class="hero-identity-card__title">Pendidikan Luar Biasa</p>
+              <p class="hero-identity-card__sub">FKIP Universitas PGRI Argopuro Jember</p>
             </div>
           </div>
+
+          <!-- Status Akreditasi Terpadu (Sinkron otomatis dari Pengaturan Admin) -->
+          <div id="akreditasi-badge" hidden class="hero-identity-card__accred">
+            <div class="hero-identity-card__accred-main">
+              <span class="material-symbols-outlined hero-identity-card__accred-icon" aria-hidden="true">workspace_premium</span>
+              <span id="akreditasi-label" class="hero-identity-card__accred-text"></span>
+            </div>
+            <span id="akreditasi-periode" hidden class="hero-identity-card__accred-period"></span>
+          </div>
+
+          <div class="hero-identity-card__divider" aria-hidden="true"></div>
+
           <figure class="braille" data-braille="himpalubi"></figure>
-        </div>
+        </aside>
       </div>
 
       <!-- Quick Highlights Strip (Sinkron Otomatis dari Database) -->
@@ -161,88 +178,75 @@
             Berpijak pada asas kepedulian dan profesionalisme, dewan kepengurusan HIMPALUBI berkomitmen menciptakan ruang kolaborasi di mana setiap ide diartikulasikan menjadi karya konkret bagi masyarakat.
           </p>
 
-          <a class="inline-flex items-center text-title-md text-primary-container font-semibold hover:text-primary hover:underline underline-offset-4 transition-colors min-h-[44px]" href="tentang.html">
-            Pelajari Profil Selengkapnya
+          <a class="section-head-link" href="tentang.html">
+            <span>Pelajari Profil Selengkapnya</span>
           </a>
         </div>
 
-        <!-- Right Column: Editorial Pillars & Verified Credential -->
+        <!-- Right Column: Editorial Pillars (01, 02, 03 ala bemui.site) -->
         <div class="lg:col-span-6 flex flex-col gap-4">
           <div class="pillar-panel">
             <ul class="pillar-list">
               <li class="pillar-item">
-                <div class="pillar-item__icon" aria-hidden="true">
-                  <span class="material-symbols-outlined text-[20px]">accessibility_new</span>
-                </div>
+                <span class="pillar-item__num" aria-hidden="true">01</span>
                 <div>
-                  <h3>Advokasi Inklusif</h3>
+                  <div class="pillar-item__title-row">
+                    <span class="material-symbols-outlined pillar-item__mini-icon" aria-hidden="true">accessibility_new</span>
+                    <h3>Advokasi Inklusif</h3>
+                  </div>
                   <p>Penguatan aksesibilitas kampus, layanan Juru Bahasa Isyarat, dan pemenuhan hak pendidikan disabilitas.</p>
                 </div>
               </li>
               <li class="pillar-item">
-                <div class="pillar-item__icon" aria-hidden="true">
-                  <span class="material-symbols-outlined text-[20px]">school</span>
-                </div>
+                <span class="pillar-item__num" aria-hidden="true">02</span>
                 <div>
-                  <h3>Kompetensi Akademis</h3>
+                  <div class="pillar-item__title-row">
+                    <span class="material-symbols-outlined pillar-item__mini-icon" aria-hidden="true">school</span>
+                    <h3>Kompetensi Akademis</h3>
+                  </div>
                   <p>Kajian ilmiah, pelatihan BISINDO dan Braille, serta pengembangan media pembelajaran adaptif.</p>
                 </div>
               </li>
               <li class="pillar-item">
-                <div class="pillar-item__icon" aria-hidden="true">
-                  <span class="material-symbols-outlined text-[20px]">volunteer_activism</span>
-                </div>
+                <span class="pillar-item__num" aria-hidden="true">03</span>
                 <div>
-                  <h3>Pengabdian Masyarakat</h3>
+                  <div class="pillar-item__title-row">
+                    <span class="material-symbols-outlined pillar-item__mini-icon" aria-hidden="true">volunteer_activism</span>
+                    <h3>Pengabdian Masyarakat</h3>
+                  </div>
                   <p>Bakti sosial, pendampingan sekolah inklusi di Jember, dan kemitraan lintas organisasi mahasiswa.</p>
                 </div>
               </li>
             </ul>
-          </div>
-
-          <!-- Credential Badge (Tampil otomatis hanya jika diisi di Pengaturan Admin) -->
-          <div id="akreditasi-badge" hidden class="p-4 rounded-xl bg-surface-container-lowest shadow-xs border border-surface-container-high flex items-center justify-between gap-3">
-            <div class="flex items-center gap-3 min-w-0">
-              <div class="w-10 h-10 rounded-full bg-primary-fixed flex items-center justify-center text-primary-container shrink-0">
-                <span class="material-symbols-outlined text-[22px]" aria-hidden="true">workspace_premium</span>
-              </div>
-              <div class="flex flex-col min-w-0">
-                <span id="akreditasi-label" class="text-title-md font-bold text-on-surface"></span>
-                <span class="text-label-sm text-secondary">Prodi Pendidikan Luar Biasa UNIPAR</span>
-              </div>
-            </div>
-            <span id="akreditasi-periode" hidden class="px-2.5 py-1 rounded-full bg-surface-container text-on-surface text-label-sm font-semibold shrink-0"></span>
           </div>
         </div>
 
       </div>
     </section>
 
-    <!-- Seksi Kegiatan Terbaru -->
+    <!-- Seksi Kegiatan & Program Kerja -->
     <section class="w-full bg-surface-container-low py-16 sm:py-20 px-4 sm:px-6 lg:px-12" id="kegiatan">
       <div class="max-w-7xl mx-auto">
         
         <!-- Section Header -->
-        <div class="mb-8 sm:mb-10">
-          <p class="section-kicker">Agenda Terjadwal</p>
-          <h2 class="text-headline-lg-mobile sm:text-headline-lg font-bold text-on-surface tracking-tight">
-            Kegiatan &amp; Program Kerja
-          </h2>
-          <p class="text-body-md text-secondary mt-1.5">
-            Agenda kegiatan akademik, seminar kepemimpinan nasional, dan aksi pengabdian masyarakat.
-          </p>
+        <div class="section-head-split">
+          <div>
+            <p class="section-kicker">Agenda Terjadwal</p>
+            <h2 class="text-headline-lg-mobile sm:text-headline-lg font-bold text-on-surface tracking-tight">
+              Kegiatan &amp; Program Kerja
+            </h2>
+            <p class="text-body-md text-secondary mt-1.5">
+              Agenda kegiatan akademik, seminar kepemimpinan, dan realisasi program kerja divisi.
+            </p>
+          </div>
+          <a class="section-head-link" href="kegiatan.html">
+            <span>Lihat Seluruh Kegiatan</span>
+          </a>
         </div>
 
         <!-- 3-Column Kegiatan Grid (Hydrated by Supabase with Empty State) -->
         <div id="kegiatan-terbaru-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           <p class="col-span-full text-body-md text-secondary">Memuat agenda kegiatan&hellip;</p>
-        </div>
-
-        <!-- Bottom Action: Lihat Seluruh Kegiatan -->
-        <div class="flex justify-end mt-8 sm:mt-10">
-          <a class="inline-flex items-center text-label-md font-semibold text-primary-container hover:text-primary hover:underline underline-offset-4 transition-colors min-h-[44px]" href="kegiatan.html">
-            Lihat Seluruh Kegiatan
-          </a>
         </div>
       </div>
     </section>
@@ -252,26 +256,24 @@
       <div class="max-w-7xl mx-auto">
         
         <!-- Section Header -->
-        <div class="mb-8 sm:mb-10">
-          <p class="section-kicker">Warta Resmi</p>
-          <h2 class="text-headline-lg-mobile sm:text-headline-lg font-bold text-on-surface tracking-tight">
-            Berita &amp; Publikasi HIMPALUBI
-          </h2>
-          <p class="text-body-md text-secondary mt-1.5">
-            Pusat informasi kebijakan himpunan, prestasi mahasiswa, dan pengumuman akademik.
-          </p>
-        </div>
-
-        <!-- Berita Grid (Hydrated by Supabase with Fallback) -->
-        <div id="berita-terbaru-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          <p class="col-span-full text-body-md text-secondary">Memuat berita&hellip;</p>
-        </div>
-
-        <!-- Bottom Action: Arsip Berita Lengkap -->
-        <div class="flex justify-end mt-8 sm:mt-10">
-          <a class="inline-flex items-center text-label-md font-semibold text-primary-container hover:text-primary hover:underline underline-offset-4 transition-colors min-h-[44px]" href="berita.html">
-            Arsip Berita Lengkap
+        <div class="section-head-split">
+          <div>
+            <p class="section-kicker">Warta Resmi</p>
+            <h2 class="text-headline-lg-mobile sm:text-headline-lg font-bold text-on-surface tracking-tight">
+              Berita &amp; Publikasi HIMPALUBI
+            </h2>
+            <p class="text-body-md text-secondary mt-1.5">
+              Pusat informasi kebijakan himpunan, prestasi mahasiswa, dan pengumuman akademik.
+            </p>
+          </div>
+          <a class="section-head-link" href="berita.html">
+            <span>Arsip Berita Lengkap</span>
           </a>
+        </div>
+
+        <!-- Editorial News Layout (Lead Story + Daftar Samping, Hydrated by Supabase) -->
+        <div id="berita-terbaru-grid" class="news-editorial" data-layout="editorial">
+          <p class="text-body-md text-secondary">Memuat berita&hellip;</p>
         </div>
       </div>
     </section>
@@ -288,8 +290,9 @@
               Unit kegiatan mahasiswa Universitas PGRI Argopuro Jember yang kami dukung.
             </p>
           </div>
-          <a class="inline-flex items-center text-label-md font-semibold text-primary-container hover:text-primary hover:underline underline-offset-4 transition-colors min-h-[44px]" href="kampus.html">
+          <a class="section-head-link" href="kampus.html">
             <span id="jaringan-beranda-semua">Lihat semua UKM</span>
+            <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
           </a>
         </div>
         <ul id="jaringan-beranda-daftar" class="ukm-daftar ukm-daftar--ringkas"></ul>
@@ -342,17 +345,17 @@
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div class="flex flex-col gap-1.5">
                   <label class="text-label-md font-semibold text-on-surface" for="aspirasi-nama">Nama Lengkap</label>
-                  <input class="w-full px-4 py-2.5 rounded-lg bg-surface-container-low text-on-surface text-body-md border border-surface-container focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary-container" id="aspirasi-nama" placeholder="Nama Anda" required type="text" autocomplete="name" maxlength="100">
+                  <input class="w-full px-4 py-2.5 rounded-xl bg-surface-container-low text-on-surface text-body-md border border-surface-container focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary-container" id="aspirasi-nama" placeholder="Nama Anda" required type="text" autocomplete="name" maxlength="100">
                 </div>
                 <div class="flex flex-col gap-1.5">
                   <label class="text-label-md font-semibold text-on-surface" for="aspirasi-email">Alamat Email</label>
-                  <input class="w-full px-4 py-2.5 rounded-lg bg-surface-container-low text-on-surface text-body-md border border-surface-container focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary-container" id="aspirasi-email" placeholder="nama@email.com" required type="email" autocomplete="email" maxlength="254">
+                  <input class="w-full px-4 py-2.5 rounded-xl bg-surface-container-low text-on-surface text-body-md border border-surface-container focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary-container" id="aspirasi-email" placeholder="nama@email.com" required type="email" autocomplete="email" maxlength="254">
                 </div>
               </div>
 
               <div class="flex flex-col gap-1.5">
                 <label class="text-label-md font-semibold text-on-surface" for="aspirasi-kategori">Perihal / Kategori</label>
-                <select class="w-full px-4 py-2.5 rounded-lg bg-surface-container-low text-on-surface text-body-md border border-surface-container focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary-container" id="aspirasi-kategori">
+                <select class="w-full px-4 py-2.5 rounded-xl bg-surface-container-low text-on-surface text-body-md border border-surface-container focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary-container" id="aspirasi-kategori">
                   <option value="advokasi">Advokasi &amp; Fasilitas Perkuliahan</option>
                   <option value="kegiatan">Pertanyaan Seputar Program Kerja</option>
                   <option value="kolaborasi">Kolaborasi &amp; Kemitraan Kegiatan</option>
@@ -362,7 +365,7 @@
 
               <div class="flex flex-col gap-1.5">
                 <label class="text-label-md font-semibold text-on-surface" for="aspirasi-pesan">Pesan / Aspirasi</label>
-                <textarea class="w-full px-4 py-2.5 rounded-lg bg-surface-container-low text-on-surface text-body-md border border-surface-container focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary-container" id="aspirasi-pesan" placeholder="Tuliskan aspirasi atau pertanyaan Anda..." required rows="4" minlength="5" maxlength="2000"></textarea>
+                <textarea class="w-full px-4 py-2.5 rounded-xl bg-surface-container-low text-on-surface text-body-md border border-surface-container focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary-container" id="aspirasi-pesan" placeholder="Tuliskan aspirasi atau pertanyaan Anda..." required rows="4" minlength="5" maxlength="2000"></textarea>
               </div>
 
               <div class="pt-2">
@@ -465,8 +468,9 @@
   <!-- Backend Integration Scripts -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js"></script>
   <script src="js/supabaseClient.js?v=5.3"></script>
-  <script src="js/public.js?v=6.9"></script>
-  <script src="js/components.js?v=5.6"></script>
+  <script src="js/himpalubi-helpers.js?v=1.2"></script>
+  <script src="js/public.js?v=7.2"></script>
+  <script src="js/components.js?v=6.0"></script>
 
   <!-- Page Dynamic Data Hydration -->
   <script>
@@ -475,7 +479,7 @@
       if (typeof muatTentangRingkas === "function") muatTentangRingkas("tentang-ringkas-teks");
       if (typeof muatStatistikBeranda === "function") muatStatistikBeranda("statistik-beranda");
       if (typeof muatKegiatanTerbaru === "function") muatKegiatanTerbaru("kegiatan-terbaru-grid");
-      if (typeof muatBeritaKartu === "function") muatBeritaKartu("berita-terbaru-grid", 3);
+      if (typeof muatBeritaKartu === "function") muatBeritaKartu("berita-terbaru-grid", 4);
       if (typeof muatJaringanBeranda === "function") muatJaringanBeranda("jaringan-beranda-daftar", 4);
       if (typeof muatKontakRingkasBeranda === "function") muatKontakRingkasBeranda("kontak-ringkas-beranda");
       if (typeof muatTestimoniBeranda === "function") muatTestimoniBeranda("testimoni-beranda-grid");

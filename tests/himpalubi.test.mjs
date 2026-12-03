@@ -300,3 +300,43 @@ test("apakahJalurServerDiblokir memblokir folder/berkas internal dan tetap mengi
   }
 });
 
+test("ringkasDivisiBeranda mengelompokkan divisi aktif tanpa pimpinan non-mahasiswa dan menghitung sisa divisi", () => {
+  const rows = [
+    { periode: "2026/2027", divisi: "Pelindung & Penanggung Jawab", jabatan: "Dekan", aktif: true, anggota: { nama: "Prof. Sari" } },
+    { periode: "2026/2027", divisi: "BPH", jabatan: "Ketua Umum", aktif: true, anggota: { nama: "Rafi" } },
+    { periode: "2026/2027", divisi: "BPH", jabatan: "Sekretaris", aktif: true, anggota: { nama: "Nadia" } },
+    { periode: "2026/2027", divisi: "Divisi Advokasi", jabatan: "Koordinator", aktif: true, anggota: { nama: "Bima" } },
+    { periode: "2026/2027", divisi: "Divisi Humas", jabatan: "Koordinator", aktif: true, anggota: { nama: "Tania" } },
+    { periode: "2026/2027", divisi: "Divisi Kominfo", jabatan: "Koordinator", aktif: true, anggota: { nama: "Dika" } },
+    { periode: "2026/2027", divisi: "Divisi Kaderisasi", jabatan: "Koordinator", aktif: true, anggota: { nama: "Laras" } },
+    { periode: "2025/2026", divisi: "Divisi Lama", jabatan: "Koordinator", aktif: false, anggota: { nama: "Arif" } },
+  ];
+
+  const hasil = helpers.ringkasDivisiBeranda(rows, 4);
+  assert.equal(hasil.periode, "2026/2027");
+  assert.equal(hasil.totalDivisi, 5);
+  assert.equal(hasil.utama.length, 4);
+  assert.equal(hasil.utama[0].nama, "BPH");
+  assert.equal(hasil.utama[0].jumlah, 2);
+  assert.equal(hasil.sisaCount, 1);
+  assert.equal(helpers.ringkasDivisiBeranda([], 4).totalDivisi, 0);
+});
+
+test("susunBeritaEditorialBeranda memisahkan berita utama dan daftar samping maksimal batas", () => {
+  const daftar = [
+    { id: 1, judul: "Berita Utama" },
+    { id: 2, judul: "Berita Kedua" },
+    { id: 3, judul: "Berita Ketiga" },
+    { id: 4, judul: "Berita Keempat" },
+    { id: 5, judul: "Berita Kelima" },
+  ];
+  const susunan = helpers.susunBeritaEditorialBeranda(daftar, 4);
+  assert.equal(susunan.utama.id, 1);
+  assert.equal(susunan.samping.length, 3);
+  assert.equal(susunan.samping[2].id, 4);
+
+  const kosong = helpers.susunBeritaEditorialBeranda([]);
+  assert.equal(kosong.utama, null);
+  assert.deepEqual(kosong.samping, []);
+});
+

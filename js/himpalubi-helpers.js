@@ -516,6 +516,63 @@
     return false;
   }
 
+  function ringkasDivisiBeranda(rows, batas = 4) {
+    const daftar = Array.isArray(rows) ? rows.filter((r) => r && r.divisi) : [];
+    if (!daftar.length) {
+      return { periode: "", totalDivisi: 0, utama: [], sisaCount: 0 };
+    }
+
+    const aktifRows = daftar.filter((r) => r.aktif);
+    const sumber = aktifRows.length ? aktifRows : daftar;
+    const periodeList = [...new Set(sumber.map((r) => String(r.periode || "").trim()).filter(Boolean))].sort().reverse();
+    const periode = periodeList[0] || "";
+    const cocokPeriode = periode ? sumber.filter((r) => String(r.periode || "").trim() === periode) : sumber;
+
+    const peta = new Map();
+    cocokPeriode.forEach((r) => {
+      const divisi = String(r.divisi || "").trim();
+      if (!divisi) return;
+      const { tingkat } = klasifikasiDivisiStruktur(divisi);
+      if (tingkat === "pelindung" || tingkat === "pembina") return;
+      if (!peta.has(divisi)) {
+        peta.set(divisi, {
+          nama: divisi,
+          tingkat,
+          jumlah: 0,
+          pimpinan: "",
+        });
+      }
+      const entri = peta.get(divisi);
+      entri.jumlah += 1;
+      const namaAnggota = String(r.anggota?.nama || r.nama || "").trim();
+      const jabatan = String(r.jabatan || "").trim();
+      if (!entri.pimpinan && namaAnggota) {
+        entri.pimpinan = jabatan ? `${jabatan}: ${namaAnggota}` : namaAnggota;
+      }
+    });
+
+    const terurut = urutkanDivisiStruktur([...peta.keys()]).map((nama) => peta.get(nama));
+    const utama = terurut.slice(0, Math.max(1, batas));
+    const sisaCount = Math.max(0, terurut.length - utama.length);
+    return {
+      periode,
+      totalDivisi: terurut.length,
+      utama,
+      sisaCount,
+    };
+  }
+
+  function susunBeritaEditorialBeranda(items, batas = 4) {
+    const daftar = Array.isArray(items) ? items.filter(Boolean).slice(0, Math.max(1, batas)) : [];
+    if (!daftar.length) {
+      return { utama: null, samping: [] };
+    }
+    return {
+      utama: daftar[0],
+      samping: daftar.slice(1),
+    };
+  }
+
   return {
     DIVISI_STANDAR,
     KOLOM_PENDAFTAR_EXCEL,
@@ -544,6 +601,8 @@
     ekstrakPayloadCallbackOauth,
     apakahDiDalamIframe,
     apakahJalurServerDiblokir,
+    ringkasDivisiBeranda,
+    susunBeritaEditorialBeranda,
   };
 });
 
