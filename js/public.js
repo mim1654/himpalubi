@@ -2491,8 +2491,13 @@ async function muatTickerBerjalan() {
   const track = document.getElementById("ticker-track");
   if (!bar || !track) return;
 
-  if (bar.dataset.dismissed === "1") {
+  let sudahDitutup = bar.dataset.dismissed === "1";
+  try {
+    if (sessionStorage.getItem("himpalubi_warta_ditutup") === "1") sudahDitutup = true;
+  } catch (_) {}
+  if (sudahDitutup) {
     bar.hidden = true;
+    bar.dataset.dismissed = "1";
     document.body.classList.remove("has-warta");
     return;
   }

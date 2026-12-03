@@ -243,19 +243,30 @@ function pasangTickerKontrol() {
   const tombolTutup = document.getElementById("tombol-tutup-warta");
   if (!bar) return;
 
+  let sudahDitutup = false;
   try {
     sessionStorage.removeItem("himpalubi_warta_tutup");
+    sudahDitutup = sessionStorage.getItem("himpalubi_warta_ditutup") === "1";
   } catch (_) {}
 
-  bar.hidden = false;
-  delete bar.dataset.dismissed;
-  document.body.classList.add("has-warta");
+  if (sudahDitutup) {
+    bar.hidden = true;
+    bar.dataset.dismissed = "1";
+    document.body.classList.remove("has-warta");
+  } else {
+    bar.hidden = false;
+    delete bar.dataset.dismissed;
+    document.body.classList.add("has-warta");
+  }
 
   if (tombolTutup) {
     tombolTutup.addEventListener("click", () => {
       bar.hidden = true;
       bar.dataset.dismissed = "1";
       document.body.classList.remove("has-warta");
+      try {
+        sessionStorage.setItem("himpalubi_warta_ditutup", "1");
+      } catch (_) {}
     });
   }
 }
