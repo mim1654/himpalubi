@@ -340,3 +340,45 @@ test("susunBeritaEditorialBeranda memisahkan berita utama dan daftar samping mak
   assert.deepEqual(kosong.samping, []);
 });
 
+test("hitungStatusSidebarAdmin menentukan visibilitas dan label tombol untuk desktop maupun mobile", () => {
+  assert.equal(helpers.apakahViewportDesktopAdmin(1024), true);
+  assert.equal(helpers.apakahViewportDesktopAdmin(1023), false);
+
+  const desktopTerlihat = helpers.hitungStatusSidebarAdmin({
+    lebarLayar: 1280,
+    desktopTersembunyi: false,
+    mobileTerbuka: false,
+  });
+  assert.equal(desktopTerlihat.mode, "desktop");
+  assert.equal(desktopTerlihat.terlihat, true);
+  assert.equal(desktopTerlihat.desktopTersembunyi, false);
+  assert.equal(desktopTerlihat.labelTombol, "Sembunyikan menu samping");
+
+  const desktopSembunyi = helpers.hitungStatusSidebarAdmin({
+    lebarLayar: 1280,
+    desktopTersembunyi: true,
+    mobileTerbuka: true,
+  });
+  assert.equal(desktopSembunyi.terlihat, false);
+  assert.equal(desktopSembunyi.desktopTersembunyi, true);
+  assert.equal(desktopSembunyi.mobileTerbuka, false);
+  assert.equal(desktopSembunyi.labelTombol, "Tampilkan menu samping");
+
+  const mobileTertutup = helpers.hitungStatusSidebarAdmin({
+    lebarLayar: 390,
+    desktopTersembunyi: true,
+    mobileTerbuka: false,
+  });
+  assert.equal(mobileTertutup.mode, "mobile");
+  assert.equal(mobileTertutup.terlihat, false);
+  assert.equal(mobileTertutup.desktopTersembunyi, false);
+
+  const mobileTerbuka = helpers.hitungStatusSidebarAdmin({
+    lebarLayar: 390,
+    desktopTersembunyi: false,
+    mobileTerbuka: true,
+  });
+  assert.equal(mobileTerbuka.terlihat, true);
+  assert.equal(mobileTerbuka.mobileTerbuka, true);
+});
+

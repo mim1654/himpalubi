@@ -731,11 +731,11 @@ async function renderKelolaAdminJikaUtama() {
   if (navSlot) {
     navSlot.innerHTML = `
       <div>
-        <p class="text-[11px] font-semibold text-secondary uppercase tracking-wider px-3 mb-1.5">Admin Utama</p>
+        <p class="admin-nav-group-label">Admin Utama</p>
         <ul class="space-y-1">
           <li>
-            <a href="#kelola-admin" data-section="kelola-admin" class="admin-nav-link flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-secondary hover:text-on-surface hover:bg-surface-container-low transition-colors">
-              <span class="material-symbols-outlined nav-icon text-[20px] text-secondary">admin_panel_settings</span>
+            <a href="#kelola-admin" data-section="kelola-admin" class="admin-nav-link">
+              <span class="material-symbols-outlined nav-icon" aria-hidden="true">admin_panel_settings</span>
               <span>Kelola Admin</span>
             </a>
           </li>
@@ -1955,93 +1955,89 @@ async function unduhSemuaProgram() {
 
 // ================= TEMPLATE MODULAR ADMIN (Fallback Bersih) =================
 const adminSidebarTemplate = `
-<aside 
-  id="admin-sidebar" 
-  class="admin-sidebar fixed lg:sticky top-0 left-0 z-50 lg:z-30 h-screen w-72 max-w-[85vw] bg-surface-container-lowest border-r border-surface-container flex flex-col p-4 sm:p-5 -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-out shadow-lg lg:shadow-none overflow-hidden select-none">
-  
-  <!-- 1. FIXED BRAND HEADER (Logo tidak pernah ter-scroll) -->
-  <div class="flex items-center justify-between pb-4 mb-2 border-b border-surface-container flex-shrink-0">
-    <a href="#ringkasan" data-section="ringkasan" class="flex items-center gap-3 group">
+<aside
+  id="admin-sidebar"
+  class="admin-sidebar"
+  aria-label="Navigasi samping admin">
+
+  <div class="admin-sidebar__header">
+    <a href="#ringkasan" data-section="ringkasan" class="admin-sidebar__brand">
       <picture>
         <source srcset="../img/logo.webp" type="image/webp">
-        <img src="../img/logo.png" alt="Logo HIMPALUBI" width="40" height="40" class="w-10 h-10 rounded-full object-cover shadow-sm border border-surface-container group-hover:scale-105 transition-transform">
+        <img src="../img/logo.png" alt="Logo HIMPALUBI" width="40" height="40" class="admin-sidebar__logo">
       </picture>
-      <div class="flex flex-col">
+      <div class="flex flex-col min-w-0">
         <span class="text-base font-extrabold text-on-surface tracking-tight leading-none">HIMPALUBI</span>
-        <span class="text-[11px] text-primary font-semibold tracking-wide uppercase mt-1">UNIPAR Jember</span>
+        <span class="text-[11px] text-primary font-semibold tracking-wide uppercase mt-1">Panel Admin</span>
       </div>
     </a>
 
-    <!-- Mobile Close Button inside Drawer -->
-    <button 
-      type="button" 
-      id="tombol-tutup-sidebar" 
-      class="lg:hidden w-9 h-9 rounded-xl flex items-center justify-center text-secondary hover:text-on-surface hover:bg-surface-container transition-colors cursor-pointer" 
-      aria-label="Tutup menu navigasi">
-      <span class="material-symbols-outlined text-[20px]">close</span>
+    <button
+      type="button"
+      id="tombol-tutup-sidebar"
+      class="admin-sidebar__close"
+      aria-label="Sembunyikan menu samping"
+      title="Sembunyikan menu samping">
+      <span class="material-symbols-outlined text-[20px] admin-sidebar__close-desktop" aria-hidden="true">chevron_left</span>
+      <span class="material-symbols-outlined text-[20px] admin-sidebar__close-mobile" aria-hidden="true">close</span>
     </button>
   </div>
 
-  <!-- 2. SCROLLABLE NAVIGATION MENU (Hanya area menu yang scrollable) -->
-  <nav aria-label="Navigasi admin" class="flex-1 overflow-y-auto space-y-5 py-2 -mr-2 pr-2 custom-scrollbar">
-    
-    <!-- Grup 1: Utama -->
+  <nav aria-label="Navigasi admin" class="admin-sidebar__nav custom-scrollbar">
     <div>
-      <p class="text-[11px] font-semibold text-secondary uppercase tracking-wider px-3 mb-1.5">Utama</p>
+      <p class="admin-nav-group-label">Utama</p>
       <ul class="space-y-1">
         <li>
-          <a href="#ringkasan" data-section="ringkasan" class="admin-nav-link flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-secondary hover:text-on-surface hover:bg-surface-container-low transition-colors" aria-current="page">
-            <span class="material-symbols-outlined nav-icon text-[20px] text-secondary">dashboard</span>
+          <a href="#ringkasan" data-section="ringkasan" class="admin-nav-link" aria-current="page">
+            <span class="material-symbols-outlined nav-icon" aria-hidden="true">dashboard</span>
             <span>Dashboard</span>
           </a>
         </li>
       </ul>
     </div>
 
-    <!-- Grup 2: Konten -->
     <div>
-      <p class="text-[11px] font-semibold text-secondary uppercase tracking-wider px-3 mb-1.5">Konten</p>
+      <p class="admin-nav-group-label">Konten</p>
       <ul class="space-y-1">
         <li>
-          <a href="#kelola-konten" data-section="kelola-konten" class="admin-nav-link flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-secondary hover:text-on-surface hover:bg-surface-container-low transition-colors">
-            <span class="material-symbols-outlined nav-icon text-[20px] text-secondary">article</span>
+          <a href="#kelola-konten" data-section="kelola-konten" class="admin-nav-link">
+            <span class="material-symbols-outlined nav-icon" aria-hidden="true">article</span>
             <span>Kelola Konten</span>
           </a>
         </li>
         <li>
-          <a href="#kelola-galeri" data-section="kelola-galeri" class="admin-nav-link flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-secondary hover:text-on-surface hover:bg-surface-container-low transition-colors">
-            <span class="material-symbols-outlined nav-icon text-[20px] text-secondary">photo_library</span>
+          <a href="#kelola-galeri" data-section="kelola-galeri" class="admin-nav-link">
+            <span class="material-symbols-outlined nav-icon" aria-hidden="true">photo_library</span>
             <span>Galeri</span>
           </a>
         </li>
       </ul>
     </div>
 
-    <!-- Grup 3: Keanggotaan -->
     <div>
-      <p class="text-[11px] font-semibold text-secondary uppercase tracking-wider px-3 mb-1.5">Keanggotaan</p>
+      <p class="admin-nav-group-label">Keanggotaan</p>
       <ul class="space-y-1">
         <li>
-          <a href="#kelola-anggota" data-section="kelola-anggota" class="admin-nav-link flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-secondary hover:text-on-surface hover:bg-surface-container-low transition-colors">
-            <span class="material-symbols-outlined nav-icon text-[20px] text-secondary">groups</span>
+          <a href="#kelola-anggota" data-section="kelola-anggota" class="admin-nav-link">
+            <span class="material-symbols-outlined nav-icon" aria-hidden="true">groups</span>
             <span>Anggota</span>
           </a>
         </li>
         <li>
-          <a href="#kelola-struktur" data-section="kelola-struktur" class="admin-nav-link flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-secondary hover:text-on-surface hover:bg-surface-container-low transition-colors">
-            <span class="material-symbols-outlined nav-icon text-[20px] text-secondary">account_tree</span>
+          <a href="#kelola-struktur" data-section="kelola-struktur" class="admin-nav-link">
+            <span class="material-symbols-outlined nav-icon" aria-hidden="true">account_tree</span>
             <span>Struktur Pengurus</span>
           </a>
         </li>
         <li>
-          <a href="#kelola-pendaftaran" data-section="kelola-pendaftaran" class="admin-nav-link flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-secondary hover:text-on-surface hover:bg-surface-container-low transition-colors">
-            <span class="material-symbols-outlined nav-icon text-[20px] text-secondary">how_to_reg</span>
+          <a href="#kelola-pendaftaran" data-section="kelola-pendaftaran" class="admin-nav-link">
+            <span class="material-symbols-outlined nav-icon" aria-hidden="true">how_to_reg</span>
             <span>Pendaftaran</span>
           </a>
         </li>
         <li>
-          <a href="#kelola-aspirasi" data-section="kelola-aspirasi" class="admin-nav-link flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-secondary hover:text-on-surface hover:bg-surface-container-low transition-colors">
-            <span class="material-symbols-outlined nav-icon text-[20px] text-secondary" aria-hidden="true">forum</span>
+          <a href="#kelola-aspirasi" data-section="kelola-aspirasi" class="admin-nav-link">
+            <span class="material-symbols-outlined nav-icon" aria-hidden="true">forum</span>
             <span class="flex-1">Aspirasi</span>
             <span id="badge-aspirasi" hidden class="min-w-[20px] h-5 px-1.5 rounded-full bg-primary text-on-primary text-[11px] font-bold flex items-center justify-center" aria-label="pesan belum dibaca"></span>
           </a>
@@ -2049,81 +2045,89 @@ const adminSidebarTemplate = `
       </ul>
     </div>
 
-    <!-- Grup 4: Organisasi -->
     <div>
-      <p class="text-[11px] font-semibold text-secondary uppercase tracking-wider px-3 mb-1.5">Organisasi</p>
+      <p class="admin-nav-group-label">Organisasi</p>
       <ul class="space-y-1">
         <li>
-          <a href="#kelola-faq" data-section="kelola-faq" class="admin-nav-link flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-secondary hover:text-on-surface hover:bg-surface-container-low transition-colors">
-            <span class="material-symbols-outlined nav-icon text-[20px] text-secondary">quiz</span>
+          <a href="#kelola-faq" data-section="kelola-faq" class="admin-nav-link">
+            <span class="material-symbols-outlined nav-icon" aria-hidden="true">quiz</span>
             <span>FAQ</span>
           </a>
         </li>
         <li>
-          <a href="#kelola-testimoni" data-section="kelola-testimoni" class="admin-nav-link flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-secondary hover:text-on-surface hover:bg-surface-container-low transition-colors">
-            <span class="material-symbols-outlined nav-icon text-[20px] text-secondary">format_quote</span>
+          <a href="#kelola-testimoni" data-section="kelola-testimoni" class="admin-nav-link">
+            <span class="material-symbols-outlined nav-icon" aria-hidden="true">format_quote</span>
             <span>Testimoni</span>
           </a>
         </li>
         <li>
-          <a href="#kelola-mitra" data-section="kelola-mitra" class="admin-nav-link flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-secondary hover:text-on-surface hover:bg-surface-container-low transition-colors">
-            <span class="material-symbols-outlined nav-icon text-[20px] text-secondary">handshake</span>
+          <a href="#kelola-mitra" data-section="kelola-mitra" class="admin-nav-link">
+            <span class="material-symbols-outlined nav-icon" aria-hidden="true">handshake</span>
             <span>Direktori &amp; Lokasi</span>
           </a>
         </li>
         <li>
-          <a href="#kelola-lomba" data-section="kelola-lomba" class="admin-nav-link flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-secondary hover:text-on-surface hover:bg-surface-container-low transition-colors">
-            <span class="material-symbols-outlined nav-icon text-[20px] text-secondary">emoji_events</span>
+          <a href="#kelola-lomba" data-section="kelola-lomba" class="admin-nav-link">
+            <span class="material-symbols-outlined nav-icon" aria-hidden="true">emoji_events</span>
             <span>Info Lomba</span>
           </a>
         </li>
         <li>
-          <a href="#kelola-pengaturan" data-section="kelola-pengaturan" class="admin-nav-link flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-secondary hover:text-on-surface hover:bg-surface-container-low transition-colors">
-            <span class="material-symbols-outlined nav-icon text-[20px] text-secondary">settings</span>
+          <a href="#kelola-pengaturan" data-section="kelola-pengaturan" class="admin-nav-link">
+            <span class="material-symbols-outlined nav-icon" aria-hidden="true">settings</span>
             <span>Pengaturan</span>
           </a>
         </li>
       </ul>
     </div>
 
-    <!-- Dynamic Slot untuk Admin Utama -->
     <div id="grup-admin-slot"></div>
-
-    <!-- Grup 5: Tautan Eksternal -->
-    <div>
-      <p class="text-[11px] font-semibold text-secondary uppercase tracking-wider px-3 mb-1.5">Tautan</p>
-      <ul class="space-y-1">
-        <li>
-          <a href="../index.html" target="_blank" rel="noopener noreferrer" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-secondary hover:text-primary hover:bg-surface-container-low transition-colors">
-            <span class="material-symbols-outlined text-[20px] text-secondary">open_in_new</span>
-            <span>Lihat Website</span>
-          </a>
-        </li>
-      </ul>
-    </div>
-
   </nav>
+
+  <div class="admin-sidebar__footer">
+    <a href="../index.html" target="_blank" rel="noopener noreferrer" class="admin-sidebar__web-link">
+      <span class="flex items-center gap-2">
+        <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">public</span>
+        <span>Lihat Website</span>
+      </span>
+      <span class="material-symbols-outlined text-[16px]" aria-hidden="true">open_in_new</span>
+    </a>
+  </div>
 
 </aside>
 `;
 
 const adminNavbarTemplate = `
-<header id="admin-top-navbar" class="sticky top-0 z-40 h-16 bg-surface-container-lowest/95 backdrop-blur-md border-b border-surface-container px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 shadow-xs transition-all">
-  <div class="flex items-center gap-3 min-w-0">
-    <button 
-      type="button" 
-      id="tombol-buka-sidebar" 
-      class="lg:hidden w-11 h-11 flex items-center justify-center rounded-xl bg-surface-container-low hover:bg-surface-container text-on-surface transition-colors focus:outline-none focus:ring-2 focus:ring-primary/20 flex-shrink-0 cursor-pointer" 
-      aria-label="Buka menu navigasi admin">
-      <span class="material-symbols-outlined text-[24px]">menu</span>
+<header id="admin-top-navbar" class="admin-top-navbar">
+  <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+    <button
+      type="button"
+      id="tombol-buka-sidebar"
+      class="admin-sidebar-toggle-btn focus:outline-none focus:ring-2 focus:ring-primary/25"
+      aria-controls="admin-sidebar"
+      aria-expanded="true"
+      aria-label="Sembunyikan menu samping"
+      title="Sembunyikan / tampilkan menu samping">
+      <span id="ikon-toggle-sidebar" class="material-symbols-outlined text-[22px]" aria-hidden="true">menu_open</span>
     </button>
-    <div class="flex items-center gap-2 min-w-0">
-      <div class="hidden sm:flex items-center gap-2 text-xs font-semibold text-secondary">
+
+    <a href="#ringkasan" data-section="ringkasan" class="admin-navbar-brand-mini">
+      <picture>
+        <source srcset="../img/logo.webp" type="image/webp">
+        <img src="../img/logo.png" alt="Logo HIMPALUBI" width="30" height="30">
+      </picture>
+      <span class="hidden sm:inline text-sm font-extrabold text-on-surface tracking-tight">HIMPALUBI</span>
+    </a>
+
+    <span class="admin-navbar-divider" aria-hidden="true"></span>
+
+    <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
+      <div class="hidden md:flex items-center gap-1.5 text-xs font-semibold text-secondary">
         <a href="#ringkasan" data-section="ringkasan" class="hover:text-primary transition-colors flex items-center gap-1">
-          <span class="material-symbols-outlined text-[16px]">admin_panel_settings</span>
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">admin_panel_settings</span>
           <span>Admin</span>
         </a>
-        <span class="material-symbols-outlined text-[14px]">chevron_right</span>
+        <span class="material-symbols-outlined text-[14px]" aria-hidden="true">chevron_right</span>
       </div>
       <span id="admin-navbar-title" class="text-sm sm:text-base font-bold text-on-surface tracking-tight truncate">
         Dashboard Ringkasan
@@ -2131,57 +2135,68 @@ const adminNavbarTemplate = `
     </div>
   </div>
 
-  <div class="flex items-center gap-2 sm:gap-3 flex-shrink-0">
+  <div class="flex items-center gap-2 flex-shrink-0">
+    <a
+      href="../index.html"
+      target="_blank"
+      rel="noopener noreferrer"
+      class="hidden md:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-surface-container-low hover:bg-primary-fixed text-xs font-semibold text-on-surface hover:text-primary border border-surface-container transition-colors min-h-[40px]"
+      title="Buka halaman publik di tab baru">
+      <span class="material-symbols-outlined text-[16px]" aria-hidden="true">open_in_new</span>
+      <span>Lihat Web</span>
+    </a>
+
     <div class="relative" id="container-profil-navbar">
-      <button 
-        type="button" 
-        id="btn-profil-navbar" 
-        class="flex items-center gap-2.5 p-1.5 sm:px-3 sm:py-1.5 rounded-full hover:bg-surface-container-low border border-transparent hover:border-surface-container transition-all focus:outline-none focus:ring-2 focus:ring-primary/20 cursor-pointer"
-        aria-expanded="false" 
+      <button
+        type="button"
+        id="btn-profil-navbar"
+        class="flex items-center gap-2 p-1 sm:pr-3 sm:pl-1.5 rounded-full bg-surface-container-low/70 hover:bg-surface-container-low border border-surface-container transition-all focus:outline-none focus:ring-2 focus:ring-primary/20 cursor-pointer min-h-[44px]"
+        aria-expanded="false"
         aria-haspopup="true"
         aria-label="Menu profil administrator">
-        <span id="admin-navbar-avatar" class="w-9 h-9 rounded-full bg-primary-fixed text-primary font-bold flex items-center justify-center text-xs flex-shrink-0 shadow-xs ring-2 ring-primary/10">
+        <span id="admin-navbar-avatar" class="w-9 h-9 rounded-full bg-primary text-on-primary font-bold flex items-center justify-center text-xs flex-shrink-0 shadow-xs">
           A
         </span>
         <span class="hidden lg:flex flex-col text-left">
           <span id="admin-navbar-email" class="text-xs font-semibold text-on-surface max-w-[140px] truncate leading-tight">Admin</span>
           <span class="text-[10px] text-secondary leading-tight">Administrator</span>
         </span>
-        <span class="material-symbols-outlined text-[18px] text-secondary transition-transform duration-200 hidden sm:inline" id="profil-navbar-caret">expand_more</span>
+        <span class="material-symbols-outlined text-[18px] text-secondary transition-transform duration-200 hidden sm:inline" id="profil-navbar-caret" aria-hidden="true">expand_more</span>
       </button>
 
-      <div 
-        id="menu-profil-navbar" 
-        class="hidden absolute right-0 top-full mt-2 w-56 bg-surface-container-lowest rounded-2xl shadow-xl border border-surface-container p-1.5 z-50 transition-all"
+      <div
+        id="menu-profil-navbar"
+        class="hidden absolute right-0 top-full mt-2 w-60 bg-surface-container-lowest rounded-2xl shadow-xl border border-surface-container p-1.5 z-50 transition-all"
         role="menu">
         <div class="px-3 py-2 border-b border-surface-container mb-1">
           <span class="text-[10px] font-medium text-secondary block uppercase tracking-wider">Masuk sebagai</span>
           <span id="admin-dropdown-email" class="text-xs font-bold text-on-surface block truncate">Memuat...</span>
         </div>
-        <button 
-          type="button" 
-          id="btn-buka-modal-profil-navbar" 
-          data-action="buka-modal-profil" 
-          class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-on-surface hover:bg-surface-container-low hover:text-primary transition-colors text-left cursor-pointer"
+        <button
+          type="button"
+          id="btn-buka-modal-profil-navbar"
+          data-action="buka-modal-profil"
+          class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-on-surface hover:bg-surface-container-low hover:text-primary transition-colors text-left cursor-pointer min-h-[44px]"
           role="menuitem">
-          <span class="material-symbols-outlined text-[18px] text-primary">key</span>
+          <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">key</span>
           <span>Edit Profil &amp; Ganti Sandi</span>
         </button>
-        <a 
-          href="../index.html" 
-          target="_blank" rel="noopener noreferrer" 
-          class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-secondary hover:text-on-surface hover:bg-surface-container-low transition-colors cursor-pointer"
+        <a
+          href="../index.html"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-secondary hover:text-on-surface hover:bg-surface-container-low transition-colors cursor-pointer min-h-[44px]"
           role="menuitem">
-          <span class="material-symbols-outlined text-[18px]">open_in_new</span>
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">open_in_new</span>
           <span>Lihat Website</span>
         </a>
         <div class="my-1 border-t border-surface-container"></div>
-        <button 
-          type="button" 
-          id="tombol-navbar-logout" 
-          class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-error hover:bg-error/10 transition-colors text-left cursor-pointer"
+        <button
+          type="button"
+          id="tombol-navbar-logout"
+          class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-error hover:bg-error/10 transition-colors text-left cursor-pointer min-h-[44px]"
           role="menuitem">
-          <span class="material-symbols-outlined text-[18px]">logout</span>
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
           <span>Keluar dari Akun</span>
         </button>
       </div>
@@ -2513,7 +2528,7 @@ async function muatKomponenAdmin() {
 
   if (sidebarSlot && !sidebarSlot.hasChildNodes()) {
     try {
-      const res = await fetch("partials/sidebar.html?v=6.2");
+      const res = await fetch("partials/sidebar.html?v=7.0");
       if (res.ok) {
         sidebarSlot.innerHTML = await res.text();
       } else {
@@ -2526,7 +2541,7 @@ async function muatKomponenAdmin() {
 
   if (navbarSlot && !navbarSlot.hasChildNodes()) {
     try {
-      const res = await fetch("partials/navbar.html?v=6.2");
+      const res = await fetch("partials/navbar.html?v=7.0");
       if (res.ok) {
         navbarSlot.innerHTML = await res.text();
       } else {
@@ -2535,6 +2550,18 @@ async function muatKomponenAdmin() {
     } catch (e) {
       navbarSlot.innerHTML = adminNavbarTemplate;
     }
+  }
+
+  const tanggalEl = document.getElementById("admin-tanggal-hari-ini");
+  if (tanggalEl) {
+    try {
+      tanggalEl.textContent = new Intl.DateTimeFormat("id-ID", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      }).format(new Date());
+    } catch (_) {}
   }
 
   pasangNavigasiTab();
@@ -2622,8 +2649,82 @@ function pasangNavigasiTab() {
   tampilkanBagianAdmin(bagianAwal);
 }
 
-// ================= MOBILE DRAWER =================
+// ================= SIDEBAR ADMIN (DESKTOP COLLAPSE & MOBILE DRAWER) =================
+const KUNCI_SIDEBAR_DESKTOP = "himpalubi_admin_sidebar_tersembunyi";
+
+function ambilPreferensiSidebarDesktop() {
+  try {
+    return localStorage.getItem(KUNCI_SIDEBAR_DESKTOP) === "1";
+  } catch (_) {
+    return false;
+  }
+}
+
+function simpanPreferensiSidebarDesktop(tersembunyi) {
+  try {
+    localStorage.setItem(KUNCI_SIDEBAR_DESKTOP, tersembunyi ? "1" : "0");
+  } catch (_) {}
+}
+
+function sinkronkanTampilanSidebarAdmin() {
+  const sidebar = document.getElementById("admin-sidebar");
+  const backdrop = document.getElementById("admin-drawer-backdrop");
+  const tombolToggle = document.getElementById("tombol-buka-sidebar");
+  const ikonToggle = document.getElementById("ikon-toggle-sidebar");
+  const lebar = typeof window !== "undefined" ? window.innerWidth : 1280;
+  const desktopTersembunyi = ambilPreferensiSidebarDesktop();
+  const mobileTerbuka = Boolean(sidebar && sidebar.classList.contains("terbuka"));
+
+  const status = (typeof HimpalubiHelpers !== "undefined" && HimpalubiHelpers.hitungStatusSidebarAdmin)
+    ? HimpalubiHelpers.hitungStatusSidebarAdmin({ lebarLayar: lebar, desktopTersembunyi, mobileTerbuka })
+    : {
+        mode: lebar >= 1024 ? "desktop" : "mobile",
+        terlihat: lebar >= 1024 ? !desktopTersembunyi : mobileTerbuka,
+        desktopTersembunyi: lebar >= 1024 && desktopTersembunyi,
+        mobileTerbuka: lebar < 1024 && mobileTerbuka,
+        labelTombol: (lebar >= 1024 ? !desktopTersembunyi : mobileTerbuka)
+          ? "Sembunyikan menu samping"
+          : "Tampilkan menu samping",
+      };
+
+  document.body.classList.toggle("sidebar-tersembunyi", status.desktopTersembunyi);
+
+  if (sidebar && status.mode === "desktop") {
+    sidebar.classList.remove("terbuka");
+    if (backdrop) {
+      backdrop.classList.remove("terbuka");
+      backdrop.classList.add("hidden");
+    }
+  }
+
+  if (tombolToggle) {
+    tombolToggle.setAttribute("aria-expanded", String(status.terlihat));
+    tombolToggle.setAttribute("aria-label", status.labelTombol);
+    tombolToggle.setAttribute("title", status.labelTombol);
+  }
+  if (ikonToggle) {
+    ikonToggle.textContent = status.mode === "desktop" && status.terlihat ? "menu_open" : "menu";
+  }
+}
+
+function toggleSidebarAdmin() {
+  const lebar = typeof window !== "undefined" ? window.innerWidth : 1280;
+  if (lebar >= 1024) {
+    const sembunyiBaru = !ambilPreferensiSidebarDesktop();
+    simpanPreferensiSidebarDesktop(sembunyiBaru);
+    sinkronkanTampilanSidebarAdmin();
+    return;
+  }
+  const sidebar = document.getElementById("admin-sidebar");
+  if (sidebar && sidebar.classList.contains("terbuka")) {
+    tutupDrawerMobile();
+  } else {
+    bukaDrawerMobile();
+  }
+}
+
 function pasangDrawerMobile() {
+  sinkronkanTampilanSidebarAdmin();
   if (window._drawerMobileTerpasang) return;
   window._drawerMobileTerpasang = true;
 
@@ -2631,14 +2732,19 @@ function pasangDrawerMobile() {
     const tombolBuka = e.target.closest("#tombol-buka-sidebar");
     if (tombolBuka) {
       e.preventDefault();
-      bukaDrawerMobile();
+      toggleSidebarAdmin();
       return;
     }
 
     const tombolTutup = e.target.closest("#tombol-tutup-sidebar");
     if (tombolTutup) {
       e.preventDefault();
-      tutupDrawerMobile();
+      if ((typeof window !== "undefined" ? window.innerWidth : 1280) >= 1024) {
+        simpanPreferensiSidebarDesktop(true);
+        sinkronkanTampilanSidebarAdmin();
+      } else {
+        tutupDrawerMobile();
+      }
       return;
     }
 
@@ -2648,6 +2754,10 @@ function pasangDrawerMobile() {
       tutupDrawerMobile();
     }
   });
+
+  window.addEventListener("resize", () => {
+    sinkronkanTampilanSidebarAdmin();
+  }, { passive: true });
 
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") tutupDrawerMobile();
@@ -2664,6 +2774,7 @@ function bukaDrawerMobile() {
       backdrop.classList.add("terbuka");
     });
   }
+  sinkronkanTampilanSidebarAdmin();
 }
 
 function tutupDrawerMobile() {
@@ -2678,6 +2789,7 @@ function tutupDrawerMobile() {
       }
     }, 200);
   }
+  sinkronkanTampilanSidebarAdmin();
 }
 
 // Auto-inisialisasi komponen admin saat dokumen siap

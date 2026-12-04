@@ -1,25 +1,39 @@
 <!-- Admin Top Navbar (Modular Partial) -->
-<header id="admin-top-navbar" class="sticky top-0 z-40 h-16 bg-surface-container-lowest/95 backdrop-blur-md border-b border-surface-container px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 shadow-xs transition-all">
-  
-  <!-- Left Side: Mobile Hamburger & Active Breadcrumb -->
-  <div class="flex items-center gap-3 min-w-0">
-    <!-- Mobile Hamburger Toggle -->
-    <button 
-      type="button" 
-      id="tombol-buka-sidebar" 
-      class="lg:hidden w-11 h-11 flex items-center justify-center rounded-xl bg-surface-container-low hover:bg-surface-container text-on-surface transition-colors focus:outline-none focus:ring-2 focus:ring-primary/20 flex-shrink-0 cursor-pointer" 
-      aria-label="Buka menu navigasi admin">
-      <span class="material-symbols-outlined text-[24px]">menu</span>
+<header id="admin-top-navbar" class="admin-top-navbar">
+
+  <!-- Left Side: Unified Sidebar Toggle, Compact Brand & Active Breadcrumb -->
+  <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+    <!-- Toggle Sidebar (Desktop Collapse & Mobile Drawer) -->
+    <button
+      type="button"
+      id="tombol-buka-sidebar"
+      class="admin-sidebar-toggle-btn focus:outline-none focus:ring-2 focus:ring-primary/25"
+      aria-controls="admin-sidebar"
+      aria-expanded="true"
+      aria-label="Sembunyikan menu samping"
+      title="Sembunyikan / tampilkan menu samping">
+      <span id="ikon-toggle-sidebar" class="material-symbols-outlined text-[22px]" aria-hidden="true">menu_open</span>
     </button>
 
+    <!-- Brand Mini (Tampil saat mobile atau saat sidebar desktop disembunyikan) -->
+    <a href="#ringkasan" data-section="ringkasan" class="admin-navbar-brand-mini">
+      <picture>
+        <source srcset="../img/logo.webp" type="image/webp">
+        <img src="../img/logo.png" alt="Logo HIMPALUBI" width="30" height="30">
+      </picture>
+      <span class="hidden sm:inline text-sm font-extrabold text-on-surface tracking-tight">HIMPALUBI</span>
+    </a>
+
+    <span class="admin-navbar-divider" aria-hidden="true"></span>
+
     <!-- Breadcrumb Indicator -->
-    <div class="flex items-center gap-2 min-w-0">
-      <div class="hidden sm:flex items-center gap-2 text-xs font-semibold text-secondary">
+    <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
+      <div class="hidden md:flex items-center gap-1.5 text-xs font-semibold text-secondary">
         <a href="#ringkasan" data-section="ringkasan" class="hover:text-primary transition-colors flex items-center gap-1">
-          <span class="material-symbols-outlined text-[16px]">admin_panel_settings</span>
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">admin_panel_settings</span>
           <span>Admin</span>
         </a>
-        <span class="material-symbols-outlined text-[14px]">chevron_right</span>
+        <span class="material-symbols-outlined text-[14px]" aria-hidden="true">chevron_right</span>
       </div>
       <span id="admin-navbar-title" class="text-sm sm:text-base font-bold text-on-surface tracking-tight truncate">
         Dashboard Ringkasan
@@ -27,69 +41,75 @@
     </div>
   </div>
 
-  <!-- Right Side: User Profile with Interactive Dropdown -->
-  <div class="flex items-center gap-2 sm:gap-3 flex-shrink-0">
-    
+  <!-- Right Side: Quick View Site & User Profile Dropdown -->
+  <div class="flex items-center gap-2 flex-shrink-0">
+    <a
+      href="../index.html"
+      target="_blank"
+      rel="noopener noreferrer"
+      class="hidden md:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-surface-container-low hover:bg-primary-fixed text-xs font-semibold text-on-surface hover:text-primary border border-surface-container transition-colors min-h-[40px]"
+      title="Buka halaman publik di tab baru">
+      <span class="material-symbols-outlined text-[16px]" aria-hidden="true">open_in_new</span>
+      <span>Lihat Web</span>
+    </a>
+
     <!-- Profile Dropdown Container -->
     <div class="relative" id="container-profil-navbar">
-      
-      <!-- Trigger Button Profil Navbar -->
-      <button 
-        type="button" 
-        id="btn-profil-navbar" 
-        class="flex items-center gap-2.5 p-1.5 sm:px-3 sm:py-1.5 rounded-full hover:bg-surface-container-low border border-transparent hover:border-surface-container transition-all focus:outline-none focus:ring-2 focus:ring-primary/20 cursor-pointer"
-        aria-expanded="false" 
+      <button
+        type="button"
+        id="btn-profil-navbar"
+        class="flex items-center gap-2 p-1 sm:pr-3 sm:pl-1.5 rounded-full bg-surface-container-low/70 hover:bg-surface-container-low border border-surface-container transition-all focus:outline-none focus:ring-2 focus:ring-primary/20 cursor-pointer min-h-[44px]"
+        aria-expanded="false"
         aria-haspopup="true"
         aria-label="Menu profil administrator">
-        <span id="admin-navbar-avatar" class="w-9 h-9 rounded-full bg-primary-fixed text-primary font-bold flex items-center justify-center text-xs flex-shrink-0 shadow-xs ring-2 ring-primary/10">
+        <span id="admin-navbar-avatar" class="w-9 h-9 rounded-full bg-primary text-on-primary font-bold flex items-center justify-center text-xs flex-shrink-0 shadow-xs">
           A
         </span>
         <span class="hidden lg:flex flex-col text-left">
           <span id="admin-navbar-email" class="text-xs font-semibold text-on-surface max-w-[140px] truncate leading-tight">Admin</span>
           <span class="text-[10px] text-secondary leading-tight">Administrator</span>
         </span>
-        <span class="material-symbols-outlined text-[18px] text-secondary transition-transform duration-200 hidden sm:inline" id="profil-navbar-caret">expand_more</span>
+        <span class="material-symbols-outlined text-[18px] text-secondary transition-transform duration-200 hidden sm:inline" id="profil-navbar-caret" aria-hidden="true">expand_more</span>
       </button>
 
-      <!-- Dropdown Menu Navbar (Muncul ke bawah) -->
-      <div 
-        id="menu-profil-navbar" 
-        class="hidden absolute right-0 top-full mt-2 w-56 bg-surface-container-lowest rounded-2xl shadow-xl border border-surface-container p-1.5 z-50 transition-all"
+      <!-- Dropdown Menu Navbar -->
+      <div
+        id="menu-profil-navbar"
+        class="hidden absolute right-0 top-full mt-2 w-60 bg-surface-container-lowest rounded-2xl shadow-xl border border-surface-container p-1.5 z-50 transition-all"
         role="menu">
         <div class="px-3 py-2 border-b border-surface-container mb-1">
           <span class="text-[10px] font-medium text-secondary block uppercase tracking-wider">Masuk sebagai</span>
           <span id="admin-dropdown-email" class="text-xs font-bold text-on-surface block truncate">Memuat...</span>
         </div>
-        <button 
-          type="button" 
-          id="btn-buka-modal-profil-navbar" 
-          data-action="buka-modal-profil" 
-          class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-on-surface hover:bg-surface-container-low hover:text-primary transition-colors text-left cursor-pointer"
+        <button
+          type="button"
+          id="btn-buka-modal-profil-navbar"
+          data-action="buka-modal-profil"
+          class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-on-surface hover:bg-surface-container-low hover:text-primary transition-colors text-left cursor-pointer min-h-[44px]"
           role="menuitem">
-          <span class="material-symbols-outlined text-[18px] text-primary">key</span>
+          <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">key</span>
           <span>Edit Profil &amp; Ganti Sandi</span>
         </button>
-        <a 
-          href="../index.html" 
-          target="_blank" 
-          class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-secondary hover:text-on-surface hover:bg-surface-container-low transition-colors cursor-pointer"
+        <a
+          href="../index.html"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-secondary hover:text-on-surface hover:bg-surface-container-low transition-colors cursor-pointer min-h-[44px]"
           role="menuitem">
-          <span class="material-symbols-outlined text-[18px]">open_in_new</span>
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">open_in_new</span>
           <span>Lihat Website</span>
         </a>
         <div class="my-1 border-t border-surface-container"></div>
-        <button 
-          type="button" 
-          id="tombol-navbar-logout" 
-          class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-error hover:bg-error/10 transition-colors text-left cursor-pointer"
+        <button
+          type="button"
+          id="tombol-navbar-logout"
+          class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-error hover:bg-error/10 transition-colors text-left cursor-pointer min-h-[44px]"
           role="menuitem">
-          <span class="material-symbols-outlined text-[18px]">logout</span>
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
           <span>Keluar dari Akun</span>
         </button>
       </div>
-
     </div>
-
   </div>
 
 </header>

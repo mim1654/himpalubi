@@ -573,6 +573,24 @@
     };
   }
 
+  function apakahViewportDesktopAdmin(lebarLayar) {
+    return Number(lebarLayar || 0) >= 1024;
+  }
+
+  function hitungStatusSidebarAdmin({ lebarLayar, desktopTersembunyi, mobileTerbuka }) {
+    const isDesktop = apakahViewportDesktopAdmin(lebarLayar);
+    const tersembunyiDesktop = Boolean(desktopTersembunyi);
+    const terbukaMobile = Boolean(mobileTerbuka);
+    const terlihat = isDesktop ? !tersembunyiDesktop : terbukaMobile;
+    return {
+      mode: isDesktop ? "desktop" : "mobile",
+      terlihat,
+      desktopTersembunyi: isDesktop && tersembunyiDesktop,
+      mobileTerbuka: !isDesktop && terbukaMobile,
+      labelTombol: terlihat ? "Sembunyikan menu samping" : "Tampilkan menu samping",
+    };
+  }
+
   return {
     DIVISI_STANDAR,
     KOLOM_PENDAFTAR_EXCEL,
@@ -603,6 +621,8 @@
     apakahJalurServerDiblokir,
     ringkasDivisiBeranda,
     susunBeritaEditorialBeranda,
+    apakahViewportDesktopAdmin,
+    hitungStatusSidebarAdmin,
   };
 });
 
