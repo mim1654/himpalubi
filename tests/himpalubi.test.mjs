@@ -438,6 +438,43 @@ test("normalisasiPengaturanPendaftaran memakai default aman saat kolom kosong da
   assert.equal(custom.info, "Wajib **mahasiswa aktif PLB**.");
   assert.equal(custom.pesanTutup, "Gelombang 1 sudah selesai.");
   assert.equal(custom.tombol, "Ajukan Sekarang");
+
+  for (const nilaiTutup of ["false", "FALSE", "0", 0, "tutup", "ditutup"]) {
+    const parsed = helpers.normalisasiPengaturanPendaftaran({ pendaftaran_dibuka: nilaiTutup });
+    assert.equal(parsed.dibuka, false, `Nilai ${String(nilaiTutup)} harus terbaca tertutup`);
+  }
 });
+
+test("tentukanTampilanPendaftaran menyembunyikan formulir saat ditutup atau gagal memuat dan hanya menampilkan saat terbuka", () => {
+  const saatTutup = helpers.tentukanTampilanPendaftaran({
+    pendaftaran_dibuka: false,
+    pendaftaran_info: "Info yang tidak boleh muncul saat tutup",
+    pendaftaran_pesan_tutup: "Pendaftaran gelombang 1 telah ditutup.",
+  });
+  assert.equal(saatTutup.mode, "tutup");
+  assert.equal(saatTutup.tampilForm, false);
+  assert.equal(saatTutup.tampilTutup, true);
+  assert.equal(saatTutup.tampilInfo, false);
+
+  const saatTutupString = helpers.tentukanTampilanPendaftaran({ pendaftaran_dibuka: "false" });
+  assert.equal(saatTutupString.mode, "tutup");
+  assert.equal(saatTutupString.tampilForm, false);
+  assert.equal(saatTutupString.tampilTutup, true);
+
+  const saatError = helpers.tentukanTampilanPendaftaran(null, true);
+  assert.equal(saatError.mode, "error");
+  assert.equal(saatError.tampilForm, false);
+  assert.equal(saatError.tampilTutup, false);
+
+  const saatBuka = helpers.tentukanTampilanPendaftaran({
+    pendaftaran_dibuka: true,
+    pendaftaran_info: "Terbuka untuk mahasiswa aktif PLB.",
+  });
+  assert.equal(saatBuka.mode, "buka");
+  assert.equal(saatBuka.tampilForm, true);
+  assert.equal(saatBuka.tampilTutup, false);
+  assert.equal(saatBuka.tampilInfo, true);
+});
+
 
 

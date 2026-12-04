@@ -672,11 +672,22 @@
     pesanSukses: "Pendaftaran berhasil dikirim. Tim pengurus akan menghubungi kamu.",
   };
 
+  function parseStatusDibuka(nilai, defaultVal = true) {
+    if (nilai === undefined || nilai === null) return defaultVal;
+    if (typeof nilai === "boolean") return nilai;
+    if (typeof nilai === "number") return nilai !== 0;
+    if (typeof nilai === "string") {
+      const s = nilai.trim().toLowerCase();
+      if (!s) return defaultVal;
+      if (["false", "0", "tutup", "ditutup", "closed", "no", "tidak", "nonaktif", "off"].includes(s)) return false;
+      if (["true", "1", "buka", "dibuka", "open", "yes", "ya", "aktif", "on"].includes(s)) return true;
+    }
+    return defaultVal;
+  }
+
   function normalisasiPengaturanPendaftaran(data) {
     const d = data || {};
-    const dibuka = d.pendaftaran_dibuka === undefined || d.pendaftaran_dibuka === null
-      ? PENGATURAN_PENDAFTARAN_DEFAULT.dibuka
-      : Boolean(d.pendaftaran_dibuka);
+    const dibuka = parseStatusDibuka(d.pendaftaran_dibuka, PENGATURAN_PENDAFTARAN_DEFAULT.dibuka);
     const ambil = (kunci, cadangan) => {
       const val = typeof d[kunci] === "string" ? d[kunci].trim() : "";
       return val || cadangan;
@@ -690,6 +701,35 @@
       catatan: ambil("pendaftaran_catatan", PENGATURAN_PENDAFTARAN_DEFAULT.catatan),
       tombol: ambil("pendaftaran_tombol", PENGATURAN_PENDAFTARAN_DEFAULT.tombol),
       pesanSukses: ambil("pendaftaran_pesan_sukses", PENGATURAN_PENDAFTARAN_DEFAULT.pesanSukses),
+    };
+  }
+
+  function tentukanTampilanPendaftaran(data, fetchError = false) {
+    const cfg = normalisasiPengaturanPendaftaran(fetchError ? {} : data);
+    if (fetchError) {
+      return {
+        mode: "error",
+        tampilForm: false,
+        tampilTutup: false,
+        tampilInfo: false,
+        cfg,
+      };
+    }
+    if (!cfg.dibuka) {
+      return {
+        mode: "tutup",
+        tampilForm: false,
+        tampilTutup: true,
+        tampilInfo: false,
+        cfg,
+      };
+    }
+    return {
+      mode: "buka",
+      tampilForm: true,
+      tampilTutup: false,
+      tampilInfo: Boolean(cfg.info),
+      cfg,
     };
   }
 
@@ -729,7 +769,9 @@
     formatTeksDenganTebalHtml,
     bersihkanPenandaTebal,
     toggleTeksTebalTextarea,
+    parseStatusDibuka,
     normalisasiPengaturanPendaftaran,
+    tentukanTampilanPendaftaran,
   };
 });
 

@@ -4939,8 +4939,13 @@ function _normalisasiPengaturanPendaftaran(data) {
     return HimpalubiHelpers.normalisasiPengaturanPendaftaran(data);
   }
   const d = data || {};
+  const valRaw = d.pendaftaran_dibuka;
+  let dibuka = true;
+  if (typeof valRaw === "boolean") dibuka = valRaw;
+  else if (typeof valRaw === "number") dibuka = valRaw !== 0;
+  else if (typeof valRaw === "string" && ["false", "0", "tutup", "ditutup", "closed", "no", "tidak"].includes(valRaw.trim().toLowerCase())) dibuka = false;
   return {
-    dibuka: d.pendaftaran_dibuka === undefined || d.pendaftaran_dibuka === null ? true : Boolean(d.pendaftaran_dibuka),
+    dibuka,
     judul: String(d.pendaftaran_judul || "").trim() || "Pendaftaran Anggota Baru HIMPALUBI",
     deskripsi: String(d.pendaftaran_deskripsi || "").trim() || "Isi formulir pendaftaran di bawah ini untuk bergabung menjadi anggota aktif Himpunan Mahasiswa Pendidikan Luar Biasa Universitas PGRI Argopuro Jember.",
     info: String(d.pendaftaran_info || "").trim(),

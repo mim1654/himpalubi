@@ -37,7 +37,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400..500,0..1,0" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=7.5">
+<link rel="stylesheet" href="css/style.css?v=7.7">
   <link rel="stylesheet" href="css/tailwind.css?v=1.0">
 </head>
 <body data-page="pendaftaran" class="bg-surface font-sans text-on-surface antialiased min-h-screen flex flex-col">
@@ -65,28 +65,67 @@
   <section class="w-full max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
     <div class="bg-surface-container-lowest rounded-2xl shadow-sm border border-surface-container p-5 sm:p-8 lg:p-10">
 
-      <div id="pendaftaran-tutup-notice" class="pendaftaran-tutup-card" hidden>
+      <div id="pendaftaran-loading" class="pendaftaran-loading" aria-busy="true" aria-label="Memeriksa status pendaftaran anggota">
+        <div class="flex flex-col gap-4 animate-pulse">
+          <div class="h-6 w-48 rounded-lg bg-surface-container"></div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="h-12 rounded-xl bg-surface-container sm:col-span-2"></div>
+            <div class="h-12 rounded-xl bg-surface-container"></div>
+            <div class="h-12 rounded-xl bg-surface-container"></div>
+            <div class="h-24 rounded-xl bg-surface-container sm:col-span-2"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="pendaftaran-error-box" class="pendaftaran-error-box hidden" role="alert" hidden>
+        <div class="pendaftaran-tutup-card__ikon">
+          <span class="material-symbols-outlined text-[28px]" aria-hidden="true">cloud_off</span>
+        </div>
+        <h2 class="text-xl font-bold text-on-surface">Status Pendaftaran Belum Dapat Dimuat</h2>
+        <p class="pendaftaran-tutup-card__isi">Terjadi kendala saat memeriksa apakah pendaftaran sedang dibuka atau ditutup. Silakan muat ulang status untuk melanjutkan.</p>
+        <button type="button" id="btn-coba-lagi-pendaftaran" class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-primary hover:bg-primary-container text-on-primary font-semibold text-sm transition-colors min-h-[44px] cursor-pointer">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">refresh</span>
+          <span>Coba Lagi</span>
+        </button>
+      </div>
+
+      <div id="pendaftaran-tutup-notice" class="pendaftaran-tutup-card hidden" role="alert" aria-live="assertive" hidden>
+        <div class="pendaftaran-tutup-card__badge">
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">warning</span>
+          <span>Peringatan: Pendaftaran Ditutup</span>
+        </div>
         <div class="pendaftaran-tutup-card__ikon">
           <span class="material-symbols-outlined text-[28px]" aria-hidden="true">event_busy</span>
         </div>
-        <h2 class="text-xl font-bold text-on-surface">Pendaftaran Anggota Sedang Ditutup</h2>
+        <h2 class="text-xl sm:text-2xl font-bold text-on-surface">Pendaftaran Anggota Baru Sedang Ditutup</h2>
+        <div class="pendaftaran-tutup-card__peringatan">
+          <span class="material-symbols-outlined text-[18px] shrink-0 text-primary" aria-hidden="true">info</span>
+          <span>Formulir pendaftaran tidak ditampilkan dan tidak dapat diisi selama masa penutupan.</span>
+        </div>
         <div id="pendaftaran-tutup-isi" class="pendaftaran-tutup-card__isi"></div>
-        <a href="index.html" class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-primary-container hover:bg-primary text-on-primary font-semibold text-sm transition-colors min-h-[44px]">
-          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">home</span>
-          <span>Kembali ke Beranda</span>
-        </a>
+        <div class="pendaftaran-tutup-card__aksi">
+          <a href="index.html" class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-primary hover:bg-primary-container text-on-primary font-semibold text-sm transition-colors min-h-[44px]">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">home</span>
+            <span>Kembali ke Beranda</span>
+          </a>
+          <a href="berita.html" class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full border border-on-surface text-on-surface hover:bg-surface-container-low font-semibold text-sm transition-colors min-h-[44px]">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">newspaper</span>
+            <span>Lihat Berita &amp; Pengumuman</span>
+          </a>
+        </div>
       </div>
 
-      <div id="pendaftaran-info-box" class="pendaftaran-info-box" hidden>
+      <div id="pendaftaran-info-box" class="pendaftaran-info-box hidden" hidden>
         <div class="pendaftaran-info-box__ikon">
           <span class="material-symbols-outlined text-[20px]" aria-hidden="true">info</span>
         </div>
         <div id="pendaftaran-info-isi" class="pendaftaran-info-box__isi"></div>
       </div>
 
-      <div id="pesan-pendaftaran" class="mb-6"></div>
+      <div id="pesan-pendaftaran" class="mb-6" hidden></div>
 
-      <form id="form-pendaftaran" class="flex flex-col gap-6">
+      <form id="form-pendaftaran" class="hidden flex-col gap-6" hidden>
+        <fieldset id="fieldset-pendaftaran" class="pendaftaran-fieldset" disabled>
           <div aria-hidden="true" style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden;">
             <label for="hp_konfirmasi_situs">Jangan diisi</label>
             <input type="text" id="hp_konfirmasi_situs" name="hp_konfirmasi_situs" tabindex="-1" autocomplete="off">
@@ -169,6 +208,7 @@
           </button>
         </div>
 
+        </fieldset>
       </form>
     </div>
   </section>
@@ -178,8 +218,8 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js"></script>
 <script src="js/supabaseClient.js?v=5.2"></script>
-<script src="js/himpalubi-helpers.js?v=1.4"></script>
-<script src="js/public.js?v=7.5"></script>
+<script src="js/himpalubi-helpers.js?v=1.5"></script>
+<script src="js/public.js?v=7.6"></script>
 <script src="js/components.js?v=6.1"></script>
 <script>
   muatPengaturanPendaftaran();

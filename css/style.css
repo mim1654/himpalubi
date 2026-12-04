@@ -2698,27 +2698,45 @@ tr:last-child td { border-bottom: none; }
 .faq-jawaban strong,
 .faq-content strong { font-weight: 700; color: var(--on-surface); }
 
-/* Kotak Informasi & Penutupan Pendaftaran Anggota */
+/* Kotak Informasi, Skeleton Muat & Penutupan Pendaftaran Anggota */
+.pendaftaran-fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: contents;
+}
+#form-pendaftaran[hidden],
+#form-pendaftaran.hidden,
+.pendaftaran-info-box[hidden],
+.pendaftaran-info-box.hidden,
+.pendaftaran-tutup-card[hidden],
+.pendaftaran-tutup-card.hidden,
+.pendaftaran-loading[hidden],
+.pendaftaran-loading.hidden,
+.pendaftaran-error-box[hidden],
+.pendaftaran-error-box.hidden {
+  display: none !important;
+}
+.pendaftaran-loading {
+  padding: 0.5rem 0;
+}
 .pendaftaran-info-box {
   display: flex;
   align-items: flex-start;
   gap: 0.875rem;
   padding: 1rem 1.25rem;
   border-radius: 1rem;
-  background: #F8F9FF;
-  border: 1px solid #E3E7F5;
+  background: var(--surface, #F8F9FF);
+  border: 1px solid var(--surface-variant, #D9E3F4);
   margin-bottom: 1.5rem;
-}
-.pendaftaran-info-box[hidden],
-.pendaftaran-tutup-card[hidden] {
-  display: none;
 }
 .pendaftaran-info-box__ikon {
   width: 2.25rem;
   height: 2.25rem;
   border-radius: 0.75rem;
-  background: #FFDAD9;
-  color: #9E001F;
+  background: var(--primary-fixed, #FFDAD8);
+  color: var(--primary, #9E001F);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2729,37 +2747,97 @@ tr:last-child td { border-bottom: none; }
   min-width: 0;
   font-size: 0.875rem;
   line-height: 1.7;
-  color: #121C28;
+  color: var(--on-surface, #121C28);
 }
 .pendaftaran-info-box__isi p { margin: 0 0 0.5rem; }
 .pendaftaran-info-box__isi p:last-child { margin-bottom: 0; }
-.pendaftaran-info-box__isi strong { font-weight: 700; color: #121C28; }
+.pendaftaran-info-box__isi strong { font-weight: 700; color: var(--on-surface, #121C28); }
 .pendaftaran-tutup-card {
-  padding: 2rem 1.5rem;
+  padding: 2rem 1.25rem;
   border-radius: 1rem;
-  background: #F8F9FF;
+  background: var(--surface, #F8F9FF);
   border: 1px solid #E5BDBB;
   text-align: center;
 }
+@media (min-width: 640px) {
+  .pendaftaran-tutup-card {
+    padding: 2.5rem 2rem;
+  }
+}
+.pendaftaran-tutup-card__badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  padding: 0.375rem 0.75rem;
+  border-radius: 9999px;
+  background: var(--primary-fixed, #FFDAD8);
+  color: var(--on-primary-fixed-variant, #92001C);
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  margin-bottom: 1rem;
+}
+@media (min-width: 640px) {
+  .pendaftaran-tutup-card__badge {
+    padding: 0.375rem 0.875rem;
+    font-size: 0.6875rem;
+    letter-spacing: 0.06em;
+  }
+}
 .pendaftaran-tutup-card__ikon {
-  width: 3.5rem;
-  height: 3.5rem;
+  width: 3.75rem;
+  height: 3.75rem;
   margin: 0 auto 1rem;
   border-radius: 1rem;
-  background: #FFDAD9;
-  color: #9E001F;
+  background: var(--primary-fixed, #FFDAD8);
+  color: var(--primary, #9E001F);
   display: flex;
   align-items: center;
   justify-content: center;
 }
+.pendaftaran-tutup-card__peringatan {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  max-width: 36rem;
+  margin: 1rem auto 0;
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+  background: var(--primary-fixed, #FFDAD8);
+  color: #410007;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.5;
+  text-align: left;
+}
 .pendaftaran-tutup-card__isi {
-  max-width: 34rem;
-  margin: 0.75rem auto 1.5rem;
+  max-width: 36rem;
+  margin: 1rem auto 1.75rem;
   font-size: 0.9375rem;
   line-height: 1.75;
-  color: #5C5E66;
+  color: var(--secondary, #5C5E66);
 }
-.pendaftaran-tutup-card__isi strong { font-weight: 700; color: #121C28; }
+.pendaftaran-tutup-card__isi p { margin: 0 0 0.5rem; }
+.pendaftaran-tutup-card__isi p:last-child { margin-bottom: 0; }
+.pendaftaran-tutup-card__isi strong { font-weight: 700; color: var(--on-surface, #121C28); }
+.pendaftaran-tutup-card__aksi {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+}
+.pendaftaran-error-box {
+  padding: 1.75rem 1.25rem;
+  border-radius: 1rem;
+  background: var(--surface, #F8F9FF);
+  border: 1px solid #E5BDBB;
+  text-align: center;
+}
 .prose-himp ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.85rem; }
 .prose-himp ul li { position: relative; padding-left: 1.75rem; }
 .prose-himp ul li::before {

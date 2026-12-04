@@ -2379,34 +2379,129 @@ function umumkanPesan(el) {
   el.focus({ preventScroll: true });
 }
 
-async function muatPengaturanPendaftaran() {
+let _statusPendaftaranTerbuka = false;
+
+function terapkanVisibilitasPendaftaran(tampil, kelasTampil = "") {
+  return (el) => {
+    if (!el) return;
+    el.hidden = !tampil;
+    el.classList.toggle("hidden", !tampil);
+    if (kelasTampil) el.classList.toggle(kelasTampil, tampil);
+  };
+}
+
+function terapkanTampilanPenutupanPendaftaran(form, cfg) {
+  const tutupNotice = document.getElementById("pendaftaran-tutup-notice");
+  const tutupIsi = document.getElementById("pendaftaran-tutup-isi");
+  const infoBox = document.getElementById("pendaftaran-info-box");
+  const infoIsi = document.getElementById("pendaftaran-info-isi");
+  const pesanEl = document.getElementById("pesan-pendaftaran");
+  const fieldset = document.getElementById("fieldset-pendaftaran");
+
+  _statusPendaftaranTerbuka = false;
+  if (tutupIsi) {
+    const teksTutup = (cfg && cfg.pesanTutup) || "Pendaftaran anggota baru periode ini sedang ditutup sementara. Pantau pengumuman pembukaan berikutnya melalui halaman Berita atau media sosial resmi HIMPALUBI.";
+    tutupIsi.innerHTML = teksTutup.split(/\n+/).filter(Boolean).map(p => `<p>${formatTeksTebalHtml(p)}</p>`).join("");
+  }
+  terapkanVisibilitasPendaftaran(true)(tutupNotice);
+  if (infoIsi) infoIsi.innerHTML = "";
+  terapkanVisibilitasPendaftaran(false)(infoBox);
+  if (fieldset) fieldset.disabled = true;
+  if (form) {
+    form.hidden = true;
+    form.classList.add("hidden");
+    form.classList.remove("flex");
+  }
+  if (pesanEl) {
+    pesanEl.hidden = true;
+    pesanEl.classList.add("hidden");
+  }
+}
+
+async function muatPengaturanPendaftaran(paksaSegar = false) {
   const form = document.getElementById("form-pendaftaran");
   if (!form) return;
 
+  const loadingEl = document.getElementById("pendaftaran-loading");
+  const errorBox = document.getElementById("pendaftaran-error-box");
+  const tutupNotice = document.getElementById("pendaftaran-tutup-notice");
+  const infoBox = document.getElementById("pendaftaran-info-box");
+  const infoIsi = document.getElementById("pendaftaran-info-isi");
+  const fieldset = document.getElementById("fieldset-pendaftaran");
+  const btnCobaLagi = document.getElementById("btn-coba-lagi-pendaftaran");
+
+  if (btnCobaLagi && !btnCobaLagi.dataset.terpasang) {
+    btnCobaLagi.dataset.terpasang = "1";
+    btnCobaLagi.addEventListener("click", () => muatPengaturanPendaftaran(true));
+  }
+
+  _statusPendaftaranTerbuka = false;
+  if (fieldset) fieldset.disabled = true;
+  form.hidden = true;
+  form.classList.add("hidden");
+  form.classList.remove("flex");
+  terapkanVisibilitasPendaftaran(false)(tutupNotice);
+  terapkanVisibilitasPendaftaran(false)(infoBox);
+  terapkanVisibilitasPendaftaran(false)(errorBox);
+  terapkanVisibilitasPendaftaran(true)(loadingEl);
+
   let data = null;
+  let fetchError = false;
   try {
-    ({ data } = await ambilPengaturan());
-  } catch (_) {}
+    const res = await ambilPengaturan(paksaSegar);
+    data = res ? res.data : null;
+    if (res && res.error) fetchError = true;
+  } catch (_) {
+    fetchError = true;
+  }
+
+  terapkanVisibilitasPendaftaran(false)(loadingEl);
 
   const Helpers = typeof window !== "undefined" ? window.HimpalubiHelpers : null;
-  const cfg = (Helpers && typeof Helpers.normalisasiPengaturanPendaftaran === "function")
-    ? Helpers.normalisasiPengaturanPendaftaran(data || {})
-    : {
-        dibuka: data && data.pendaftaran_dibuka !== undefined && data.pendaftaran_dibuka !== null ? Boolean(data.pendaftaran_dibuka) : true,
-        judul: String(data?.pendaftaran_judul || "").trim() || "Pendaftaran Anggota Baru HIMPALUBI",
-        deskripsi: String(data?.pendaftaran_deskripsi || "").trim() || "Isi formulir pendaftaran di bawah ini untuk bergabung menjadi anggota aktif Himpunan Mahasiswa Pendidikan Luar Biasa Universitas PGRI Argopuro Jember.",
-        info: String(data?.pendaftaran_info || "").trim(),
-        pesanTutup: String(data?.pendaftaran_pesan_tutup || "").trim() || "Pendaftaran anggota baru periode ini sedang ditutup sementara. Pantau pengumuman pembukaan berikutnya melalui halaman Berita atau media sosial resmi HIMPALUBI.",
-        catatan: String(data?.pendaftaran_catatan || "").trim() || "Pastikan seluruh data yang diisi telah sesuai dan dapat dihubungi melalui WhatsApp.",
-        tombol: String(data?.pendaftaran_tombol || "").trim() || "Kirim Pendaftaran",
-        pesanSukses: String(data?.pendaftaran_pesan_sukses || "").trim() || "Pendaftaran berhasil dikirim. Tim pengurus akan menghubungi kamu.",
-      };
+  let state;
+  if (Helpers && typeof Helpers.tentukanTampilanPendaftaran === "function") {
+    state = Helpers.tentukanTampilanPendaftaran(data || {}, fetchError);
+  } else {
+    const raw = data && data.pendaftaran_dibuka;
+    let dibuka = true;
+    if (typeof raw === "boolean") dibuka = raw;
+    else if (typeof raw === "number") dibuka = raw !== 0;
+    else if (typeof raw === "string" && ["false", "0", "tutup", "ditutup", "closed", "no", "tidak"].includes(raw.trim().toLowerCase())) dibuka = false;
+    const cfgFallback = {
+      dibuka,
+      judul: String(data?.pendaftaran_judul || "").trim() || "Pendaftaran Anggota Baru HIMPALUBI",
+      deskripsi: String(data?.pendaftaran_deskripsi || "").trim() || "Isi formulir pendaftaran di bawah ini untuk bergabung menjadi anggota aktif Himpunan Mahasiswa Pendidikan Luar Biasa Universitas PGRI Argopuro Jember.",
+      info: String(data?.pendaftaran_info || "").trim(),
+      pesanTutup: String(data?.pendaftaran_pesan_tutup || "").trim() || "Pendaftaran anggota baru periode ini sedang ditutup sementara. Pantau pengumuman pembukaan berikutnya melalui halaman Berita atau media sosial resmi HIMPALUBI.",
+      catatan: String(data?.pendaftaran_catatan || "").trim() || "Pastikan seluruh data yang diisi telah sesuai dan dapat dihubungi melalui WhatsApp.",
+      tombol: String(data?.pendaftaran_tombol || "").trim() || "Kirim Pendaftaran",
+      pesanSukses: String(data?.pendaftaran_pesan_sukses || "").trim() || "Pendaftaran berhasil dikirim. Tim pengurus akan menghubungi kamu.",
+    };
+    state = fetchError
+      ? { mode: "error", tampilForm: false, tampilTutup: false, tampilInfo: false, cfg: cfgFallback }
+      : (!cfgFallback.dibuka
+          ? { mode: "tutup", tampilForm: false, tampilTutup: true, tampilInfo: false, cfg: cfgFallback }
+          : { mode: "buka", tampilForm: true, tampilTutup: false, tampilInfo: Boolean(cfgFallback.info), cfg: cfgFallback });
+  }
 
+  if (state.mode === "error") {
+    _statusPendaftaranTerbuka = false;
+    terapkanVisibilitasPendaftaran(true)(errorBox);
+    return state;
+  }
+
+  const cfg = state.cfg;
   const judulEl = document.getElementById("pendaftaran-hero-judul");
   if (judulEl && cfg.judul) judulEl.textContent = cfg.judul;
 
   const deskEl = document.getElementById("pendaftaran-hero-lead");
-  if (deskEl && cfg.deskripsi) deskEl.innerHTML = formatTeksTebalHtml(cfg.deskripsi, "font-bold text-white");
+  if (deskEl) {
+    if (!state.tampilForm && (!data?.pendaftaran_deskripsi || !String(data.pendaftaran_deskripsi).trim())) {
+      deskEl.textContent = "Pendaftaran anggota baru Himpunan Mahasiswa Pendidikan Luar Biasa Universitas PGRI Argopuro Jember saat ini sedang ditutup.";
+    } else if (cfg.deskripsi) {
+      deskEl.innerHTML = formatTeksTebalHtml(cfg.deskripsi, "font-bold text-white");
+    }
+  }
 
   const catatanEl = document.getElementById("pendaftaran-catatan-form");
   if (catatanEl && cfg.catatan) catatanEl.innerHTML = formatTeksTebalHtml(cfg.catatan, "font-bold text-on-surface");
@@ -2416,32 +2511,27 @@ async function muatPengaturanPendaftaran() {
 
   window._pesanSuksesPendaftaran = cfg.pesanSukses;
 
-  const infoBox = document.getElementById("pendaftaran-info-box");
-  const infoIsi = document.getElementById("pendaftaran-info-isi");
-  if (infoBox && infoIsi) {
-    if (cfg.dibuka && cfg.info) {
-      infoIsi.innerHTML = cfg.info.split(/\n+/).filter(Boolean).map(p => `<p>${formatTeksTebalHtml(p)}</p>`).join("");
-      infoBox.hidden = false;
-    } else {
-      infoIsi.innerHTML = "";
-      infoBox.hidden = true;
-    }
+  if (!state.tampilForm) {
+    terapkanTampilanPenutupanPendaftaran(form, cfg);
+    return state;
   }
 
-  const tutupNotice = document.getElementById("pendaftaran-tutup-notice");
-  const tutupIsi = document.getElementById("pendaftaran-tutup-isi");
-  if (!cfg.dibuka) {
-    if (tutupIsi) {
-      tutupIsi.innerHTML = cfg.pesanTutup.split(/\n+/).filter(Boolean).map(p => `<p>${formatTeksTebalHtml(p)}</p>`).join("");
+  _statusPendaftaranTerbuka = true;
+  terapkanVisibilitasPendaftaran(false)(tutupNotice);
+  if (infoBox && infoIsi) {
+    if (state.tampilInfo && cfg.info) {
+      infoIsi.innerHTML = cfg.info.split(/\n+/).filter(Boolean).map(p => `<p>${formatTeksTebalHtml(p)}</p>`).join("");
+      terapkanVisibilitasPendaftaran(true)(infoBox);
+    } else {
+      infoIsi.innerHTML = "";
+      terapkanVisibilitasPendaftaran(false)(infoBox);
     }
-    if (tutupNotice) tutupNotice.hidden = false;
-    form.hidden = true;
-    const pesanEl = document.getElementById("pesan-pendaftaran");
-    if (pesanEl) { pesanEl.hidden = true; }
-  } else {
-    if (tutupNotice) tutupNotice.hidden = true;
-    form.hidden = false;
   }
+  if (fieldset) fieldset.disabled = false;
+  form.hidden = false;
+  form.classList.remove("hidden");
+  form.classList.add("flex");
+  return state;
 }
 
 function pasangFormPendaftaran(formId) {
@@ -2475,6 +2565,29 @@ function pasangFormPendaftaran(formId) {
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const pesanEl = document.getElementById("pesan-pendaftaran");
+
+    if (!_statusPendaftaranTerbuka) {
+      terapkanTampilanPenutupanPendaftaran(form);
+      return;
+    }
+
+    // Verifikasi ulang status terbaru sebelum mengirim data ke database
+    try {
+      const cek = await ambilPengaturan(true);
+      const Helpers = typeof window !== "undefined" ? window.HimpalubiHelpers : null;
+      if (cek && cek.data && Helpers && typeof Helpers.tentukanTampilanPendaftaran === "function") {
+        const stTerbaru = Helpers.tentukanTampilanPendaftaran(cek.data, Boolean(cek.error));
+        if (!stTerbaru.tampilForm) {
+          terapkanTampilanPenutupanPendaftaran(form, stTerbaru.cfg);
+          return;
+        }
+      }
+    } catch (_) {}
+
+    if (pesanEl) {
+      pesanEl.hidden = false;
+      pesanEl.classList.remove("hidden");
+    }
 
     // Validasi tambahan sebelum kirim (selain validasi HTML5 bawaan browser)
     const nim = form.nim.value.trim();
@@ -2563,10 +2676,19 @@ function pasangFormPendaftaran(formId) {
 
 // ================= PENGATURAN: diambil sekali, dipakai ulang =================
 let _pengaturanPromise = null;
-function ambilPengaturan() {
-  if (!_pengaturanPromise) {
+function ambilPengaturan(paksaSegar = false) {
+  if (paksaSegar || !_pengaturanPromise) {
     _pengaturanPromise = Promise.resolve(
       supabaseClient.from("pengaturan").select("*").eq("id", 1).maybeSingle()
+    ).then(
+      (res) => {
+        if (res && res.error) _pengaturanPromise = null;
+        return res;
+      },
+      (err) => {
+        _pengaturanPromise = null;
+        throw err;
+      }
     );
   }
   return _pengaturanPromise;
