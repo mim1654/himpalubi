@@ -24,7 +24,7 @@ async function muatKomponen() {
 
   if (headerSlot) {
     try {
-      const res = await fetch(BASE + "partials/header.html?v=6.0");
+      const res = await fetch(BASE + "partials/header.html?v=6.1");
       if (res.ok) {
         headerSlot.innerHTML = await res.text();
         perbaikiJalurRelatif(headerSlot);
@@ -42,7 +42,7 @@ async function muatKomponen() {
 
   if (footerSlot) {
     try {
-      const res = await fetch(BASE + "partials/footer.html?v=6.0");
+      const res = await fetch(BASE + "partials/footer.html?v=6.1");
       if (res.ok) {
         footerSlot.innerHTML = await res.text();
         perbaikiJalurRelatif(footerSlot);
@@ -76,7 +76,7 @@ function tandaiMenuAktif() {
   }
 
   // Tandai kelompok navigasi yang menaungi halaman saat ini.
-  if (["tentang", "struktur", "program-kerja", "anggota", "kampus", "hmps"].includes(halaman)) {
+  if (["tentang", "struktur", "program-kerja", "kampus", "hmps"].includes(halaman)) {
     const btnTentang = document.getElementById("btn-dropdown-tentang");
     if (btnTentang) {
       btnTentang.classList.add("is-active");

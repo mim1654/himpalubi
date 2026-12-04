@@ -50,6 +50,81 @@ function urlTautanAman(u) {
   } catch (e) { return ""; }
 }
 
+// ================= EDITOR FORMAT TEBAL (**kata**) =================
+function formatTeksTebalDocx(teks) {
+  if (typeof HimpalubiHelpers !== "undefined" && typeof HimpalubiHelpers.formatTeksDenganTebalHtml === "function") {
+    return HimpalubiHelpers.formatTeksDenganTebalHtml(teks, escapeHtml, "");
+  }
+  return escapeHtml(teks || "").replace(/\*\*([^*\n]+?)\*\*/g, (penuh, isi) => (isi && isi.trim() ? `<strong>${isi}</strong>` : penuh));
+}
+
+function _toggleTebalTextareaFallback(teks, start, end) {
+  const nilai = String(teks || "");
+  const awal = Math.max(0, Math.min(Number(start) || 0, nilai.length));
+  const akhir = Math.max(awal, Math.min(Number(end) || awal, nilai.length));
+  if (awal === akhir) {
+    const placeholder = "teks tebal";
+    return { value: nilai.slice(0, awal) + `**${placeholder}**` + nilai.slice(akhir), selectionStart: awal + 2, selectionEnd: awal + 2 + placeholder.length };
+  }
+  const terpilih = nilai.slice(awal, akhir);
+  if (terpilih.length > 4 && terpilih.startsWith("**") && terpilih.endsWith("**") && !terpilih.slice(2, -2).includes("**")) {
+    const dalam = terpilih.slice(2, -2);
+    return { value: nilai.slice(0, awal) + dalam + nilai.slice(akhir), selectionStart: awal, selectionEnd: awal + dalam.length };
+  }
+  if (awal >= 2 && nilai.slice(awal - 2, awal) === "**" && nilai.slice(akhir, akhir + 2) === "**") {
+    return { value: nilai.slice(0, awal - 2) + terpilih + nilai.slice(akhir + 2), selectionStart: awal - 2, selectionEnd: akhir - 2 };
+  }
+  return { value: nilai.slice(0, awal) + `**${terpilih}**` + nilai.slice(akhir), selectionStart: awal + 2, selectionEnd: akhir + 2 };
+}
+
+function terapkanFormatTebalPadaTextarea(textarea) {
+  if (!textarea || textarea.disabled) return;
+  const fn = (typeof HimpalubiHelpers !== "undefined" && typeof HimpalubiHelpers.toggleTeksTebalTextarea === "function")
+    ? HimpalubiHelpers.toggleTeksTebalTextarea
+    : _toggleTebalTextareaFallback;
+  const hasil = fn(textarea.value, textarea.selectionStart, textarea.selectionEnd);
+  textarea.value = hasil.value;
+  textarea.focus();
+  if (typeof textarea.setSelectionRange === "function") {
+    textarea.setSelectionRange(hasil.selectionStart, hasil.selectionEnd);
+  }
+  textarea.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
+function pasangToolbarTebalSemua() {
+  document.querySelectorAll("textarea[data-format-tebal]").forEach((textarea) => {
+    if (textarea.dataset.toolbarTebalTerpasang === "1") return;
+    textarea.dataset.toolbarTebalTerpasang = "1";
+
+    const bar = document.createElement("div");
+    bar.className = "editor-tebal-toolbar";
+    bar.setAttribute("role", "toolbar");
+    bar.setAttribute("aria-label", "Pemformatan teks");
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "editor-tebal-btn";
+    btn.title = "Tebalkan teks pilihan (Ctrl+B)";
+    btn.setAttribute("aria-label", "Tebalkan teks pilihan");
+    btn.innerHTML = `<span class="material-symbols-outlined" aria-hidden="true">format_bold</span><span>Tebal</span>`;
+
+    const hint = document.createElement("span");
+    hint.className = "editor-tebal-hint";
+    hint.innerHTML = `Pilih teks lalu klik <strong>Tebal</strong> (Ctrl+B), atau tulis <code>**kata**</code>`;
+
+    bar.append(btn, hint);
+    textarea.parentNode?.insertBefore(bar, textarea);
+
+    btn.addEventListener("click", () => terapkanFormatTebalPadaTextarea(textarea));
+    textarea.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && String(e.key || "").toLowerCase() === "b") {
+        e.preventDefault();
+        terapkanFormatTebalPadaTextarea(textarea);
+      }
+    });
+  });
+}
+
 // ================= TOAST NOTIFIKASI POPUP (FLOATING TOAST) =================
 function tampilkanToast(pesan, jenis = "sukses") {
   let wrap = document.getElementById("admin-toast-container");
@@ -1871,7 +1946,7 @@ async function unduhSatuKonten(id, kategori) {
   const isiHtml = `
     <h1>${escapeHtml(data.judul)}</h1>
     <p><em>${formatTanggal(data.tanggal)}${data.penulis ? " &middot; " + escapeHtml(data.penulis) : ""}</em></p>
-    ${(data.isi || "").split(/\n+/).filter(Boolean).map(p => `<p>${escapeHtml(p)}</p>`).join("")}
+    ${(data.isi || "").split(/\n+/).filter(Boolean).map(p => `<p>${formatTeksTebalDocx(p)}</p>`).join("")}
   `;
   buatDocxDanUnduh(isiHtml, `${namaFileAman(data.judul)}.docx`);
 }
@@ -1882,7 +1957,7 @@ async function unduhSatuProgram(id) {
   const isiHtml = `
     <h1>${escapeHtml(data.nama_program)}</h1>
     <p><em>Divisi: ${escapeHtml(data.divisi)} &middot; Status: ${escapeHtml(data.status)}</em></p>
-    ${data.deskripsi ? `<p>${escapeHtml(data.deskripsi)}</p>` : ""}
+    ${data.deskripsi ? `<p>${formatTeksTebalDocx(data.deskripsi)}</p>` : ""}
   `;
   buatDocxDanUnduh(isiHtml, `${namaFileAman(data.nama_program)}.docx`);
 }
@@ -1910,7 +1985,7 @@ async function unduhSemuaKonten(kategori, namaTombolId) {
   const isiHtml = data.map(b => `
     <h1>${escapeHtml(b.judul)}</h1>
     <p><em>${formatTanggal(b.tanggal)}${b.penulis ? " &middot; " + escapeHtml(b.penulis) : ""}</em></p>
-    ${(b.isi || "").split(/\n+/).filter(Boolean).map(p => `<p>${escapeHtml(p)}</p>`).join("")}
+    ${(b.isi || "").split(/\n+/).filter(Boolean).map(p => `<p>${formatTeksTebalDocx(p)}</p>`).join("")}
     <hr>
   `).join("");
 
@@ -1943,7 +2018,7 @@ async function unduhSemuaProgram() {
   const isiHtml = data.map(p => `
     <h1>${escapeHtml(p.nama_program)}</h1>
     <p><em>Divisi: ${escapeHtml(p.divisi)} &middot; Status: ${escapeHtml(p.status)}</em></p>
-    ${p.deskripsi ? `<p>${escapeHtml(p.deskripsi)}</p>` : ""}
+    ${p.deskripsi ? `<p>${formatTeksTebalDocx(p.deskripsi)}</p>` : ""}
     <hr>
   `).join("");
 
@@ -3760,6 +3835,8 @@ function hapusKepengurusan(id) {
 }
 
 // ================= PENDAFTARAN: KELOLA =================
+let _cachePendaftar = {};
+
 async function muatTabelPendaftaran(page) {
   const el = document.getElementById("tabel-pendaftaran");
   if (!el) return;
@@ -3769,6 +3846,9 @@ async function muatTabelPendaftaran(page) {
   setAdminLoadingState(el, skeletonBarisTabel(6, 3), "Sedang memuat data");
   const { data, error } = await supabaseClient.from("pendaftaran").select("*").order("created_at", { ascending: false });
   if (error) { el.innerHTML = `<tr><td colspan="6" class="py-4 px-4 text-center text-error text-xs">Gagal memuat data pendaftaran.</td></tr>`; return; }
+
+  _cachePendaftar = {};
+  (data || []).forEach(r => { _cachePendaftar[r.id] = r; });
 
   const total = data ? data.length : 0;
   if (!total) {
@@ -3808,10 +3888,16 @@ async function muatTabelPendaftaran(page) {
         <td class="py-3.5 px-4">${badgeStatus(p.status)}</td>
         <td class="py-3.5 px-4 text-right">
           <div class="inline-flex items-center gap-1.5 justify-end">
-            <button type="button" onclick="bukaModalDetailPendaftar('${p.id}')" title="Lihat Detail Pendaftar" aria-label="Lihat Detail Pendaftar" class="w-11 h-11 rounded-lg flex items-center justify-center text-on-surface bg-surface-container-low hover:bg-surface-container hover:text-primary transition-all active:scale-95 focus:ring-2 focus:ring-primary/20 cursor-pointer">
+            <button type="button" onclick="bukaModalDetailPendaftar('${p.id}')" title="Lihat Detail Pendaftar" aria-label="Lihat Detail Pendaftar ${escapeHtml(p.nama)}" class="w-11 h-11 rounded-lg flex items-center justify-center text-on-surface bg-surface-container-low hover:bg-surface-container hover:text-primary transition-all active:scale-95 focus:ring-2 focus:ring-primary/20 cursor-pointer">
               <span class="material-symbols-outlined text-[18px]">visibility</span>
             </button>
+            <button type="button" onclick="bukaModalEditPendaftar('${p.id}')" title="Ubah Data Pendaftar" aria-label="Ubah Data Pendaftar ${escapeHtml(p.nama)}" class="w-11 h-11 rounded-lg flex items-center justify-center text-on-surface bg-surface-container-low hover:bg-surface-container hover:text-primary transition-all active:scale-95 focus:ring-2 focus:ring-primary/20 cursor-pointer">
+              <span class="material-symbols-outlined text-[18px]">edit</span>
+            </button>
             ${tombolAksi}
+            <button type="button" onclick="hapusPendaftar('${p.id}')" title="Hapus Data Pendaftar" aria-label="Hapus Data Pendaftar ${escapeHtml(p.nama)}" class="w-11 h-11 rounded-lg flex items-center justify-center text-error bg-rose-50 hover:bg-rose-100 transition-all active:scale-95 focus:ring-2 focus:ring-error/20 cursor-pointer">
+              <span class="material-symbols-outlined text-[18px]">delete</span>
+            </button>
           </div>
         </td>
       </tr>
@@ -3853,7 +3939,7 @@ async function bukaModalDetailPendaftar(id) {
             <p class="text-xs text-secondary">Data lengkap calon anggota HIMPALUBI</p>
           </div>
         </div>
-        <button type="button" id="tombol-tutup-detail-pendaftar" class="w-9 h-9 rounded-xl hover:bg-surface-container-low text-secondary hover:text-on-surface flex items-center justify-center transition-colors cursor-pointer" aria-label="Tutup detail">
+        <button type="button" id="tombol-tutup-detail-pendaftar" class="w-11 h-11 rounded-xl hover:bg-surface-container-low text-secondary hover:text-on-surface flex items-center justify-center transition-colors cursor-pointer" aria-label="Tutup detail">
           <span class="material-symbols-outlined text-[20px]">close</span>
         </button>
       </div>
@@ -3875,8 +3961,12 @@ async function bukaModalDetailPendaftar(id) {
         <p class="text-xs sm:text-sm text-on-surface leading-relaxed whitespace-pre-line">${escapeHtml(data.alasan || "-")}</p>
       </div>
 
-      <div class="mt-6 pt-4 border-t border-surface-container flex items-center justify-end gap-2">
-        <button type="button" id="tombol-tutup-detail-bawah" class="px-5 py-2.5 rounded-full bg-surface-container hover:bg-surface-container-high text-xs font-semibold text-on-surface transition-colors cursor-pointer min-h-[40px]">
+      <div class="mt-6 pt-4 border-t border-surface-container flex items-center justify-end gap-2.5 flex-wrap">
+        <button type="button" id="tombol-edit-dari-detail" class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-primary hover:bg-primary-container text-on-primary text-xs font-semibold transition-colors cursor-pointer min-h-[44px]">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">edit</span>
+          <span>Ubah Data</span>
+        </button>
+        <button type="button" id="tombol-tutup-detail-bawah" class="px-5 py-2.5 rounded-full bg-surface-container hover:bg-surface-container-high text-xs font-semibold text-on-surface transition-colors cursor-pointer min-h-[44px]">
           Tutup
         </button>
       </div>
@@ -3887,6 +3977,7 @@ async function bukaModalDetailPendaftar(id) {
 
   const tombolTutup = document.getElementById("tombol-tutup-detail-pendaftar");
   const tombolTutupBawah = document.getElementById("tombol-tutup-detail-bawah");
+  const tombolEdit = document.getElementById("tombol-edit-dari-detail");
   tombolTutup?.focus();
 
   function tutup() {
@@ -3900,7 +3991,228 @@ async function bukaModalDetailPendaftar(id) {
 
   tombolTutup?.addEventListener("click", tutup);
   tombolTutupBawah?.addEventListener("click", tutup);
+  tombolEdit?.addEventListener("click", () => {
+    tutup();
+    bukaModalEditPendaftar(id);
+  });
   overlay.addEventListener("click", (e) => { if (e.target === overlay) tutup(); });
+}
+
+// ---------- Modal Edit Data & Status Pendaftar ----------
+async function bukaModalEditPendaftar(id) {
+  let data = _cachePendaftar[id] || null;
+  if (!data) {
+    const res = await supabaseClient.from("pendaftaran").select("*").eq("id", id).single();
+    if (res.error || !res.data) { tampilkanToast("Gagal memuat data pendaftar.", "gagal"); return; }
+    data = res.data;
+  }
+
+  document.getElementById("modal-edit-pendaftar")?.remove();
+  const overlay = document.createElement("div");
+  overlay.className = "fixed inset-0 z-50 flex items-center justify-center p-4 bg-on-surface/50 backdrop-blur-xs";
+  overlay.id = "modal-edit-pendaftar";
+  overlay.setAttribute("role", "dialog");
+  overlay.setAttribute("aria-modal", "true");
+  overlay.setAttribute("aria-labelledby", "judul-modal-edit-pendaftar");
+  overlay.innerHTML = `
+    <div class="w-full max-w-2xl bg-surface-container-lowest rounded-2xl p-6 sm:p-8 shadow-2xl border border-surface-container max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between gap-3 mb-5 pb-4 border-b border-surface-container">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-primary-fixed text-primary flex items-center justify-center flex-shrink-0">
+            <span class="material-symbols-outlined text-[22px]">edit_note</span>
+          </div>
+          <div>
+            <h3 id="judul-modal-edit-pendaftar" class="text-lg font-bold text-on-surface">Ubah Data Pendaftar</h3>
+            <p class="text-xs text-secondary">Perbaiki kesalahan ketik atau ubah status pendaftaran calon anggota.</p>
+          </div>
+        </div>
+        <button type="button" id="tombol-tutup-edit-pendaftar" class="w-11 h-11 rounded-xl hover:bg-surface-container-low text-secondary hover:text-on-surface flex items-center justify-center transition-colors cursor-pointer" aria-label="Tutup modal edit">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+
+      <div id="pesan-modal-edit-pendaftar" class="hidden form-message" role="alert"></div>
+
+      <form id="form-edit-pendaftar" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="sm:col-span-2">
+          <label for="edit-pendaftar-nama" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Nama Lengkap</label>
+          <input type="text" id="edit-pendaftar-nama" name="nama" required maxlength="100" value="${escapeHtml(data.nama || "")}" class="w-full px-3.5 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+        </div>
+        <div>
+          <label for="edit-pendaftar-nim" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">NIM</label>
+          <input type="text" id="edit-pendaftar-nim" name="nim" required maxlength="20" value="${escapeHtml(data.nim || "")}" class="w-full px-3.5 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+        </div>
+        <div>
+          <label for="edit-pendaftar-angkatan" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Angkatan</label>
+          <input type="text" id="edit-pendaftar-angkatan" name="angkatan" required maxlength="10" value="${escapeHtml(data.angkatan || "")}" class="w-full px-3.5 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+        </div>
+        <div class="sm:col-span-2">
+          <label for="edit-pendaftar-prodi" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Program Studi</label>
+          <input type="text" id="edit-pendaftar-prodi" name="program_studi" required maxlength="100" value="${escapeHtml(data.program_studi || "")}" class="w-full px-3.5 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+        </div>
+        <div>
+          <label for="edit-pendaftar-tempat" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Tempat Lahir</label>
+          <input type="text" id="edit-pendaftar-tempat" name="tempat_lahir" required maxlength="100" value="${escapeHtml(data.tempat_lahir || "")}" class="w-full px-3.5 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+        </div>
+        <div>
+          <label for="edit-pendaftar-tanggal" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Tanggal Lahir</label>
+          <input type="date" id="edit-pendaftar-tanggal" name="tanggal_lahir" required value="${escapeHtml(data.tanggal_lahir || "")}" class="w-full px-3.5 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+        </div>
+        <div>
+          <label for="edit-pendaftar-wa" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">No. WhatsApp</label>
+          <input type="tel" id="edit-pendaftar-wa" name="no_wa" required maxlength="20" value="${escapeHtml(data.no_wa || "")}" class="w-full px-3.5 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+        </div>
+        <div>
+          <label for="edit-pendaftar-email" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Email</label>
+          <input type="email" id="edit-pendaftar-email" name="email" required maxlength="254" value="${escapeHtml(data.email || "")}" class="w-full px-3.5 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+        </div>
+        <div class="sm:col-span-2">
+          <label for="edit-pendaftar-status" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Status Pendaftaran</label>
+          <select id="edit-pendaftar-status" name="status" class="w-full max-w-xs px-3.5 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+            <option value="Menunggu" ${data.status === "Menunggu" ? "selected" : ""}>Menunggu</option>
+            <option value="Diterima" ${data.status === "Diterima" ? "selected" : ""}>Diterima</option>
+            <option value="Ditolak" ${data.status === "Ditolak" ? "selected" : ""}>Ditolak</option>
+          </select>
+        </div>
+        <div class="sm:col-span-2">
+          <label for="edit-pendaftar-alasan" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Motivasi &amp; Alasan Bergabung</label>
+          <textarea id="edit-pendaftar-alasan" name="alasan" rows="3" required maxlength="2000" class="w-full px-3.5 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">${escapeHtml(data.alasan || "")}</textarea>
+        </div>
+        <div class="sm:col-span-2 flex items-center justify-end gap-2.5 pt-3 border-t border-surface-container">
+          <button type="button" id="tombol-batal-edit-pendaftar" class="px-5 py-2.5 rounded-full bg-surface-container-low hover:bg-surface-container text-xs font-semibold text-on-surface transition-colors cursor-pointer min-h-[44px]">
+            Batal
+          </button>
+          <button type="submit" id="tombol-simpan-edit-pendaftar" class="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-full bg-primary hover:bg-primary-container text-on-primary text-xs font-semibold tracking-wide shadow-sm hover:shadow-md transition-all cursor-pointer min-h-[44px]">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">save</span>
+            <span>Simpan Perubahan</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  pasangFokusModalAdmin(overlay);
+
+  const form = document.getElementById("form-edit-pendaftar");
+  const pesanEl = document.getElementById("pesan-modal-edit-pendaftar");
+  const inputNama = document.getElementById("edit-pendaftar-nama");
+  inputNama?.focus();
+
+  function tutup() {
+    overlay.remove();
+    document.removeEventListener("keydown", escHandler);
+  }
+  function escHandler(e) {
+    if (e.key === "Escape") tutup();
+  }
+  document.addEventListener("keydown", escHandler);
+
+  document.getElementById("tombol-tutup-edit-pendaftar")?.addEventListener("click", tutup);
+  document.getElementById("tombol-batal-edit-pendaftar")?.addEventListener("click", tutup);
+  overlay.addEventListener("click", (e) => { if (e.target === overlay) tutup(); });
+
+  form?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const tampilError = (teks) => {
+      if (!pesanEl) return;
+      pesanEl.className = "form-message error";
+      pesanEl.textContent = teks;
+      pesanEl.classList.remove("hidden");
+    };
+
+    const nim = form.nim.value.trim();
+    const noWa = form.no_wa.value.trim();
+    if (!/^[A-Za-z0-9]{6,20}$/.test(nim)) {
+      tampilError("NIM harus berisi huruf atau angka sebanyak 6-20 karakter.");
+      form.nim.focus();
+      return;
+    }
+    if (!/^(\+62|62|0)8[0-9]{8,12}$/.test(noWa)) {
+      tampilError("Format Nomor WhatsApp tidak valid. Contoh: 08123456789.");
+      form.no_wa.focus();
+      return;
+    }
+
+    const payload = {
+      nama: form.nama.value.trim(),
+      nim,
+      program_studi: form.program_studi.value.trim(),
+      angkatan: form.angkatan.value.trim(),
+      tempat_lahir: form.tempat_lahir.value.trim(),
+      tanggal_lahir: form.tanggal_lahir.value,
+      no_wa: noWa,
+      email: form.email.value.trim(),
+      status: form.status.value,
+      alasan: form.alasan.value.trim(),
+    };
+
+    const tombol = document.getElementById("tombol-simpan-edit-pendaftar");
+    if (tombol) { tombol.disabled = true; tombol.textContent = "Menyimpan..."; }
+
+    if (payload.status === "Diterima") {
+      try {
+        const sama = cocokkanAnggota(await ambilIdentitasAnggota(), payload);
+        if (sama) {
+          const patch = lengkapiDataAnggota(sama.baris, payload);
+          if (Object.keys(patch).length) {
+            const { error: errLengkapi } = await supabaseClient.from("anggota").update(patch).eq("id", sama.baris.id);
+            if (errLengkapi) throw errLengkapi;
+          }
+        } else {
+          const { error: errTambah } = await supabaseClient.from("anggota").insert({
+            nama: payload.nama,
+            nim: payload.nim || null,
+            jabatan: "Anggota",
+            angkatan: payload.angkatan,
+            status: "Aktif",
+            kategori: "Anggota",
+          });
+          if (errTambah) throw errTambah;
+        }
+      } catch (errAnggota) {
+        if (tombol) { tombol.disabled = false; tombol.textContent = "Simpan Perubahan"; }
+        tampilError("Gagal menyinkronkan ke daftar anggota aktif.");
+        console.error(errAnggota);
+        return;
+      }
+    }
+
+    const { error } = await supabaseClient.from("pendaftaran").update(payload).eq("id", id);
+    if (tombol) { tombol.disabled = false; tombol.textContent = "Simpan Perubahan"; }
+    if (error) {
+      tampilError(error.code === "23505" ? "NIM tersebut sudah terdaftar pada data pendaftar lain." : "Gagal menyimpan perubahan data pendaftar.");
+      console.error(error);
+      return;
+    }
+
+    tutup();
+    tampilkanToast("Data pendaftar berhasil diperbarui.", "sukses");
+    muatTabelPendaftaran();
+    muatTabelOrang("Anggota", "tabel-anggota");
+    muatOpsiAngkatanPendaftar();
+    muatRingkasan();
+  });
+}
+
+function hapusPendaftar(id) {
+  const data = _cachePendaftar[id];
+  const namaTampil = data?.nama ? `"${data.nama}"` : "pendaftar ini";
+  tampilkanModalKonfirmasi({
+    judul: "Hapus Data Pendaftar?",
+    pesan: `Apakah Anda yakin ingin menghapus data pendaftaran ${namaTampil}? Tindakan ini tidak dapat dibatalkan.`,
+    teksKonfirmasi: "Ya, Hapus",
+    teksBatal: "Batal",
+    tipe: "danger",
+    ikon: "delete",
+    onKonfirmasi: async () => {
+      const { error } = await supabaseClient.from("pendaftaran").delete().eq("id", id);
+      if (error) { tampilkanToast("Gagal menghapus data pendaftar.", "gagal"); console.error(error); return; }
+      tampilkanToast("Data pendaftar berhasil dihapus.", "sukses");
+      muatTabelPendaftaran();
+      muatOpsiAngkatanPendaftar();
+      muatRingkasan();
+    }
+  });
 }
 
 // Konfirmasi dulu sebelum status pendaftar diubah (mencegah salah klik).
@@ -4616,6 +4928,127 @@ function pasangFormPengaturan(formId) {
     pesanEl.className = "form-message success";
     pesanEl.textContent = "Pengaturan website berhasil diperbarui dan disinkronkan.";
     tampilkanToast("Pengaturan berhasil disimpan.", "sukses");
+  });
+}
+
+// ================= PENGATURAN HALAMAN PENDAFTARAN ANGGOTA =================
+let _snapshotPengaturanPendaftaran = null;
+
+function _normalisasiPengaturanPendaftaran(data) {
+  if (typeof HimpalubiHelpers !== "undefined" && typeof HimpalubiHelpers.normalisasiPengaturanPendaftaran === "function") {
+    return HimpalubiHelpers.normalisasiPengaturanPendaftaran(data);
+  }
+  const d = data || {};
+  return {
+    dibuka: d.pendaftaran_dibuka === undefined || d.pendaftaran_dibuka === null ? true : Boolean(d.pendaftaran_dibuka),
+    judul: String(d.pendaftaran_judul || "").trim() || "Pendaftaran Anggota Baru HIMPALUBI",
+    deskripsi: String(d.pendaftaran_deskripsi || "").trim() || "Isi formulir pendaftaran di bawah ini untuk bergabung menjadi anggota aktif Himpunan Mahasiswa Pendidikan Luar Biasa Universitas PGRI Argopuro Jember.",
+    info: String(d.pendaftaran_info || "").trim(),
+    pesanTutup: String(d.pendaftaran_pesan_tutup || "").trim() || "Pendaftaran anggota baru periode ini sedang ditutup sementara. Pantau pengumuman pembukaan berikutnya melalui halaman Berita atau media sosial resmi HIMPALUBI.",
+    catatan: String(d.pendaftaran_catatan || "").trim() || "Pastikan seluruh data yang diisi telah sesuai dan dapat dihubungi melalui WhatsApp.",
+    tombol: String(d.pendaftaran_tombol || "").trim() || "Kirim Pendaftaran",
+    pesanSukses: String(d.pendaftaran_pesan_sukses || "").trim() || "Pendaftaran berhasil dikirim. Tim pengurus akan menghubungi kamu.",
+  };
+}
+
+function bukaPengaturanPendaftaran() {
+  tampilkanBagianAdmin("kelola-pendaftaran");
+  const seksi = document.getElementById("kelola-pendaftaran");
+  const tabBtn = seksi?.querySelector('.tab-btn[data-tab-target="tab-pengaturan-pendaftaran"]');
+  if (tabBtn) tabBtn.click();
+}
+
+function perbaruiTombolBatalPengaturanPendaftaran() {
+  const form = document.getElementById("form-pengaturan-pendaftaran");
+  const tombol = document.getElementById("batal-pengaturan-pendaftaran");
+  if (!form || !tombol || !_snapshotPengaturanPendaftaran) return;
+  const berubah = Object.keys(_snapshotPengaturanPendaftaran).some(k => form[k] && form[k].value !== _snapshotPengaturanPendaftaran[k]);
+  tombol.classList.toggle("hidden", !berubah);
+}
+
+async function muatFormPengaturanPendaftaran() {
+  const form = document.getElementById("form-pengaturan-pendaftaran");
+  if (!form) return;
+  const { data, error } = await supabaseClient.from("pengaturan").select("*").eq("id", 1).maybeSingle();
+  const bannerSql = document.getElementById("pendaftaran-info-sql");
+  if (!error && data) {
+    const kolomAda = "pendaftaran_dibuka" in data;
+    if (bannerSql) bannerSql.classList.toggle("hidden", kolomAda);
+  }
+  const cfg = _normalisasiPengaturanPendaftaran(data || {});
+  if (form.pendaftaran_dibuka) form.pendaftaran_dibuka.value = cfg.dibuka ? "true" : "false";
+  if (form.pendaftaran_judul) form.pendaftaran_judul.value = cfg.judul;
+  if (form.pendaftaran_deskripsi) form.pendaftaran_deskripsi.value = cfg.deskripsi;
+  if (form.pendaftaran_info) form.pendaftaran_info.value = cfg.info;
+  if (form.pendaftaran_pesan_tutup) form.pendaftaran_pesan_tutup.value = cfg.pesanTutup;
+  if (form.pendaftaran_catatan) form.pendaftaran_catatan.value = cfg.catatan;
+  if (form.pendaftaran_tombol) form.pendaftaran_tombol.value = cfg.tombol;
+  if (form.pendaftaran_pesan_sukses) form.pendaftaran_pesan_sukses.value = cfg.pesanSukses;
+
+  _snapshotPengaturanPendaftaran = ambilSnapshotFormPengaturan(form);
+  perbaruiTombolBatalPengaturanPendaftaran();
+}
+
+function pasangFormPengaturanPendaftaran(formId) {
+  const form = document.getElementById(formId);
+  if (!form) return;
+  form.addEventListener("input", perbaruiTombolBatalPengaturanPendaftaran);
+  form.addEventListener("change", perbaruiTombolBatalPengaturanPendaftaran);
+  document.getElementById("batal-pengaturan-pendaftaran")?.addEventListener("click", () => {
+    if (!_snapshotPengaturanPendaftaran) return;
+    Object.keys(_snapshotPengaturanPendaftaran).forEach(k => {
+      if (form[k] && !form[k].disabled) form[k].value = _snapshotPengaturanPendaftaran[k];
+    });
+    const pesanEl = document.getElementById("pesan-pengaturan-pendaftaran");
+    if (pesanEl) { pesanEl.className = ""; pesanEl.textContent = ""; }
+    perbaruiTombolBatalPengaturanPendaftaran();
+    tampilkanToast("Perubahan pengaturan pendaftaran dibatalkan.", "sukses");
+  });
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const pesanEl = document.getElementById("pesan-pengaturan-pendaftaran");
+    const tombol = form.querySelector("button[type=submit]");
+    const labelAsli = tombol ? tombol.textContent : "Simpan Pengaturan Pendaftaran";
+    if (tombol) { tombol.disabled = true; tombol.textContent = "Menyimpan..."; }
+
+    const payload = {
+      pendaftaran_dibuka: form.pendaftaran_dibuka.value === "true",
+      pendaftaran_judul: form.pendaftaran_judul.value.trim(),
+      pendaftaran_deskripsi: form.pendaftaran_deskripsi.value.trim(),
+      pendaftaran_info: form.pendaftaran_info.value.trim(),
+      pendaftaran_pesan_tutup: form.pendaftaran_pesan_tutup.value.trim(),
+      pendaftaran_catatan: form.pendaftaran_catatan.value.trim(),
+      pendaftaran_tombol: form.pendaftaran_tombol.value.trim(),
+      pendaftaran_pesan_sukses: form.pendaftaran_pesan_sukses.value.trim(),
+    };
+
+    const { error } = await supabaseClient.from("pengaturan").update(payload).eq("id", 1);
+    if (tombol) { tombol.disabled = false; tombol.textContent = labelAsli; }
+
+    if (error) {
+      const kolomBelumAda = error.code === "PGRST204" || error.code === "42703" || /pendaftaran_/.test(error.message || "");
+      const teksError = kolomBelumAda
+        ? "Kolom pengaturan pendaftaran belum tersedia di database. Jalankan SQL tahap 26 di Supabase terlebih dahulu."
+        : "Gagal menyimpan pengaturan halaman pendaftaran.";
+      if (pesanEl) {
+        pesanEl.className = "form-message error";
+        pesanEl.textContent = teksError;
+      }
+      tampilkanToast(teksError, "gagal");
+      console.error(error);
+      return;
+    }
+
+    const bannerSql = document.getElementById("pendaftaran-info-sql");
+    if (bannerSql) bannerSql.classList.add("hidden");
+    _snapshotPengaturanPendaftaran = ambilSnapshotFormPengaturan(form);
+    perbaruiTombolBatalPengaturanPendaftaran();
+    if (pesanEl) {
+      pesanEl.className = "form-message success";
+      pesanEl.textContent = "Pengaturan halaman pendaftaran berhasil disimpan dan langsung aktif di website.";
+    }
+    tampilkanToast("Pengaturan halaman pendaftaran berhasil disimpan.", "sukses");
   });
 }
 

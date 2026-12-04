@@ -325,6 +325,14 @@ CREATE TABLE public.pengaturan (
     periode_kepengurusan text DEFAULT '2025/2026'::text,
     tiktok text,
     jam_layanan text DEFAULT 'Senin - Jumat: 09.00 - 17.00 WIB'::text,
+    pendaftaran_dibuka boolean DEFAULT true NOT NULL,
+    pendaftaran_judul text,
+    pendaftaran_deskripsi text,
+    pendaftaran_info text,
+    pendaftaran_pesan_tutup text,
+    pendaftaran_catatan text,
+    pendaftaran_tombol text,
+    pendaftaran_pesan_sukses text,
     CONSTRAINT id_harus_satu CHECK ((id = 1))
 );
 

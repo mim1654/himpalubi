@@ -47,6 +47,28 @@ function tambahKlikBerita(articleId) {
   }
 }
 
+// ================= FORMAT TEKS TEBAL AMAN (**kata**) =================
+function formatTeksTebalHtml(teks, tagClass = "") {
+  const Helpers = typeof window !== "undefined" ? window.HimpalubiHelpers : null;
+  if (Helpers && typeof Helpers.formatTeksDenganTebalHtml === "function") {
+    return Helpers.formatTeksDenganTebalHtml(teks, escapeHtml, tagClass);
+  }
+  const aman = escapeHtml(teks || "");
+  const kelasAttr = tagClass ? ` class="${escapeHtml(tagClass)}"` : "";
+  return aman.replace(/\*\*([^*\n]+?)\*\*/g, (penuh, isi) => {
+    if (!isi || !isi.trim()) return penuh;
+    return `<strong${kelasAttr}>${isi}</strong>`;
+  });
+}
+
+function bersihkanTebal(teks) {
+  const Helpers = typeof window !== "undefined" ? window.HimpalubiHelpers : null;
+  if (Helpers && typeof Helpers.bersihkanPenandaTebal === "function") {
+    return Helpers.bersihkanPenandaTebal(teks);
+  }
+  return String(teks || "").replace(/\*\*([^*\n]+?)\*\*/g, (penuh, isi) => (isi && isi.trim() ? isi : penuh));
+}
+
 // ================= HALAMAN DETAIL: Berita/Kegiatan =================
 async function muatDetailKonten(elId, backLinkId) {
   const el = document.getElementById(elId);
@@ -146,17 +168,14 @@ async function muatDetailKonten(elId, backLinkId) {
         captionSalin: `${data.judul} | Publikasi Resmi HIMPALUBI UNIPAR\n${currentUrl}`,
       };
 
-  // Format Paragraf Isi
+  // Format Paragraf Isi (seragam untuk semua paragraf; tebal hanya pada teks yang ditandai **...**)
   const rawParagraphs = (data.isi || "").split(/\n+/).filter(Boolean);
   let paragraphsHtml = "";
   if (rawParagraphs.length === 0) {
     paragraphsHtml = `<p class="text-secondary italic">Belum ada rincian isi teks untuk publikasi ini.</p>`;
   } else {
-    paragraphsHtml = rawParagraphs.map((p, idx) => {
-      if (idx === 0) {
-        return `<p class="text-lg sm:text-xl font-medium text-on-surface leading-relaxed mb-6">${escapeHtml(p)}</p>`;
-      }
-      return `<p class="text-base sm:text-lg text-secondary leading-relaxed sm:leading-[1.9]">${escapeHtml(p)}</p>`;
+    paragraphsHtml = rawParagraphs.map((p) => {
+      return `<p class="text-base sm:text-lg text-on-surface/85 leading-relaxed sm:leading-[1.9]">${formatTeksTebalHtml(p, "font-bold text-on-surface")}</p>`;
     }).join("");
   }
 
@@ -345,7 +364,7 @@ async function muatDetailKonten(elId, backLinkId) {
     };
     btnDengar.addEventListener("click", () => {
       if (window.speechSynthesis.speaking) { window.speechSynthesis.cancel(); atur(false); return; }
-      const teks = [data.judul, data.isi].filter(Boolean).join(". ");
+      const teks = bersihkanTebal([data.judul, data.isi].filter(Boolean).join(". "));
       const u = new SpeechSynthesisUtterance(teks);
       u.lang = "id-ID";
       u.onend = u.onerror = () => atur(false);
@@ -1396,101 +1415,6 @@ async function muatPengurusBeranda(elId = "pengurus-beranda-grid", batas = 5) {
   );
 }
 
-// ================= HALAMAN ANGGOTA: dikelompokkan per angkatan =================
-async function muatAnggota(elId) {
-  const el = document.getElementById(elId);
-  if (!el) return;
-  setPublicLoadingState(el, skeletonMemberGrid(4), "Sedang memuat konten");
-
-  let data = null;
-  try {
-    const res = await supabaseClient
-      .from("anggota")
-      .select("id, nama, jabatan, angkatan, foto_url, status, kategori, divisi, urutan")
-      .eq("kategori", "Anggota")
-      .eq("status", "Aktif")
-      .order("angkatan", { ascending: false })
-      .order("nama", { ascending: true });
-    data = res.data;
-    if (res.error) { console.error(res.error); return tampilGagalMuat(el); }
-  } catch (err) {
-    console.warn("Info: Tidak dapat memuat anggota dari Supabase.", err);
-  }
-
-  if (!data || data.length === 0) {
-    el.innerHTML = emptyState(
-      "Belum ada data anggota",
-      "Saat ini direktori data anggota himpunan belum diunggah ke database. Data akan tampil di sini setelah ditambahkan oleh pengurus.",
-      {
-        icon: "groups",
-        btnText: "Daftar Jadi Anggota",
-        btnHref: "pendaftaran.html"
-      }
-    );
-    return;
-  }
-
-  const peta = await petaKepengurusan(data.map(a => a.id));
-  const Helpers = typeof window !== "undefined" ? window.HimpalubiHelpers : null;
-  const anggotaMahasiswa = data.filter(a => {
-    if (Helpers && typeof Helpers.apakahPimpinanNonMahasiswa === "function") {
-      return !Helpers.apakahPimpinanNonMahasiswa(a, peta[a.id]?.aktif || []);
-    }
-    return true;
-  });
-
-  if (!anggotaMahasiswa.length) {
-    el.innerHTML = emptyState(
-      "Belum ada data anggota mahasiswa",
-      "Saat ini direktori data anggota himpunan belum diunggah ke database. Data akan tampil di sini setelah ditambahkan oleh pengurus.",
-      {
-        icon: "groups",
-        btnText: "Daftar Jadi Anggota",
-        btnHref: "pendaftaran.html"
-      }
-    );
-    return;
-  }
-
-  const kelompok = {};
-  anggotaMahasiswa.forEach(a => {
-    const k = a.angkatan || "Lainnya";
-    (kelompok[k] = kelompok[k] || []).push(a);
-  });
-
-  el.innerHTML = Object.keys(kelompok)
-    .sort((a, b) => b.localeCompare(a, "id", { numeric: true }))
-    .map(angkatan => `
-      <section class="group-block" aria-label="Angkatan ${escapeHtml(angkatan)}">
-        <div class="group-head">
-          <h2>${/^\d{4}$/.test(angkatan) ? "Angkatan " + escapeHtml(angkatan) : escapeHtml(angkatan)}</h2>
-          <span class="group-head__meta">${kelompok[angkatan].length} mahasiswa</span>
-        </div>
-        <div class="people-grid">
-          ${kelompok[angkatan].map(a => kartuAnggota(a, false, peta[a.id])).join("")}
-        </div>
-      </section>
-    `).join("");
-}
-
-// Mengelompokkan baris kepengurusan per anggota. Bila tabel belum ada (SQL tahap 22 belum dijalankan), hasilnya kosong.
-async function petaKepengurusan(idAnggota) {
-  const peta = {};
-  if (!idAnggota.length) return peta;
-  const { data, error } = await supabaseClient
-    .from("kepengurusan")
-    .select("anggota_id, periode, jabatan, divisi, urutan, aktif")
-    .in("anggota_id", idAnggota);
-  if (error || !data) return peta;
-  data.sort((x, y) => (x.urutan ?? 9999) - (y.urutan ?? 9999));
-  data.forEach(k => {
-    const ringkas = peta[k.anggota_id] = peta[k.anggota_id] || { aktif: [], mantan: [] };
-    if (k.aktif) ringkas.aktif.push(k);
-    else ringkas.mantan.push({ periode: k.periode, jabatan: k.jabatan, divisi: k.divisi });
-  });
-  return peta;
-}
-
 function kartuAnggota(a, unggulan, kep) {
   const initialName = initial(a.nama);
   const fallback = `<span aria-hidden="true">${initialName}</span>`;
@@ -1754,7 +1678,7 @@ async function muatProgramKerja(elId) {
           <li class="program-row">
             <div>
               <h3>${escapeHtml(p.nama_program)}</h3>
-              ${p.deskripsi ? `<p>${escapeHtml(p.deskripsi)}</p>` : ""}
+              ${p.deskripsi ? `<p>${formatTeksTebalHtml(p.deskripsi)}</p>` : ""}
             </div>
             <div class="program-row__status">${badgeStatusProgram(p.status)}</div>
           </li>
@@ -1948,7 +1872,7 @@ async function muatTentangHalaman(elId) {
     return;
   }
   const paragraf = (data.tentang || "").split(/\n+/).filter(Boolean);
-  el.innerHTML = paragraf.map(p => `<p>${escapeHtml(p)}</p>`).join("") || `<p>Informasi belum tersedia.</p>`;
+  el.innerHTML = paragraf.map(p => `<p>${formatTeksTebalHtml(p)}</p>`).join("") || `<p>Informasi belum tersedia.</p>`;
 }
 
 // ================= BERANDA: Tentang (ringkas) =================
@@ -2150,7 +2074,7 @@ async function muatSejarahTujuan(sejarahElId, tujuanElId) {
 
   if (elSejarah) {
     if (data.sejarah) {
-      const paragraf = data.sejarah.split(/\n+/).filter(Boolean).map(p => `<p>${escapeHtml(p)}</p>`).join("");
+      const paragraf = data.sejarah.split(/\n+/).filter(Boolean).map(p => `<p>${formatTeksTebalHtml(p)}</p>`).join("");
       elSejarah.innerHTML = paragraf;
     } else {
       elSejarah.innerHTML = "";
@@ -2161,7 +2085,7 @@ async function muatSejarahTujuan(sejarahElId, tujuanElId) {
 
   if (elTujuan) {
     if (data.tujuan) {
-      const poin = data.tujuan.split(/\n+/).filter(Boolean).map(t => `<li>${escapeHtml(t)}</li>`).join("");
+      const poin = data.tujuan.split(/\n+/).filter(Boolean).map(t => `<li>${formatTeksTebalHtml(t)}</li>`).join("");
       elTujuan.innerHTML = `<ul>${poin}</ul>`;
       const bagian = elTujuan.closest("section");
       if (bagian) bagian.hidden = false;
@@ -2184,13 +2108,13 @@ async function muatVisiMisi(elId) {
   }
   const butirMisi = String(data.misi || "").split(/\n+/).map(t => t.trim()).filter(Boolean);
   const misiHtml = butirMisi.length > 1
-    ? `<ol class="misi-list">${butirMisi.map(t => `<li><span>${escapeHtml(t.replace(/^\s*(\d+[.)]|[-•*])\s*/, ""))}</span></li>`).join("")}</ol>`
-    : `<p class="prose-himp" style="margin:0">${escapeHtml(butirMisi[0] || "Belum diisi.")}</p>`;
+    ? `<ol class="misi-list">${butirMisi.map(t => `<li><span>${formatTeksTebalHtml(t.replace(/^\s*(\d+[.)]|[-•*])\s*/, ""))}</span></li>`).join("")}</ol>`
+    : `<p class="prose-himp" style="margin:0">${formatTeksTebalHtml(butirMisi[0] || "Belum diisi.")}</p>`;
   el.innerHTML = `
     <div class="visimisi">
       <div>
         <h2>Visi</h2>
-        <p class="visimisi__visi">${escapeHtml(data.visi || "Belum diisi.")}</p>
+        <p class="visimisi__visi">${formatTeksTebalHtml(data.visi || "Belum diisi.")}</p>
       </div>
       <div>
         <h2>Misi</h2>
@@ -2228,7 +2152,7 @@ async function muatFaqHalaman(elId) {
   el.innerHTML = data.map((f, i) => `
     <details class="faq-item"${i === 0 ? " open" : ""}>
       <summary>${escapeHtml(f.pertanyaan)}</summary>
-      <div class="faq-jawaban">${escapeHtml(f.jawaban).replace(/\n/g, "<br>")}</div>
+      <div class="faq-jawaban">${formatTeksTebalHtml(f.jawaban).replace(/\n/g, "<br>")}</div>
     </details>
   `).join("");
 }
@@ -2247,7 +2171,7 @@ async function muatFaqKegiatan(elId) {
         <span>${escapeHtml(f.pertanyaan)}</span>
         <span class="material-symbols-outlined faq-icon transition-transform duration-200 text-secondary" aria-hidden="true">expand_more</span>
       </button>
-      <div id="faq-kegiatan-${i}" class="faq-content hidden px-5 pb-5 text-xs sm:text-sm text-secondary leading-relaxed border-t border-surface-container pt-3">${escapeHtml(f.jawaban).replace(/\n/g, "<br>")}</div>
+      <div id="faq-kegiatan-${i}" class="faq-content hidden px-5 pb-5 text-xs sm:text-sm text-secondary leading-relaxed border-t border-surface-container pt-3">${formatTeksTebalHtml(f.jawaban).replace(/\n/g, "<br>")}</div>
     </div>
   `).join("");
 }
@@ -2266,7 +2190,10 @@ async function muatLayananInklusi() {
   if (!data || !("layanan_judul" in data)) return; // SQL tahap 18 belum dijalankan: isi bawaan HTML dipakai
 
   if (data.layanan_judul) setTeksAman("layanan-judul", data.layanan_judul);
-  if (data.layanan_deskripsi) setTeksAman("layanan-deskripsi", data.layanan_deskripsi);
+  if (data.layanan_deskripsi) {
+    const descEl = document.getElementById("layanan-deskripsi");
+    if (descEl) descEl.innerHTML = formatTeksTebalHtml(data.layanan_deskripsi);
+  }
   if (data.layanan_kontak_label) setTeksAman("layanan-label", data.layanan_kontak_label.replace(/:?\s*$/, ":"));
 
   const daftar = String(data.layanan_fasilitas || "").split(/\n+/).map(t => t.trim()).filter(Boolean);
@@ -2329,7 +2256,7 @@ async function muatTestimoniBeranda(elId) {
   }
   el.innerHTML = data.map((t) => `
     <figure class="min-w-0 flex flex-col justify-between gap-5 p-6 rounded-2xl bg-surface-container-lowest border border-surface-container shadow-xs">
-      <blockquote class="text-body-md text-on-surface leading-relaxed">&ldquo;${escapeHtml(t.isi)}&rdquo;</blockquote>
+      <blockquote class="text-body-md text-on-surface leading-relaxed">&ldquo;${formatTeksTebalHtml(t.isi)}&rdquo;</blockquote>
       <figcaption class="flex items-center gap-3">
         <div class="w-11 h-11 rounded-full overflow-hidden bg-primary-fixed text-on-primary-fixed flex items-center justify-center font-bold shrink-0">
           ${t.foto_url ? `<img src="${urlGambarAman(t.foto_url)}" alt="" class="w-full h-full object-cover" loading="lazy" onerror="this.remove()">` : escapeHtml(initial(t.nama))}
@@ -2452,6 +2379,71 @@ function umumkanPesan(el) {
   el.focus({ preventScroll: true });
 }
 
+async function muatPengaturanPendaftaran() {
+  const form = document.getElementById("form-pendaftaran");
+  if (!form) return;
+
+  let data = null;
+  try {
+    ({ data } = await ambilPengaturan());
+  } catch (_) {}
+
+  const Helpers = typeof window !== "undefined" ? window.HimpalubiHelpers : null;
+  const cfg = (Helpers && typeof Helpers.normalisasiPengaturanPendaftaran === "function")
+    ? Helpers.normalisasiPengaturanPendaftaran(data || {})
+    : {
+        dibuka: data && data.pendaftaran_dibuka !== undefined && data.pendaftaran_dibuka !== null ? Boolean(data.pendaftaran_dibuka) : true,
+        judul: String(data?.pendaftaran_judul || "").trim() || "Pendaftaran Anggota Baru HIMPALUBI",
+        deskripsi: String(data?.pendaftaran_deskripsi || "").trim() || "Isi formulir pendaftaran di bawah ini untuk bergabung menjadi anggota aktif Himpunan Mahasiswa Pendidikan Luar Biasa Universitas PGRI Argopuro Jember.",
+        info: String(data?.pendaftaran_info || "").trim(),
+        pesanTutup: String(data?.pendaftaran_pesan_tutup || "").trim() || "Pendaftaran anggota baru periode ini sedang ditutup sementara. Pantau pengumuman pembukaan berikutnya melalui halaman Berita atau media sosial resmi HIMPALUBI.",
+        catatan: String(data?.pendaftaran_catatan || "").trim() || "Pastikan seluruh data yang diisi telah sesuai dan dapat dihubungi melalui WhatsApp.",
+        tombol: String(data?.pendaftaran_tombol || "").trim() || "Kirim Pendaftaran",
+        pesanSukses: String(data?.pendaftaran_pesan_sukses || "").trim() || "Pendaftaran berhasil dikirim. Tim pengurus akan menghubungi kamu.",
+      };
+
+  const judulEl = document.getElementById("pendaftaran-hero-judul");
+  if (judulEl && cfg.judul) judulEl.textContent = cfg.judul;
+
+  const deskEl = document.getElementById("pendaftaran-hero-lead");
+  if (deskEl && cfg.deskripsi) deskEl.innerHTML = formatTeksTebalHtml(cfg.deskripsi, "font-bold text-white");
+
+  const catatanEl = document.getElementById("pendaftaran-catatan-form");
+  if (catatanEl && cfg.catatan) catatanEl.innerHTML = formatTeksTebalHtml(cfg.catatan, "font-bold text-on-surface");
+
+  const labelBtnEl = document.getElementById("btn-submit-pendaftaran-label");
+  if (labelBtnEl && cfg.tombol) labelBtnEl.textContent = cfg.tombol;
+
+  window._pesanSuksesPendaftaran = cfg.pesanSukses;
+
+  const infoBox = document.getElementById("pendaftaran-info-box");
+  const infoIsi = document.getElementById("pendaftaran-info-isi");
+  if (infoBox && infoIsi) {
+    if (cfg.dibuka && cfg.info) {
+      infoIsi.innerHTML = cfg.info.split(/\n+/).filter(Boolean).map(p => `<p>${formatTeksTebalHtml(p)}</p>`).join("");
+      infoBox.hidden = false;
+    } else {
+      infoIsi.innerHTML = "";
+      infoBox.hidden = true;
+    }
+  }
+
+  const tutupNotice = document.getElementById("pendaftaran-tutup-notice");
+  const tutupIsi = document.getElementById("pendaftaran-tutup-isi");
+  if (!cfg.dibuka) {
+    if (tutupIsi) {
+      tutupIsi.innerHTML = cfg.pesanTutup.split(/\n+/).filter(Boolean).map(p => `<p>${formatTeksTebalHtml(p)}</p>`).join("");
+    }
+    if (tutupNotice) tutupNotice.hidden = false;
+    form.hidden = true;
+    const pesanEl = document.getElementById("pesan-pendaftaran");
+    if (pesanEl) { pesanEl.hidden = true; }
+  } else {
+    if (tutupNotice) tutupNotice.hidden = true;
+    form.hidden = false;
+  }
+}
+
 function pasangFormPendaftaran(formId) {
   const form = document.getElementById(formId);
   if (!form) return;
@@ -2515,15 +2507,18 @@ function pasangFormPendaftaran(formId) {
     // Honeypot anti-bot: kolom tersembunyi yang tidak pernah terisi oleh manusia.
     if (form.hp_konfirmasi_situs && form.hp_konfirmasi_situs.value.trim() !== "") {
       pesanEl.className = "form-message success";
-      pesanEl.textContent = "Pendaftaran berhasil dikirim.";
+      pesanEl.textContent = window._pesanSuksesPendaftaran || "Pendaftaran berhasil dikirim.";
       umumkanPesan(pesanEl);
       form.reset();
       return;
     }
 
     const tombol = form.querySelector("button[type=submit]");
-    tombol.disabled = true;
-    tombol.textContent = "Mengirim...";
+    const labelBtn = document.getElementById("btn-submit-pendaftaran-label");
+    const teksAsliTombol = labelBtn ? labelBtn.textContent : (tombol ? tombol.textContent : "Kirim Pendaftaran");
+    if (tombol) tombol.disabled = true;
+    if (labelBtn) labelBtn.textContent = "Mengirim...";
+    else if (tombol) tombol.textContent = "Mengirim...";
 
     const payload = {
       nama: form.nama.value.trim(),
@@ -2545,8 +2540,9 @@ function pasangFormPendaftaran(formId) {
       ({ error } = await supabaseClient.from("pendaftaran").insert(payload));
     }
 
-    tombol.disabled = false;
-    tombol.textContent = "Kirim Pendaftaran";
+    if (tombol) tombol.disabled = false;
+    if (labelBtn) labelBtn.textContent = teksAsliTombol;
+    else if (tombol) tombol.textContent = teksAsliTombol;
 
     if (error) {
       pesanEl.className = "form-message error";
@@ -2559,8 +2555,8 @@ function pasangFormPendaftaran(formId) {
     }
 
     pesanEl.className = "form-message success";
-    pesanEl.textContent = "Pendaftaran berhasil dikirim. Tim pengurus akan menghubungi kamu.";
-      umumkanPesan(pesanEl);
+    pesanEl.textContent = window._pesanSuksesPendaftaran || "Pendaftaran berhasil dikirim. Tim pengurus akan menghubungi kamu.";
+    umumkanPesan(pesanEl);
     form.reset();
   });
 }
@@ -2588,7 +2584,7 @@ function formatTanggal(tgl) {
 }
 function ringkas(teks, panjang = 200) {
   if (!teks) return "";
-  const clean = teks.replace(/\s+/g, " ").trim();
+  const clean = bersihkanTebal(teks).replace(/\s+/g, " ").trim();
   if (clean.length <= panjang) return clean;
   const sub = clean.slice(0, panjang);
   const lastSpace = sub.lastIndexOf(" ");
@@ -2849,7 +2845,7 @@ function bukaPencarian() {
     <div class="search-box" role="dialog" aria-modal="true" aria-label="Pencarian situs">
       <div class="search-input-wrap">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        <input type="text" id="input-pencarian" placeholder="Cari berita, kegiatan, anggota, program kerja..." aria-label="Kata kunci pencarian">
+        <input type="text" id="input-pencarian" placeholder="Cari berita, kegiatan, program kerja..." aria-label="Kata kunci pencarian">
         <button class="tutup-search" id="tombol-tutup-search" aria-label="Tutup pencarian">&times;</button>
       </div>
       <div class="search-results" id="hasil-pencarian" aria-live="polite">
@@ -2892,14 +2888,13 @@ async function jalankanPencarian(kata) {
   hasilEl.innerHTML = `<p class="search-empty">Mencari...</p>`;
 
   const kunci = `%${kata.replace(/[\\%_]/g, "\\$&")}%`;
-  const [beritaRes, kegiatanRes, anggotaRes, programRes] = await Promise.all([
+  const [beritaRes, kegiatanRes, programRes] = await Promise.all([
     supabaseClient.from("berita").select("id, judul, tanggal").eq("kategori", "Berita").ilike("judul", kunci).limit(5),
     supabaseClient.from("berita").select("id, judul, tanggal").eq("kategori", "Kegiatan").ilike("judul", kunci).limit(5),
-    supabaseClient.from("anggota").select("id, nama, jabatan, kategori").eq("kategori", "Anggota").ilike("nama", kunci).limit(5),
     supabaseClient.from("program_kerja").select("id, nama_program, divisi").ilike("nama_program", kunci).limit(5),
   ]);
 
-  if (beritaRes.error || kegiatanRes.error || anggotaRes.error || programRes.error) {
+  if (beritaRes.error || kegiatanRes.error || programRes.error) {
     hasilEl.innerHTML = `<p class="search-empty">Pencarian belum bisa dilakukan. Periksa koneksi, lalu coba lagi.</p>`;
     return;
   }
@@ -2916,12 +2911,6 @@ async function jalankanPencarian(kata) {
     grup.push({
       judul: "Kegiatan",
       items: kegiatanRes.data.map(k => `<a class="search-result-item" href="detail.html?id=${k.id}&kategori=Kegiatan"><div class="label">${escapeHtml(k.judul)}</div><div class="meta">${formatTanggal(k.tanggal)}</div></a>`),
-    });
-  }
-  if (anggotaRes.data?.length) {
-    grup.push({
-      judul: "Anggota & Pengurus",
-      items: anggotaRes.data.map(a => `<a class="search-result-item" href="${a.kategori === "Pengurus" ? "struktur.html" : "anggota.html"}"><div class="label">${escapeHtml(a.nama)}</div><div class="meta">${escapeHtml(a.jabatan || (a.kategori === "Pengurus" ? "Pengurus" : "Anggota"))}</div></a>`),
     });
   }
   if (programRes.data?.length) {
@@ -3377,7 +3366,7 @@ function statusLomba(l) {
 
 function paragrafLomba(teks) {
   return String(teks || "").split(/\n{2,}/).map(p => p.trim()).filter(Boolean)
-    .map(p => `<p>${escapeHtml(p).replace(/\n/g, "<br>")}</p>`).join("");
+    .map(p => `<p>${formatTeksTebalHtml(p).replace(/\n/g, "<br>")}</p>`).join("");
 }
 
 function htmlMetaLomba(l) {
@@ -3413,9 +3402,9 @@ function htmlKategoriLomba(k, lombaDibuka) {
   return `
     <li class="lomba-kartu">
       <h3>${escapeHtml(k.nama)}</h3>
-      ${k.deskripsi ? `<p>${escapeHtml(k.deskripsi)}</p>` : ""}
+      ${k.deskripsi ? `<p>${formatTeksTebalHtml(k.deskripsi)}</p>` : ""}
       ${info.length ? `<ul class="lomba-meta">${info.join("")}</ul>` : ""}
-      ${syarat.length ? `<ul class="lomba-syarat">${syarat.map(s => `<li>${escapeHtml(s)}</li>`).join("")}</ul>` : ""}
+      ${syarat.length ? `<ul class="lomba-syarat">${syarat.map(s => `<li>${formatTeksTebalHtml(s)}</li>`).join("")}</ul>` : ""}
       <div class="lomba-aksi">
         ${juknis ? `<a class="lomba-tombol" href="${escapeHtml(tautanUnduhDrive(juknis))}" target="_blank" rel="noopener noreferrer"><span class="material-symbols-outlined" aria-hidden="true">download</span><span>Unduh juknis</span><span class="sr-only"> ${escapeHtml(k.nama)} (buka di tab baru)</span></a>` : ""}
         ${form && lombaDibuka ? `<a class="lomba-tombol lomba-tombol--utama" href="${escapeHtml(form)}" target="_blank" rel="noopener noreferrer"><span>Daftar</span><span class="sr-only"> ${escapeHtml(k.nama)} (buka di tab baru)</span></a>` : ""}

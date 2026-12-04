@@ -591,10 +591,113 @@
     };
   }
 
+  function escapeHtmlDasar(str) {
+    if (!str) return "";
+    return String(str).replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;",
+    }[c]));
+  }
+
+  // Mencocokkan penanda **teks tebal** dalam satu baris agar sintaks tidak rusak lintas paragraf.
+  const POLA_TEBAL = /\*\*([^*\n]+?)\*\*/g;
+
+  function formatTeksDenganTebalHtml(teks, escapeFn, tagClass) {
+    const aman = typeof escapeFn === "function" ? escapeFn(teks || "") : escapeHtmlDasar(teks || "");
+    const kelasAttr = tagClass ? ` class="${escapeHtmlDasar(tagClass)}"` : "";
+    return aman.replace(POLA_TEBAL, (penuh, isi) => {
+      if (!isi || !isi.trim()) return penuh;
+      return `<strong${kelasAttr}>${isi}</strong>`;
+    });
+  }
+
+  function bersihkanPenandaTebal(teks) {
+    return String(teks || "").replace(POLA_TEBAL, (penuh, isi) => (isi && isi.trim() ? isi : penuh));
+  }
+
+  function toggleTeksTebalTextarea(teks, start, end) {
+    const nilai = String(teks || "");
+    const awal = Math.max(0, Math.min(Number(start) || 0, nilai.length));
+    const akhir = Math.max(awal, Math.min(Number(end) || awal, nilai.length));
+
+    if (awal === akhir) {
+      const placeholder = "teks tebal";
+      const sisipan = `**${placeholder}**`;
+      const hasil = nilai.slice(0, awal) + sisipan + nilai.slice(akhir);
+      return {
+        value: hasil,
+        selectionStart: awal + 2,
+        selectionEnd: awal + 2 + placeholder.length,
+      };
+    }
+
+    const terpilih = nilai.slice(awal, akhir);
+    // Jika teks yang dipilih sudah terbungkus **...**, lepaskan penanda tebalnya.
+    if (terpilih.length > 4 && terpilih.startsWith("**") && terpilih.endsWith("**") && !terpilih.slice(2, -2).includes("**")) {
+      const dalam = terpilih.slice(2, -2);
+      return {
+        value: nilai.slice(0, awal) + dalam + nilai.slice(akhir),
+        selectionStart: awal,
+        selectionEnd: awal + dalam.length,
+      };
+    }
+
+    // Jika tanda ** berada tepat di luar area seleksi, lepaskan juga.
+    if (awal >= 2 && nilai.slice(awal - 2, awal) === "**" && nilai.slice(akhir, akhir + 2) === "**") {
+      return {
+        value: nilai.slice(0, awal - 2) + terpilih + nilai.slice(akhir + 2),
+        selectionStart: awal - 2,
+        selectionEnd: akhir - 2,
+      };
+    }
+
+    return {
+      value: nilai.slice(0, awal) + `**${terpilih}**` + nilai.slice(akhir),
+      selectionStart: awal + 2,
+      selectionEnd: akhir + 2,
+    };
+  }
+
+  const PENGATURAN_PENDAFTARAN_DEFAULT = {
+    dibuka: true,
+    judul: "Pendaftaran Anggota Baru HIMPALUBI",
+    deskripsi: "Isi formulir pendaftaran di bawah ini untuk bergabung menjadi anggota aktif Himpunan Mahasiswa Pendidikan Luar Biasa Universitas PGRI Argopuro Jember.",
+    info: "",
+    pesanTutup: "Pendaftaran anggota baru periode ini sedang ditutup sementara. Pantau pengumuman pembukaan berikutnya melalui halaman Berita atau media sosial resmi HIMPALUBI.",
+    catatan: "Pastikan seluruh data yang diisi telah sesuai dan dapat dihubungi melalui WhatsApp.",
+    tombol: "Kirim Pendaftaran",
+    pesanSukses: "Pendaftaran berhasil dikirim. Tim pengurus akan menghubungi kamu.",
+  };
+
+  function normalisasiPengaturanPendaftaran(data) {
+    const d = data || {};
+    const dibuka = d.pendaftaran_dibuka === undefined || d.pendaftaran_dibuka === null
+      ? PENGATURAN_PENDAFTARAN_DEFAULT.dibuka
+      : Boolean(d.pendaftaran_dibuka);
+    const ambil = (kunci, cadangan) => {
+      const val = typeof d[kunci] === "string" ? d[kunci].trim() : "";
+      return val || cadangan;
+    };
+    return {
+      dibuka,
+      judul: ambil("pendaftaran_judul", PENGATURAN_PENDAFTARAN_DEFAULT.judul),
+      deskripsi: ambil("pendaftaran_deskripsi", PENGATURAN_PENDAFTARAN_DEFAULT.deskripsi),
+      info: typeof d.pendaftaran_info === "string" ? d.pendaftaran_info.trim() : "",
+      pesanTutup: ambil("pendaftaran_pesan_tutup", PENGATURAN_PENDAFTARAN_DEFAULT.pesanTutup),
+      catatan: ambil("pendaftaran_catatan", PENGATURAN_PENDAFTARAN_DEFAULT.catatan),
+      tombol: ambil("pendaftaran_tombol", PENGATURAN_PENDAFTARAN_DEFAULT.tombol),
+      pesanSukses: ambil("pendaftaran_pesan_sukses", PENGATURAN_PENDAFTARAN_DEFAULT.pesanSukses),
+    };
+  }
+
   return {
     DIVISI_STANDAR,
     KOLOM_PENDAFTAR_EXCEL,
     KOLOM_ANGGOTA_EXCEL,
+    PENGATURAN_PENDAFTARAN_DEFAULT,
     rapikanNama,
     klasifikasiDivisiStruktur,
     urutkanDivisiStruktur,
@@ -623,6 +726,10 @@
     susunBeritaEditorialBeranda,
     apakahViewportDesktopAdmin,
     hitungStatusSidebarAdmin,
+    formatTeksDenganTebalHtml,
+    bersihkanPenandaTebal,
+    toggleTeksTebalTextarea,
+    normalisasiPengaturanPendaftaran,
   };
 });
 

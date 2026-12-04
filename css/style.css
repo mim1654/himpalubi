@@ -1609,14 +1609,14 @@ input:focus, textarea:focus, select:focus {
 /* ---------- Halaman Detail Berita/Kegiatan ---------- */
 .detail-isi p {
   margin-bottom: 1.25rem;
-  line-height: 1.8;
-  color: #5C5E66;
-  font-size: 1.05rem;
-}
-.detail-isi p:first-child {
-  font-size: 1.15rem;
+  line-height: 1.85;
   color: #121C28;
-  line-height: 1.75;
+  font-size: 1.05rem;
+  font-weight: 400;
+}
+.detail-isi strong {
+  font-weight: 700;
+  color: #121C28;
 }
 .detail-isi blockquote {
   border-left: 4px solid #C8102E;
@@ -2690,9 +2690,76 @@ tr:last-child td { border-bottom: none; }
 .about-row__label p { margin: 0.4rem 0 0; font-size: 0.8125rem; line-height: 1.5; color: var(--secondary); }
 
 .prose-himp { max-width: 68ch; color: var(--on-surface); font-size: 1rem; line-height: 1.8; }
-.prose-himp p { margin: 0 0 1.1em; color: color-mix(in srgb, var(--on-surface) 86%, var(--surface)); }
+.prose-himp p { margin: 0 0 1.1em; color: color-mix(in srgb, var(--on-surface) 88%, var(--surface)); font-weight: 400; }
 .prose-himp p:last-child { margin-bottom: 0; }
-.prose-himp--lead p:first-child { font-size: 1.25rem; line-height: 1.65; font-weight: 500; color: var(--on-surface); letter-spacing: -0.01em; }
+.prose-himp--lead p:first-child { font-weight: 400; color: color-mix(in srgb, var(--on-surface) 88%, var(--surface)); }
+.prose-himp strong,
+.visimisi strong,
+.faq-jawaban strong,
+.faq-content strong { font-weight: 700; color: var(--on-surface); }
+
+/* Kotak Informasi & Penutupan Pendaftaran Anggota */
+.pendaftaran-info-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.875rem;
+  padding: 1rem 1.25rem;
+  border-radius: 1rem;
+  background: #F8F9FF;
+  border: 1px solid #E3E7F5;
+  margin-bottom: 1.5rem;
+}
+.pendaftaran-info-box[hidden],
+.pendaftaran-tutup-card[hidden] {
+  display: none;
+}
+.pendaftaran-info-box__ikon {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.75rem;
+  background: #FFDAD9;
+  color: #9E001F;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.pendaftaran-info-box__isi {
+  flex: 1 1 0%;
+  min-width: 0;
+  font-size: 0.875rem;
+  line-height: 1.7;
+  color: #121C28;
+}
+.pendaftaran-info-box__isi p { margin: 0 0 0.5rem; }
+.pendaftaran-info-box__isi p:last-child { margin-bottom: 0; }
+.pendaftaran-info-box__isi strong { font-weight: 700; color: #121C28; }
+.pendaftaran-tutup-card {
+  padding: 2rem 1.5rem;
+  border-radius: 1rem;
+  background: #F8F9FF;
+  border: 1px solid #E5BDBB;
+  text-align: center;
+}
+.pendaftaran-tutup-card__ikon {
+  width: 3.5rem;
+  height: 3.5rem;
+  margin: 0 auto 1rem;
+  border-radius: 1rem;
+  background: #FFDAD9;
+  color: #9E001F;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pendaftaran-tutup-card__isi {
+  max-width: 34rem;
+  margin: 0.75rem auto 1.5rem;
+  font-size: 0.9375rem;
+  line-height: 1.75;
+  color: #5C5E66;
+}
+.pendaftaran-tutup-card__isi strong { font-weight: 700; color: #121C28; }
 .prose-himp ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.85rem; }
 .prose-himp ul li { position: relative; padding-left: 1.75rem; }
 .prose-himp ul li::before {

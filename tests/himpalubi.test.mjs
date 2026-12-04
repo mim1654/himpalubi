@@ -382,3 +382,62 @@ test("hitungStatusSidebarAdmin menentukan visibilitas dan label tombol untuk des
   assert.equal(mobileTerbuka.mobileTerbuka, true);
 });
 
+test("formatTeksDenganTebalHtml hanya menebalkan bagian **teks** dan aman terhadap HTML injection", () => {
+  const biasa = helpers.formatTeksDenganTebalHtml("Paragraf biasa diikuti **kata penting** dan **frasa kedua**.", null, "font-bold text-on-surface");
+  assert.equal(
+    biasa,
+    'Paragraf biasa diikuti <strong class="font-bold text-on-surface">kata penting</strong> dan <strong class="font-bold text-on-surface">frasa kedua</strong>.'
+  );
+
+  // Penanda tak berpasangan atau spasi kosong saja tidak berubah jadi tag HTML
+  assert.equal(helpers.formatTeksDenganTebalHtml("Tanpa **penutup tetap aman"), "Tanpa **penutup tetap aman");
+  assert.equal(helpers.formatTeksDenganTebalHtml("Hanya **   ** spasi tetap aman"), "Hanya **   ** spasi tetap aman");
+
+  // XSS harus ter-escape sebelum dikonversi
+  const xss = helpers.formatTeksDenganTebalHtml("**<img src=x onerror=alert(1)>**");
+  assert.equal(xss, "<strong>&lt;img src=x onerror=alert(1)&gt;</strong>");
+
+  // Pembersih ringkasan menghapus penanda ** yang sah
+  assert.equal(
+    helpers.bersihkanPenandaTebal("Awal biasa **bagian tebal** akhir **penutup**."),
+    "Awal biasa bagian tebal akhir penutup."
+  );
+});
+
+test("toggleTeksTebalTextarea membungkus, melepas, atau menyisipkan penanda bold di textarea", () => {
+  const bungkus = helpers.toggleTeksTebalTextarea("Acara ini gratis untuk mahasiswa.", 10, 16);
+  assert.equal(bungkus.value, "Acara ini **gratis** untuk mahasiswa.");
+  assert.equal(bungkus.value.slice(bungkus.selectionStart, bungkus.selectionEnd), "gratis");
+
+  const lepasDalam = helpers.toggleTeksTebalTextarea(bungkus.value, bungkus.selectionStart, bungkus.selectionEnd);
+  assert.equal(lepasDalam.value, "Acara ini gratis untuk mahasiswa.");
+
+  const lepasLuar = helpers.toggleTeksTebalTextarea("Acara ini **gratis** untuk mahasiswa.", 10, 20);
+  assert.equal(lepasLuar.value, "Acara ini gratis untuk mahasiswa.");
+
+  const sisipKosong = helpers.toggleTeksTebalTextarea("Catatan: ", 9, 9);
+  assert.equal(sisipKosong.value, "Catatan: **teks tebal**");
+  assert.equal(sisipKosong.value.slice(sisipKosong.selectionStart, sisipKosong.selectionEnd), "teks tebal");
+});
+
+test("normalisasiPengaturanPendaftaran memakai default aman saat kolom kosong dan menghormati status tutup", () => {
+  const def = helpers.normalisasiPengaturanPendaftaran(null);
+  assert.equal(def.dibuka, true);
+  assert.equal(def.judul, "Pendaftaran Anggota Baru HIMPALUBI");
+  assert.equal(def.tombol, "Kirim Pendaftaran");
+
+  const custom = helpers.normalisasiPengaturanPendaftaran({
+    pendaftaran_dibuka: false,
+    pendaftaran_judul: "Open Recruitment Anggota 2026",
+    pendaftaran_info: "Wajib **mahasiswa aktif PLB**.",
+    pendaftaran_pesan_tutup: "Gelombang 1 sudah selesai.",
+    pendaftaran_tombol: "Ajukan Sekarang",
+  });
+  assert.equal(custom.dibuka, false);
+  assert.equal(custom.judul, "Open Recruitment Anggota 2026");
+  assert.equal(custom.info, "Wajib **mahasiswa aktif PLB**.");
+  assert.equal(custom.pesanTutup, "Gelombang 1 sudah selesai.");
+  assert.equal(custom.tombol, "Ajukan Sekarang");
+});
+
+

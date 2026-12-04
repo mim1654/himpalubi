@@ -238,7 +238,7 @@
     }
   </style>
   <link rel="stylesheet" href="../css/tailwind.css?v=1.0">
-  <link rel="stylesheet" href="../css/admin.css?v=1.1">
+  <link rel="stylesheet" href="../css/admin.css?v=1.2">
 </head>
 <body class="admin-shell min-h-screen bg-surface flex flex-col selection:bg-primary-fixed selection:text-on-primary-fixed">
   <script>
@@ -454,7 +454,7 @@
 
               <div class="md:col-span-2">
                 <label for="isi" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Isi Berita</label>
-                <textarea id="isi" name="isi" required rows="6" placeholder="Tuliskan isi artikel berita..." class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"></textarea>
+                <textarea id="isi" name="isi" data-format-tebal="1" required rows="6" placeholder="Tuliskan isi artikel berita..." class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"></textarea>
               </div>
 
               <div>
@@ -527,7 +527,7 @@
 
               <div class="md:col-span-2">
                 <label for="isi-kegiatan" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Deskripsi / Rincian Kegiatan</label>
-                <textarea id="isi-kegiatan" name="isi" required rows="6" placeholder="Tuliskan deskripsi lengkap pelaksanaan kegiatan..." class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"></textarea>
+                <textarea id="isi-kegiatan" name="isi" data-format-tebal="1" required rows="6" placeholder="Tuliskan deskripsi lengkap pelaksanaan kegiatan..." class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"></textarea>
               </div>
 
               <div>
@@ -627,7 +627,7 @@
 
               <div class="md:col-span-3">
                 <label for="deskripsi-program" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Deskripsi / Target Program (Opsional)</label>
-                <textarea id="deskripsi-program" name="deskripsi" rows="3" placeholder="Rincian tujuan dan sasaran program..." class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"></textarea>
+                <textarea id="deskripsi-program" name="deskripsi" data-format-tebal="1" rows="3" placeholder="Rincian tujuan dan sasaran program..." class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"></textarea>
               </div>
 
               <div class="md:col-span-3 flex items-center gap-3 flex-wrap pt-2">
@@ -736,7 +736,7 @@
             <span>Keanggotaan</span>
           </div>
           <h1 class="text-2xl sm:text-3xl font-bold text-on-surface tracking-tight">Kelola Data Anggota</h1>
-          <p class="text-sm text-secondary mt-1">Data anggota biasa dikelompokkan per angkatan di halaman publik.</p>
+          <p class="text-sm text-secondary mt-1">Kelola database anggota untuk sinkronisasi struktur kepengurusan, statistik himpunan, dan pendaftaran.</p>
         </div>
 
         <!-- Form Tambah / Edit Anggota -->
@@ -1004,51 +1004,140 @@
         <div class="mb-6">
           <div class="flex items-center gap-2 text-xs font-semibold text-primary uppercase tracking-wider mb-1">
             <span class="material-symbols-outlined text-[16px]">how_to_reg</span>
-            <span>Verifikasi Calon Anggota</span>
+            <span>Verifikasi &amp; Pengaturan Pendaftaran</span>
           </div>
           <h1 class="text-2xl sm:text-3xl font-bold text-on-surface tracking-tight">Kelola Pendaftaran</h1>
-          <p class="text-sm text-secondary mt-1">Verifikasi formulir pendaftaran anggota baru. Pendaftar yang diterima otomatis ditambahkan ke database Anggota Aktif. Semua isian formulir (termasuk email dan nomor WhatsApp) tersimpan permanen di database dan tidak hilang saat status diubah; klik Detail untuk melihatnya, atau Unduh Excel untuk salinan lengkap.</p>
+          <p class="text-sm text-secondary mt-1">Verifikasi, ubah data, atau hapus pendaftar yang masuk serta atur status buka/tutup, informasi syarat, dan teks halaman pendaftaran anggota.</p>
         </div>
 
-        <div class="bg-surface-container-lowest rounded-2xl border border-surface-container overflow-hidden shadow-sm">
-          <div class="p-4 bg-surface-container-low border-b border-surface-container flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-            <h3 aria-level="2" class="text-sm font-bold text-on-surface">Daftar Pendaftar Masuk</h3>
-            <div class="flex items-center gap-2 flex-wrap">
-              <label for="pilih-status-unduh-pendaftar" class="sr-only">Status yang diunduh</label>
-              <select id="pilih-status-unduh-pendaftar" class="px-3 py-2 bg-surface-container-lowest rounded-xl border border-surface-container text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary min-h-[44px]">
-                <option value="semua">Semua status</option>
-                <option value="Menunggu">Menunggu</option>
-                <option value="Diterima">Diterima</option>
-                <option value="Ditolak">Ditolak</option>
-              </select>
-              <label for="pilih-angkatan-unduh-pendaftar" class="sr-only">Angkatan yang diunduh</label>
-              <input type="text" id="pilih-angkatan-unduh-pendaftar" list="opsi-angkatan-unduh-pendaftar" value="Semua angkatan" placeholder="Ketik angkatan, mis. 2023" autocomplete="off" class="px-3 py-2 w-52 max-w-full bg-surface-container-lowest rounded-xl border border-surface-container text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary min-h-[44px]" aria-describedby="petunjuk-angkatan-unduh-pendaftar">
-              <datalist id="opsi-angkatan-unduh-pendaftar">
-                <option value="Semua angkatan"></option>
-              </datalist>
-              <span id="petunjuk-angkatan-unduh-pendaftar" class="sr-only">Pilih saran yang tersedia atau ketik tahun angkatan secara manual.</span>
-              <button type="button" id="tombol-unduh-excel-pendaftar" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary-fixed hover:bg-primary-fixed-dim text-xs font-semibold text-on-primary-fixed transition-colors min-h-[44px]">
-                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">table_view</span>
-                <span>Unduh Excel (.xlsx)</span>
-              </button>
+        <div class="tab-switch" role="tablist" aria-label="Menu Kelola Pendaftaran">
+          <button type="button" class="tab-btn aktif" data-tab-target="tab-daftar-pendaftar" role="tab" aria-selected="true">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">group_add</span>
+            <span>Daftar Pendaftar Masuk</span>
+          </button>
+          <button type="button" class="tab-btn" data-tab-target="tab-pengaturan-pendaftaran" role="tab" aria-selected="false">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">tune</span>
+            <span>Pengaturan Halaman Pendaftaran</span>
+          </button>
+        </div>
+
+        <div class="tab-panel aktif space-y-6" id="tab-daftar-pendaftar" role="tabpanel">
+          <div class="bg-surface-container-lowest rounded-2xl border border-surface-container overflow-hidden shadow-sm">
+            <div class="p-4 bg-surface-container-low border-b border-surface-container flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <h3 aria-level="2" class="text-sm font-bold text-on-surface">Daftar Pendaftar Masuk</h3>
+              <div class="flex items-center gap-2 flex-wrap">
+                <label for="pilih-status-unduh-pendaftar" class="sr-only">Status yang diunduh</label>
+                <select id="pilih-status-unduh-pendaftar" class="px-3 py-2 bg-surface-container-lowest rounded-xl border border-surface-container text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary min-h-[44px]">
+                  <option value="semua">Semua status</option>
+                  <option value="Menunggu">Menunggu</option>
+                  <option value="Diterima">Diterima</option>
+                  <option value="Ditolak">Ditolak</option>
+                </select>
+                <label for="pilih-angkatan-unduh-pendaftar" class="sr-only">Angkatan yang diunduh</label>
+                <input type="text" id="pilih-angkatan-unduh-pendaftar" list="opsi-angkatan-unduh-pendaftar" value="Semua angkatan" placeholder="Ketik angkatan, mis. 2023" autocomplete="off" class="px-3 py-2 w-52 max-w-full bg-surface-container-lowest rounded-xl border border-surface-container text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary min-h-[44px]" aria-describedby="petunjuk-angkatan-unduh-pendaftar">
+                <datalist id="opsi-angkatan-unduh-pendaftar">
+                  <option value="Semua angkatan"></option>
+                </datalist>
+                <span id="petunjuk-angkatan-unduh-pendaftar" class="sr-only">Pilih saran yang tersedia atau ketik tahun angkatan secara manual.</span>
+                <button type="button" id="tombol-unduh-excel-pendaftar" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary-fixed hover:bg-primary-fixed-dim text-xs font-semibold text-on-primary-fixed transition-colors min-h-[44px]">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">table_view</span>
+                  <span>Unduh Excel (.xlsx)</span>
+                </button>
+              </div>
+            </div>
+            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Tabel pendaftaran">
+              <table class="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr class="bg-surface-container-low border-b border-surface-container text-[11px] font-semibold text-secondary uppercase tracking-wider">
+                    <th scope="col" class="py-3 px-4">Nama Lengkap</th>
+                    <th scope="col" class="py-3 px-4">NIM</th>
+                    <th scope="col" class="py-3 px-4">No. WhatsApp</th>
+                    <th scope="col" class="py-3 px-4">Tanggal Daftar</th>
+                    <th scope="col" class="py-3 px-4">Status</th>
+                    <th scope="col" class="py-3 px-4 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="tabel-pendaftaran" class="divide-y divide-surface-container text-on-surface" aria-live="polite">
+                  <tr><td colspan="6" class="py-4 px-4 text-center text-secondary text-xs">Memuat data pendaftaran...</td></tr>
+                </tbody>
+              </table>
             </div>
           </div>
-          <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Tabel pendaftaran">
-            <table class="w-full text-left border-collapse text-sm">
-              <thead>
-                <tr class="bg-surface-container-low border-b border-surface-container text-[11px] font-semibold text-secondary uppercase tracking-wider">
-                  <th scope="col" class="py-3 px-4">Nama Lengkap</th>
-                  <th scope="col" class="py-3 px-4">NIM</th>
-                  <th scope="col" class="py-3 px-4">No. WhatsApp</th>
-                  <th scope="col" class="py-3 px-4">Tanggal Daftar</th>
-                  <th scope="col" class="py-3 px-4">Status</th>
-                  <th scope="col" class="py-3 px-4 text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody id="tabel-pendaftaran" class="divide-y divide-surface-container text-on-surface" aria-live="polite">
-                <tr><td colspan="6" class="py-4 px-4 text-center text-secondary text-xs">Memuat data pendaftaran...</td></tr>
-              </tbody>
-            </table>
+        </div>
+
+        <div class="tab-panel space-y-6" id="tab-pengaturan-pendaftaran" role="tabpanel" hidden>
+          <div id="pendaftaran-info-sql" class="form-message info hidden" role="status">
+            Kolom pengaturan halaman pendaftaran belum aktif di database Supabase. Jalankan berkas <code>sql/migrasi_tahap26_pengaturan_pendaftaran.sql</code> di SQL Editor Supabase agar perubahan halaman pendaftaran tersimpan permanen.
+          </div>
+          <div id="pesan-pengaturan-pendaftaran" aria-live="polite"></div>
+
+          <div class="bg-surface-container-lowest rounded-2xl p-6 border border-surface-container shadow-sm">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-5 border-b border-surface-container">
+              <div>
+                <h2 class="text-lg font-bold text-on-surface tracking-tight">Tampilan &amp; Status Halaman Pendaftaran</h2>
+                <p class="text-xs text-secondary mt-0.5">Perubahan langsung tampil di halaman Pendaftaran Anggota setelah disimpan.</p>
+              </div>
+              <a href="../pendaftaran.html" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-surface-container-low hover:bg-surface-container border border-surface-container text-xs font-semibold text-on-surface transition-colors min-h-[40px] self-start sm:self-auto">
+                <span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">open_in_new</span>
+                <span>Lihat Halaman Pendaftaran</span>
+              </a>
+            </div>
+
+            <form id="form-pengaturan-pendaftaran" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="md:col-span-2">
+                <label for="pendaftaran_dibuka" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Status Pendaftaran Anggota</label>
+                <select id="pendaftaran_dibuka" name="pendaftaran_dibuka" class="w-full max-w-md px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+                  <option value="true">Dibuka (Formulir Pendaftaran Aktif)</option>
+                  <option value="false">Ditutup (Tampilkan Pengumuman Penutupan)</option>
+                </select>
+                <p class="text-[11px] text-secondary mt-1">Jika ditutup, formulir disembunyikan dan pengunjung hanya melihat pesan penutupan di bawah.</p>
+              </div>
+
+              <div class="md:col-span-2">
+                <label for="pendaftaran_judul" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Judul Halaman Pendaftaran</label>
+                <input type="text" id="pendaftaran_judul" name="pendaftaran_judul" maxlength="160" placeholder="Pendaftaran Anggota Baru HIMPALUBI" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+              </div>
+
+              <div class="md:col-span-2">
+                <label for="pendaftaran_deskripsi" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Deskripsi Singkat di Bawah Judul</label>
+                <textarea id="pendaftaran_deskripsi" name="pendaftaran_deskripsi" data-format-tebal="1" rows="2" maxlength="400" placeholder="Isi formulir pendaftaran di bawah ini..." class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"></textarea>
+              </div>
+
+              <div class="md:col-span-2">
+                <label for="pendaftaran_info" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Informasi &amp; Syarat di Atas Formulir (Opsional)</label>
+                <textarea id="pendaftaran_info" name="pendaftaran_info" data-format-tebal="1" rows="4" maxlength="2000" placeholder="Contoh: Terbuka untuk mahasiswa **Pendidikan Luar Biasa UNIPAR Jember**. Siapkan NIM dan nomor WhatsApp aktif." class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"></textarea>
+                <p class="text-[11px] text-secondary mt-1">Kosongkan bila tidak ingin menampilkan kotak informasi tambahan di atas formulir.</p>
+              </div>
+
+              <div class="md:col-span-2">
+                <label for="pendaftaran_pesan_tutup" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Pesan Saat Pendaftaran Ditutup</label>
+                <textarea id="pendaftaran_pesan_tutup" name="pendaftaran_pesan_tutup" data-format-tebal="1" rows="3" maxlength="1500" placeholder="Pendaftaran anggota baru HIMPALUBI saat ini sedang ditutup..." class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"></textarea>
+              </div>
+
+              <div>
+                <label for="pendaftaran_catatan" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Catatan Bawah Formulir</label>
+                <input type="text" id="pendaftaran_catatan" name="pendaftaran_catatan" maxlength="300" placeholder="Pastikan seluruh data yang diisi telah sesuai..." class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+              </div>
+
+              <div>
+                <label for="pendaftaran_tombol" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Teks Tombol Kirim</label>
+                <input type="text" id="pendaftaran_tombol" name="pendaftaran_tombol" maxlength="60" placeholder="Kirim Pendaftaran" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+              </div>
+
+              <div class="md:col-span-2">
+                <label for="pendaftaran_pesan_sukses" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Pesan Setelah Berhasil Mendaftar</label>
+                <input type="text" id="pendaftaran_pesan_sukses" name="pendaftaran_pesan_sukses" maxlength="300" placeholder="Pendaftaran berhasil dikirim. Tim pengurus akan menghubungi kamu." class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+              </div>
+
+              <div class="md:col-span-2 flex items-center gap-3 flex-wrap pt-2">
+                <button type="submit" class="px-6 py-2.5 rounded-full bg-primary hover:bg-primary-container text-on-primary text-sm font-semibold tracking-wide shadow-sm hover:shadow-md transition-all active:scale-[0.98] min-h-[44px] cursor-pointer">
+                  Simpan Pengaturan Pendaftaran
+                </button>
+                <button type="button" id="batal-pengaturan-pendaftaran" class="hidden px-5 py-2.5 rounded-full bg-surface-container-low hover:bg-surface-container border border-surface-container text-on-surface text-sm font-semibold transition-colors min-h-[44px] cursor-pointer">
+                  Batalkan Perubahan
+                </button>
+              </div>
+            </form>
           </div>
         </div>
 
@@ -1119,7 +1208,7 @@
 
             <div>
               <label for="jawaban-faq" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Jawaban Lengkap</label>
-              <textarea id="jawaban-faq" name="jawaban" required rows="4" placeholder="Tuliskan jawaban yang ringkas dan jelas..." class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"></textarea>
+              <textarea id="jawaban-faq" name="jawaban" data-format-tebal="1" required rows="4" placeholder="Tuliskan jawaban yang ringkas dan jelas..." class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"></textarea>
             </div>
 
             <div>
@@ -1199,7 +1288,7 @@
 
             <div class="md:col-span-2">
               <label for="isi-testimoni" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Kutipan Testimoni</label>
-              <textarea id="isi-testimoni" name="isi" required rows="4" placeholder="Tuliskan pengalaman atau kesan yang berkesan..." class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"></textarea>
+              <textarea id="isi-testimoni" name="isi" data-format-tebal="1" required rows="4" placeholder="Tuliskan pengalaman atau kesan yang berkesan..." class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"></textarea>
             </div>
 
             <div>
@@ -1259,7 +1348,7 @@
         
 
         <div class="set-layout">
-        <nav class="set-nav" aria-label="Kelompok pengaturan"><a href="#set-identitas" class="set-chip" data-set-jump="set-identitas"><span class="material-symbols-outlined" aria-hidden="true">badge</span><span class="set-chip-text"><span class="set-chip-t">Identitas</span><span class="set-chip-d">Nama dan tahun berdiri</span></span></a><a href="#set-beranda" class="set-chip" data-set-jump="set-beranda"><span class="material-symbols-outlined" aria-hidden="true">home</span><span class="set-chip-text"><span class="set-chip-t">Beranda</span><span class="set-chip-d">Lencana, slogan, teks berjalan</span></span></a><a href="#set-tentang" class="set-chip" data-set-jump="set-tentang"><span class="material-symbols-outlined" aria-hidden="true">info</span><span class="set-chip-text"><span class="set-chip-t">Halaman Tentang</span><span class="set-chip-d">Profil, sejarah, visi, misi</span></span></a><a href="#set-layanan" class="set-chip" data-set-jump="set-layanan"><span class="material-symbols-outlined" aria-hidden="true">accessible</span><span class="set-chip-text"><span class="set-chip-t">Layanan inklusi</span><span class="set-chip-d">Kotak di halaman Kegiatan</span></span></a><a href="#set-kontak" class="set-chip" data-set-jump="set-kontak"><span class="material-symbols-outlined" aria-hidden="true">contact_mail</span><span class="set-chip-text"><span class="set-chip-t">Kontak & sosial</span><span class="set-chip-d">Alamat, telepon, tautan</span></span></a></nav>
+        <nav class="set-nav" aria-label="Kelompok pengaturan"><a href="#set-identitas" class="set-chip" data-set-jump="set-identitas"><span class="material-symbols-outlined" aria-hidden="true">badge</span><span class="set-chip-text"><span class="set-chip-t">Identitas</span><span class="set-chip-d">Nama dan tahun berdiri</span></span></a><a href="#set-beranda" class="set-chip" data-set-jump="set-beranda"><span class="material-symbols-outlined" aria-hidden="true">home</span><span class="set-chip-text"><span class="set-chip-t">Beranda</span><span class="set-chip-d">Lencana, slogan, teks berjalan</span></span></a><a href="#set-tentang" class="set-chip" data-set-jump="set-tentang"><span class="material-symbols-outlined" aria-hidden="true">info</span><span class="set-chip-text"><span class="set-chip-t">Halaman Tentang</span><span class="set-chip-d">Profil, sejarah, visi, misi</span></span></a><a href="#set-layanan" class="set-chip" data-set-jump="set-layanan"><span class="material-symbols-outlined" aria-hidden="true">accessible</span><span class="set-chip-text"><span class="set-chip-t">Layanan inklusi</span><span class="set-chip-d">Kotak di halaman Kegiatan</span></span></a><a href="#set-kontak" class="set-chip" data-set-jump="set-kontak"><span class="material-symbols-outlined" aria-hidden="true">contact_mail</span><span class="set-chip-text"><span class="set-chip-t">Kontak & sosial</span><span class="set-chip-d">Alamat, telepon, tautan</span></span></a><a href="#kelola-pendaftaran" class="set-chip" onclick="bukaPengaturanPendaftaran(); return false;"><span class="material-symbols-outlined" aria-hidden="true">how_to_reg</span><span class="set-chip-text"><span class="set-chip-t">Pendaftaran anggota</span><span class="set-chip-d">Buka/tutup &amp; teks formulir</span></span></a></nav>
         <div class="set-main">
         <div id="pesan-pengaturan" aria-live="polite"></div>
 
@@ -1331,27 +1420,27 @@
               <div class="set-grid">
               <div class="md:col-span-2">
                 <label for="tentang" class="set-label">Tentang organisasi</label>
-                <textarea id="tentang" name="tentang" rows="8" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"></textarea>
+                <textarea id="tentang" name="tentang" data-format-tebal="1" rows="8" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"></textarea>
                 
               </div>
 <div class="md:col-span-2">
                 <label for="sejarah" class="set-label">Sejarah organisasi</label>
-                <textarea id="sejarah" name="sejarah" rows="7" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"></textarea>
+                <textarea id="sejarah" name="sejarah" data-format-tebal="1" rows="7" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"></textarea>
                 
               </div>
 <div class="md:col-span-2">
                 <label for="tujuan" class="set-label">Tujuan organisasi</label>
-                <textarea id="tujuan" name="tujuan" aria-describedby="tujuan-hint" rows="5" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"></textarea>
+                <textarea id="tujuan" name="tujuan" data-format-tebal="1" aria-describedby="tujuan-hint" rows="5" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"></textarea>
                 <p class="set-hint" id="tujuan-hint">Satu baris per poin.</p>
               </div>
 <div class="">
                 <label for="visi" class="set-label">Visi organisasi</label>
-                <textarea id="visi" name="visi" rows="4" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"></textarea>
+                <textarea id="visi" name="visi" data-format-tebal="1" rows="4" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"></textarea>
                 
               </div>
 <div class="">
                 <label for="misi" class="set-label">Misi organisasi</label>
-                <textarea id="misi" name="misi" aria-describedby="misi-hint" rows="5" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"></textarea>
+                <textarea id="misi" name="misi" data-format-tebal="1" aria-describedby="misi-hint" rows="5" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"></textarea>
                 <p class="set-hint" id="misi-hint">Satu baris per poin.</p>
               </div>
               </div>
@@ -1370,7 +1459,7 @@
               </div>
 <div class="md:col-span-2">
                 <label for="layanan_deskripsi" class="set-label">Penjelasan layanan</label>
-                <textarea id="layanan_deskripsi" name="layanan_deskripsi" rows="4" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"></textarea>
+                <textarea id="layanan_deskripsi" name="layanan_deskripsi" data-format-tebal="1" rows="4" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"></textarea>
                 
               </div>
 <div class="md:col-span-2">
@@ -1592,7 +1681,7 @@
             </div>
             <div class="md:col-span-2">
               <label for="deskripsi-lomba" class="set-label">Deskripsi lengkap</label>
-              <textarea id="deskripsi-lomba" name="deskripsi" rows="6" maxlength="8000" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"></textarea>
+              <textarea id="deskripsi-lomba" name="deskripsi" data-format-tebal="1" rows="6" maxlength="8000" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"></textarea>
               <p class="set-hint">Kosongkan satu baris untuk membuat paragraf baru.</p>
             </div>
             <div>
@@ -1663,11 +1752,11 @@
 
             <div class="md:col-span-2">
               <label for="deskripsi-kat" class="set-label">Deskripsi</label>
-              <textarea id="deskripsi-kat" name="deskripsi" rows="3" maxlength="2000" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"></textarea>
+              <textarea id="deskripsi-kat" name="deskripsi" data-format-tebal="1" rows="3" maxlength="2000" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"></textarea>
             </div>
             <div class="md:col-span-2">
               <label for="syarat-kat" class="set-label">Syarat</label>
-              <textarea id="syarat-kat" name="syarat" rows="4" maxlength="3000" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"></textarea>
+              <textarea id="syarat-kat" name="syarat" data-format-tebal="1" rows="4" maxlength="3000" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"></textarea>
               <p class="set-hint">Satu syarat per baris.</p>
             </div>
             <div>
@@ -1743,9 +1832,9 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
   <script src="https://cdn.jsdelivr.net/npm/html-docx-js@0.3.1/dist/html-docx.js" integrity="sha384-TtrQp5nveof/QP1+f/OLiEHL3GuOIRyl3IfsGxu5X45VO2vHeT4HRNmQuTR3Ea3w" crossorigin="anonymous"></script>
   <script src="../js/supabaseClient.js?v=5.3"></script>
-  <script src="../js/himpalubi-helpers.js?v=1.3"></script>
-  <script src="../js/public.js?v=6.9"></script>
-  <script src="../js/admin.js?v=7.0"></script>
+  <script src="../js/himpalubi-helpers.js?v=1.4"></script>
+  <script src="../js/public.js?v=7.5"></script>
+  <script src="../js/admin.js?v=7.1"></script>
   <script>
     (async () => {
       // 1. Muat modular Sidebar & Top Navbar
@@ -1848,6 +1937,9 @@
       try {
         muatFormPengaturan();
         pasangFormPengaturan("form-pengaturan");
+        muatFormPengaturanPendaftaran();
+        pasangFormPengaturanPendaftaran("form-pengaturan-pendaftaran");
+        pasangToolbarTebalSemua();
       } catch (e) { console.error(e); }
     })();
   </script>
