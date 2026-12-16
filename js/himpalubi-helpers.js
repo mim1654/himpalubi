@@ -603,7 +603,7 @@
   }
 
   // Mencocokkan penanda **teks tebal** dalam satu baris agar sintaks tidak rusak lintas paragraf.
-  const POLA_TEBAL = /\*\*([^*\n]+?)\*\*/g;
+  const POLA_TEBAL = /\*\*((?:[^*\n]|\*(?!\*))+?)\*\*/g;
 
   function formatTeksDenganTebalHtml(teks, escapeFn, tagClass) {
     const aman = typeof escapeFn === "function" ? escapeFn(teks || "") : escapeHtmlDasar(teks || "");
@@ -616,6 +616,107 @@
 
   function bersihkanPenandaTebal(teks) {
     return String(teks || "").replace(POLA_TEBAL, (penuh, isi) => (isi && isi.trim() ? isi : penuh));
+  }
+
+  function susunBarisTebalDariToken(tokens) {
+    if (!Array.isArray(tokens) || tokens.length === 0) return "";
+    const gabung = [];
+    for (const item of tokens) {
+      const teks = String(item && item.text !== undefined ? item.text : "").replace(/\u00A0/g, " ");
+      if (!teks) continue;
+      const bold = Boolean(item && item.bold);
+      const terakhir = gabung[gabung.length - 1];
+      if (terakhir && terakhir.bold === bold) {
+        terakhir.text += teks;
+      } else {
+        gabung.push({ text: teks, bold });
+      }
+    }
+    return gabung.map(({ text, bold }) => {
+      if (!bold) return text;
+      const cocok = /^([ \t]*)([\s\S]*?)([ \t]*)$/.exec(text);
+      const kiri = cocok ? cocok[1] : "";
+      const isi = cocok ? cocok[2] : text;
+      const kanan = cocok ? cocok[3] : "";
+      if (!isi) return text;
+      return `${kiri}**${isi}**${kanan}`;
+    }).join("");
+  }
+
+  function normalisasiPenandaTebal(teks) {
+    const baris = String(teks || "")
+      .replace(/\r\n?/g, "\n")
+      .replace(/\u00A0/g, " ")
+      .split("\n")
+      .map((line) => {
+        let hasil = line.replace(/[ \t]+$/g, "");
+        hasil = hasil.replace(/\*\*\*\*/g, "");
+        hasil = hasil.replace(POLA_TEBAL, (penuh, isi) => {
+          if (!isi || !isi.trim()) return isi || "";
+          const cocok = /^([ \t]*)([\s\S]*?)([ \t]*)$/.exec(isi);
+          return `${cocok[1]}**${cocok[2]}**${cocok[3]}`;
+        });
+        return hasil.replace(/[ \t]+$/g, "");
+      });
+    return baris.join("\n").replace(/\n{3,}/g, "\n\n").replace(/^\n+|\n+$/g, "");
+  }
+
+  function teksKeHtmlEditorTebal(teks, escapeFn) {
+    const bersih = String(teks || "").replace(/\r\n?/g, "\n");
+    if (!bersih.trim()) return "";
+    const paragraf = bersih.split(/\n+/).filter((p) => p.trim() !== "");
+    return paragraf
+      .map((p) => `<p>${formatTeksDenganTebalHtml(p, escapeFn, "")}</p>`)
+      .join("");
+  }
+
+  function ringkasTeksDenganTebalHtml(teks, panjang = 200, escapeFn = null, tagClass = "") {
+    const esc = typeof escapeFn === "function" ? escapeFn : escapeHtmlDasar;
+    const batas = Math.max(0, Number(panjang) || 0);
+    const sumber = String(teks || "").replace(/\s+/g, " ").trim();
+    if (!sumber) return "";
+
+    const segmen = [];
+    const regex = new RegExp(POLA_TEBAL.source, "g");
+    let indeks = 0;
+    let cocok;
+    while ((cocok = regex.exec(sumber)) !== null) {
+      if (cocok.index > indeks) {
+        segmen.push({ text: sumber.slice(indeks, cocok.index), bold: false });
+      }
+      const isi = cocok[1];
+      if (isi && isi.trim()) {
+        segmen.push({ text: isi, bold: true });
+      } else {
+        segmen.push({ text: cocok[0], bold: false });
+      }
+      indeks = regex.lastIndex;
+    }
+    if (indeks < sumber.length) {
+      segmen.push({ text: sumber.slice(indeks), bold: false });
+    }
+
+    const polos = segmen.map((s) => s.text).join("");
+    let targetLen = polos.length;
+    let terpotong = false;
+    if (polos.length > batas) {
+      terpotong = true;
+      const sub = polos.slice(0, batas);
+      const spasiTerakhir = sub.lastIndexOf(" ");
+      targetLen = spasiTerakhir > batas * 0.6 ? spasiTerakhir : batas;
+    }
+
+    const kelasAttr = tagClass ? ` class="${escapeHtmlDasar(tagClass)}"` : "";
+    let sisa = targetLen;
+    let html = "";
+    for (const s of segmen) {
+      if (sisa <= 0) break;
+      const potong = s.text.slice(0, sisa);
+      sisa -= potong.length;
+      if (!potong) continue;
+      html += s.bold ? `<strong${kelasAttr}>${esc(potong)}</strong>` : esc(potong);
+    }
+    return terpotong ? html.replace(/[ \t]+$/g, "") + "..." : html;
   }
 
   function toggleTeksTebalTextarea(teks, start, end) {
@@ -768,6 +869,10 @@
     hitungStatusSidebarAdmin,
     formatTeksDenganTebalHtml,
     bersihkanPenandaTebal,
+    susunBarisTebalDariToken,
+    normalisasiPenandaTebal,
+    teksKeHtmlEditorTebal,
+    ringkasTeksDenganTebalHtml,
     toggleTeksTebalTextarea,
     parseStatusDibuka,
     normalisasiPengaturanPendaftaran,

@@ -55,7 +55,7 @@ function formatTeksTebalHtml(teks, tagClass = "") {
   }
   const aman = escapeHtml(teks || "");
   const kelasAttr = tagClass ? ` class="${escapeHtml(tagClass)}"` : "";
-  return aman.replace(/\*\*([^*\n]+?)\*\*/g, (penuh, isi) => {
+  return aman.replace(/\*\*((?:[^*\n]|\*(?!\*))+?)\*\*/g, (penuh, isi) => {
     if (!isi || !isi.trim()) return penuh;
     return `<strong${kelasAttr}>${isi}</strong>`;
   });
@@ -66,7 +66,15 @@ function bersihkanTebal(teks) {
   if (Helpers && typeof Helpers.bersihkanPenandaTebal === "function") {
     return Helpers.bersihkanPenandaTebal(teks);
   }
-  return String(teks || "").replace(/\*\*([^*\n]+?)\*\*/g, (penuh, isi) => (isi && isi.trim() ? isi : penuh));
+  return String(teks || "").replace(/\*\*((?:[^*\n]|\*(?!\*))+?)\*\*/g, (penuh, isi) => (isi && isi.trim() ? isi : penuh));
+}
+
+function ringkasTebalHtml(teks, panjang = 200, tagClass = "font-bold text-on-surface") {
+  const Helpers = typeof window !== "undefined" ? window.HimpalubiHelpers : null;
+  if (Helpers && typeof Helpers.ringkasTeksDenganTebalHtml === "function") {
+    return Helpers.ringkasTeksDenganTebalHtml(teks, panjang, escapeHtml, tagClass);
+  }
+  return escapeHtml(ringkas(teks, panjang));
 }
 
 // ================= HALAMAN DETAIL: Berita/Kegiatan =================
@@ -539,7 +547,7 @@ async function muatKegiatanTerbaru(elId) {
             <a href="detail.html?id=${item.id}&kategori=Kegiatan" class="hover:underline">${escapeHtml(item.judul)}</a>
           </h3>
           <p class="text-xs text-secondary mb-4 flex-1 line-clamp-3 leading-relaxed">
-            ${escapeHtml(ringkas(item.isi, 120))}
+            ${ringkasTebalHtml(item.isi, 120)}
           </p>
           <a href="detail.html?id=${item.id}&kategori=Kegiatan" class="text-xs text-primary font-bold inline-flex items-center min-h-[44px] mt-auto hover:underline">
             <span>Lihat Detail Kegiatan</span>
@@ -650,7 +658,7 @@ async function muatHalamanKegiatan(gridId = "daftar-kegiatan-grid", featuredSect
             </h3>
 
             <p class="text-sm sm:text-base text-secondary mb-6 leading-relaxed">
-              ${escapeHtml(ringkas(fItem.isi, 240))}
+              ${ringkasTebalHtml(fItem.isi, 240)}
             </p>
 
             <!-- Key Details Grid -->
@@ -733,7 +741,7 @@ async function muatHalamanKegiatan(gridId = "daftar-kegiatan-grid", featuredSect
           </h3>
 
           <p class="text-xs text-secondary line-clamp-2 mb-4 leading-relaxed">
-            ${escapeHtml(ringkas(item.isi, 120))}
+            ${ringkasTebalHtml(item.isi, 120)}
           </p>
 
           <div class="flex flex-col gap-2 bg-surface-container-low p-3 rounded-xl text-xs text-secondary">
@@ -817,7 +825,7 @@ async function muatHalamanBerita(gridId = "news-grid-container", featuredId = "f
   if (featuredSec && featuredContainer) {
     // Tampilkan isi teks yang mengisi penuh ruang vertikal kartu Sorotan Khusus
     const fullText = (latestItem.isi || "").replace(/\s+/g, " ").trim();
-    const summaryText = ringkas(fullText, 1500);
+    const summaryHtml = ringkasTebalHtml(fullText, 1500);
 
     const kata = fullText.split(/\s+/).filter(Boolean).length;
     const readMin = Math.max(1, Math.ceil(kata / 180));
@@ -874,7 +882,7 @@ async function muatHalamanBerita(gridId = "news-grid-container", featuredId = "f
               <a href="${detailUrl}" class="hover:text-primary-container transition-colors">${escapeHtml(latestItem.judul)}</a>
             </h2>
             <p class="text-sm sm:text-base text-secondary leading-relaxed line-clamp-[8] sm:line-clamp-[9] lg:line-clamp-[10]">
-              ${escapeHtml(summaryText)}
+              ${summaryHtml}
             </p>
           </div>
 
@@ -954,7 +962,7 @@ async function muatHalamanBerita(gridId = "news-grid-container", featuredId = "f
           <a href="detail.html?id=${item.id}&kategori=Berita" class="hover:underline">${escapeHtml(item.judul)}</a>
         </h3>
         <p class="text-xs sm:text-sm text-secondary line-clamp-3 leading-relaxed">
-          ${escapeHtml(ringkas(item.isi, 150))}
+          ${ringkasTebalHtml(item.isi, 150)}
         </p>
       </div>
       <div class="pt-4 mt-4 flex items-center justify-between text-secondary border-t border-surface-container">
@@ -1195,7 +1203,7 @@ async function muatBeritaKartu(elId, batas) {
               <a href="detail.html?id=${utama.id}&kategori=Berita">${escapeHtml(utama.judul)}</a>
             </h3>
             <p class="text-body-md text-secondary mb-4 flex-1 line-clamp-3 leading-relaxed">
-              ${escapeHtml(ringkas(utama.isi, 180))}
+              ${ringkasTebalHtml(utama.isi, 180)}
             </p>
             <a href="detail.html?id=${utama.id}&kategori=Berita" class="text-label-md text-primary font-bold inline-flex items-center gap-1 min-h-[44px] mt-auto hover:underline">
               <span>Baca Artikel Lengkap</span>
@@ -1223,7 +1231,7 @@ async function muatBeritaKartu(elId, batas) {
                   <time datetime="${escapeHtml(item.tanggal || "")}">${formatTanggal(item.tanggal)}</time>
                 </div>
                 <h3 class="news-editorial__item-title">${escapeHtml(item.judul)}</h3>
-                <p class="news-editorial__item-excerpt">${escapeHtml(ringkas(item.isi, 95))}</p>
+                <p class="news-editorial__item-excerpt">${ringkasTebalHtml(item.isi, 95)}</p>
               </div>
             </a>
           `).join("")}
@@ -1259,7 +1267,7 @@ async function muatBeritaKartu(elId, batas) {
             <a href="detail.html?id=${item.id}&kategori=Berita" class="hover:underline">${escapeHtml(item.judul)}</a>
           </h3>
           <p class="text-xs text-secondary mb-4 flex-1 line-clamp-3 leading-relaxed">
-            ${escapeHtml(ringkas(item.isi, 120))}
+            ${ringkasTebalHtml(item.isi, 120)}
           </p>
           <a href="detail.html?id=${item.id}&kategori=Berita" class="text-xs text-primary font-bold inline-flex items-center min-h-[44px] mt-auto hover:underline">
             <span>Baca Artikel</span>
@@ -1678,7 +1686,7 @@ async function muatProgramKerja(elId) {
           <li class="program-row">
             <div>
               <h3>${escapeHtml(p.nama_program)}</h3>
-              ${p.deskripsi ? `<p>${formatTeksTebalHtml(p.deskripsi)}</p>` : ""}
+              ${p.deskripsi ? `<p>${escapeHtml(p.deskripsi)}</p>` : ""}
             </div>
             <div class="program-row__status">${badgeStatusProgram(p.status)}</div>
           </li>
@@ -1872,7 +1880,7 @@ async function muatTentangHalaman(elId) {
     return;
   }
   const paragraf = (data.tentang || "").split(/\n+/).filter(Boolean);
-  el.innerHTML = paragraf.map(p => `<p>${formatTeksTebalHtml(p)}</p>`).join("") || `<p>Informasi belum tersedia.</p>`;
+  el.innerHTML = paragraf.map(p => `<p>${escapeHtml(p)}</p>`).join("") || `<p>Informasi belum tersedia.</p>`;
 }
 
 // ================= BERANDA: Tentang (ringkas) =================
@@ -2074,7 +2082,7 @@ async function muatSejarahTujuan(sejarahElId, tujuanElId) {
 
   if (elSejarah) {
     if (data.sejarah) {
-      const paragraf = data.sejarah.split(/\n+/).filter(Boolean).map(p => `<p>${formatTeksTebalHtml(p)}</p>`).join("");
+      const paragraf = data.sejarah.split(/\n+/).filter(Boolean).map(p => `<p>${escapeHtml(p)}</p>`).join("");
       elSejarah.innerHTML = paragraf;
     } else {
       elSejarah.innerHTML = "";
@@ -2085,7 +2093,7 @@ async function muatSejarahTujuan(sejarahElId, tujuanElId) {
 
   if (elTujuan) {
     if (data.tujuan) {
-      const poin = data.tujuan.split(/\n+/).filter(Boolean).map(t => `<li>${formatTeksTebalHtml(t)}</li>`).join("");
+      const poin = data.tujuan.split(/\n+/).filter(Boolean).map(t => `<li>${escapeHtml(t)}</li>`).join("");
       elTujuan.innerHTML = `<ul>${poin}</ul>`;
       const bagian = elTujuan.closest("section");
       if (bagian) bagian.hidden = false;
@@ -2108,13 +2116,13 @@ async function muatVisiMisi(elId) {
   }
   const butirMisi = String(data.misi || "").split(/\n+/).map(t => t.trim()).filter(Boolean);
   const misiHtml = butirMisi.length > 1
-    ? `<ol class="misi-list">${butirMisi.map(t => `<li><span>${formatTeksTebalHtml(t.replace(/^\s*(\d+[.)]|[-•*])\s*/, ""))}</span></li>`).join("")}</ol>`
-    : `<p class="prose-himp" style="margin:0">${formatTeksTebalHtml(butirMisi[0] || "Belum diisi.")}</p>`;
+    ? `<ol class="misi-list">${butirMisi.map(t => `<li><span>${escapeHtml(t.replace(/^\s*(\d+[.)]|[-•*])\s*/, ""))}</span></li>`).join("")}</ol>`
+    : `<p class="prose-himp" style="margin:0">${escapeHtml(butirMisi[0] || "Belum diisi.")}</p>`;
   el.innerHTML = `
     <div class="visimisi">
       <div>
         <h2>Visi</h2>
-        <p class="visimisi__visi">${formatTeksTebalHtml(data.visi || "Belum diisi.")}</p>
+        <p class="visimisi__visi">${escapeHtml(data.visi || "Belum diisi.")}</p>
       </div>
       <div>
         <h2>Misi</h2>
@@ -2152,7 +2160,7 @@ async function muatFaqHalaman(elId) {
   el.innerHTML = data.map((f, i) => `
     <details class="faq-item"${i === 0 ? " open" : ""}>
       <summary>${escapeHtml(f.pertanyaan)}</summary>
-      <div class="faq-jawaban">${formatTeksTebalHtml(f.jawaban).replace(/\n/g, "<br>")}</div>
+      <div class="faq-jawaban">${escapeHtml(f.jawaban).replace(/\n/g, "<br>")}</div>
     </details>
   `).join("");
 }
@@ -2171,7 +2179,7 @@ async function muatFaqKegiatan(elId) {
         <span>${escapeHtml(f.pertanyaan)}</span>
         <span class="material-symbols-outlined faq-icon transition-transform duration-200 text-secondary" aria-hidden="true">expand_more</span>
       </button>
-      <div id="faq-kegiatan-${i}" class="faq-content hidden px-5 pb-5 text-xs sm:text-sm text-secondary leading-relaxed border-t border-surface-container pt-3">${formatTeksTebalHtml(f.jawaban).replace(/\n/g, "<br>")}</div>
+      <div id="faq-kegiatan-${i}" class="faq-content hidden px-5 pb-5 text-xs sm:text-sm text-secondary leading-relaxed border-t border-surface-container pt-3">${escapeHtml(f.jawaban).replace(/\n/g, "<br>")}</div>
     </div>
   `).join("");
 }
@@ -2192,7 +2200,7 @@ async function muatLayananInklusi() {
   if (data.layanan_judul) setTeksAman("layanan-judul", data.layanan_judul);
   if (data.layanan_deskripsi) {
     const descEl = document.getElementById("layanan-deskripsi");
-    if (descEl) descEl.innerHTML = formatTeksTebalHtml(data.layanan_deskripsi);
+    if (descEl) descEl.textContent = data.layanan_deskripsi;
   }
   if (data.layanan_kontak_label) setTeksAman("layanan-label", data.layanan_kontak_label.replace(/:?\s*$/, ":"));
 
@@ -2256,7 +2264,7 @@ async function muatTestimoniBeranda(elId) {
   }
   el.innerHTML = data.map((t) => `
     <figure class="min-w-0 flex flex-col justify-between gap-5 p-6 rounded-2xl bg-surface-container-lowest border border-surface-container shadow-xs">
-      <blockquote class="text-body-md text-on-surface leading-relaxed">&ldquo;${formatTeksTebalHtml(t.isi)}&rdquo;</blockquote>
+      <blockquote class="text-body-md text-on-surface leading-relaxed">&ldquo;${escapeHtml(t.isi)}&rdquo;</blockquote>
       <figcaption class="flex items-center gap-3">
         <div class="w-11 h-11 rounded-full overflow-hidden bg-primary-fixed text-on-primary-fixed flex items-center justify-center font-bold shrink-0">
           ${t.foto_url ? `<img src="${urlGambarAman(t.foto_url)}" alt="" class="w-full h-full object-cover" loading="lazy" onerror="this.remove()">` : escapeHtml(initial(t.nama))}
@@ -2401,7 +2409,7 @@ function terapkanTampilanPenutupanPendaftaran(form, cfg) {
   _statusPendaftaranTerbuka = false;
   if (tutupIsi) {
     const teksTutup = (cfg && cfg.pesanTutup) || "Pendaftaran anggota baru periode ini sedang ditutup sementara. Pantau pengumuman pembukaan berikutnya melalui halaman Berita atau media sosial resmi HIMPALUBI.";
-    tutupIsi.innerHTML = teksTutup.split(/\n+/).filter(Boolean).map(p => `<p>${formatTeksTebalHtml(p)}</p>`).join("");
+    tutupIsi.innerHTML = teksTutup.split(/\n+/).filter(Boolean).map(p => `<p>${escapeHtml(p)}</p>`).join("");
   }
   terapkanVisibilitasPendaftaran(true)(tutupNotice);
   if (infoIsi) infoIsi.innerHTML = "";
@@ -2499,12 +2507,12 @@ async function muatPengaturanPendaftaran(paksaSegar = false) {
     if (!state.tampilForm && (!data?.pendaftaran_deskripsi || !String(data.pendaftaran_deskripsi).trim())) {
       deskEl.textContent = "Pendaftaran anggota baru Himpunan Mahasiswa Pendidikan Luar Biasa Universitas PGRI Argopuro Jember saat ini sedang ditutup.";
     } else if (cfg.deskripsi) {
-      deskEl.innerHTML = formatTeksTebalHtml(cfg.deskripsi, "font-bold text-white");
+      deskEl.textContent = cfg.deskripsi;
     }
   }
 
   const catatanEl = document.getElementById("pendaftaran-catatan-form");
-  if (catatanEl && cfg.catatan) catatanEl.innerHTML = formatTeksTebalHtml(cfg.catatan, "font-bold text-on-surface");
+  if (catatanEl && cfg.catatan) catatanEl.textContent = cfg.catatan;
 
   const labelBtnEl = document.getElementById("btn-submit-pendaftaran-label");
   if (labelBtnEl && cfg.tombol) labelBtnEl.textContent = cfg.tombol;
@@ -2520,7 +2528,7 @@ async function muatPengaturanPendaftaran(paksaSegar = false) {
   terapkanVisibilitasPendaftaran(false)(tutupNotice);
   if (infoBox && infoIsi) {
     if (state.tampilInfo && cfg.info) {
-      infoIsi.innerHTML = cfg.info.split(/\n+/).filter(Boolean).map(p => `<p>${formatTeksTebalHtml(p)}</p>`).join("");
+      infoIsi.innerHTML = cfg.info.split(/\n+/).filter(Boolean).map(p => `<p>${escapeHtml(p)}</p>`).join("");
       terapkanVisibilitasPendaftaran(true)(infoBox);
     } else {
       infoIsi.innerHTML = "";
@@ -3488,7 +3496,7 @@ function statusLomba(l) {
 
 function paragrafLomba(teks) {
   return String(teks || "").split(/\n{2,}/).map(p => p.trim()).filter(Boolean)
-    .map(p => `<p>${formatTeksTebalHtml(p).replace(/\n/g, "<br>")}</p>`).join("");
+    .map(p => `<p>${escapeHtml(p).replace(/\n/g, "<br>")}</p>`).join("");
 }
 
 function htmlMetaLomba(l) {
@@ -3524,9 +3532,9 @@ function htmlKategoriLomba(k, lombaDibuka) {
   return `
     <li class="lomba-kartu">
       <h3>${escapeHtml(k.nama)}</h3>
-      ${k.deskripsi ? `<p>${formatTeksTebalHtml(k.deskripsi)}</p>` : ""}
+      ${k.deskripsi ? `<p>${escapeHtml(k.deskripsi)}</p>` : ""}
       ${info.length ? `<ul class="lomba-meta">${info.join("")}</ul>` : ""}
-      ${syarat.length ? `<ul class="lomba-syarat">${syarat.map(s => `<li>${formatTeksTebalHtml(s)}</li>`).join("")}</ul>` : ""}
+      ${syarat.length ? `<ul class="lomba-syarat">${syarat.map(s => `<li>${escapeHtml(s)}</li>`).join("")}</ul>` : ""}
       <div class="lomba-aksi">
         ${juknis ? `<a class="lomba-tombol" href="${escapeHtml(tautanUnduhDrive(juknis))}" target="_blank" rel="noopener noreferrer"><span class="material-symbols-outlined" aria-hidden="true">download</span><span>Unduh juknis</span><span class="sr-only"> ${escapeHtml(k.nama)} (buka di tab baru)</span></a>` : ""}
         ${form && lombaDibuka ? `<a class="lomba-tombol lomba-tombol--utama" href="${escapeHtml(form)}" target="_blank" rel="noopener noreferrer"><span>Daftar</span><span class="sr-only"> ${escapeHtml(k.nama)} (buka di tab baru)</span></a>` : ""}

@@ -476,5 +476,52 @@ test("tentukanTampilanPendaftaran menyembunyikan formulir saat ditutup atau gaga
   assert.equal(saatBuka.tampilInfo, true);
 });
 
+test("helper editor tebal visual menyusun token, menormalisasi spasi, mengonversi HTML, dan meringkas aman", () => {
+  // Menggabungkan token tebal berdekatan & memindahkan spasi tepi keluar penanda **
+  const baris = helpers.susunBarisTebalDariToken([
+    { text: "Halo ", bold: false },
+    { text: "HIMPA", bold: true },
+    { text: "LUBI ", bold: true },
+    { text: "biasa ", bold: false },
+    { text: "   ", bold: true },
+    { text: "UNIPAR", bold: true },
+  ]);
+  assert.equal(baris, "Halo **HIMPALUBI** biasa    **UNIPAR**");
+
+  // Normalisasi CRLF, nbsp, dan batas baris
+  assert.equal(
+    helpers.normalisasiPenandaTebal("Baris **satu **\r\n\r\n\r\n**dua**\u00A0akhir  \n"),
+    "Baris **satu**\n\n**dua** akhir"
+  );
+
+  // Konversi teks ke HTML editor dengan escape XSS
+  assert.equal(
+    helpers.teksKeHtmlEditorTebal("Awal **<script>x</script>**\n\nParagraf kedua"),
+    "<p>Awal <strong>&lt;script&gt;x&lt;/script&gt;</strong></p><p>Paragraf kedua</p>"
+  );
+  assert.equal(helpers.teksKeHtmlEditorTebal("   \n  "), "");
+
+  // Tanda bintang tunggal di dalam teks tebal tetap terbaca
+  assert.equal(
+    helpers.formatTeksDenganTebalHtml("Rumus **2 * 3 = 6** benar."),
+    "Rumus <strong>2 * 3 = 6</strong> benar."
+  );
+
+  // Ringkasan menjaga tag <strong> tetap tertutup saat terpotong di tengah frasa tebal
+  const ringkas = helpers.ringkasTeksDenganTebalHtml(
+    "Acara **Pendidikan Inklusif Nasional** berlangsung meriah di Jember.",
+    26,
+    null,
+    "font-bold"
+  );
+  assert.equal(ringkas, 'Acara <strong class="font-bold">Pendidikan Inklusif</strong>...');
+  assert.ok(!ringkas.includes("**"));
+
+  // Ringkasan aman terhadap HTML injection
+  const ringkasXss = helpers.ringkasTeksDenganTebalHtml("**<b>halo</b>** dunia", 50);
+  assert.equal(ringkasXss, "<strong>&lt;b&gt;halo&lt;/b&gt;</strong> dunia");
+});
+
+
 
 

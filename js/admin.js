@@ -50,51 +50,167 @@ function urlTautanAman(u) {
   } catch (e) { return ""; }
 }
 
-// ================= EDITOR FORMAT TEBAL (**kata**) =================
+// ================= EDITOR FORMAT TEBAL VISUAL (BERITA & KEGIATAN) =================
+const TAG_BLOK_EDITOR_TEBAL = new Set(["P", "DIV", "H1", "H2", "H3", "H4", "H5", "H6", "LI", "BLOCKQUOTE", "SECTION", "ARTICLE"]);
+const TAG_ABAI_EDITOR_TEBAL = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE", "IFRAME", "OBJECT", "EMBED"]);
+
 function formatTeksTebalDocx(teks) {
   if (typeof HimpalubiHelpers !== "undefined" && typeof HimpalubiHelpers.formatTeksDenganTebalHtml === "function") {
     return HimpalubiHelpers.formatTeksDenganTebalHtml(teks, escapeHtml, "");
   }
-  return escapeHtml(teks || "").replace(/\*\*([^*\n]+?)\*\*/g, (penuh, isi) => (isi && isi.trim() ? `<strong>${isi}</strong>` : penuh));
+  return escapeHtml(teks || "").replace(/\*\*((?:[^*\n]|\*(?!\*))+?)\*\*/g, (penuh, isi) => (isi && isi.trim() ? `<strong>${isi}</strong>` : penuh));
 }
 
-function _toggleTebalTextareaFallback(teks, start, end) {
-  const nilai = String(teks || "");
-  const awal = Math.max(0, Math.min(Number(start) || 0, nilai.length));
-  const akhir = Math.max(awal, Math.min(Number(end) || awal, nilai.length));
-  if (awal === akhir) {
-    const placeholder = "teks tebal";
-    return { value: nilai.slice(0, awal) + `**${placeholder}**` + nilai.slice(akhir), selectionStart: awal + 2, selectionEnd: awal + 2 + placeholder.length };
+function _susunBarisTebalFallback(tokens) {
+  const gabung = [];
+  for (const item of tokens || []) {
+    const teks = String(item?.text ?? "").replace(/\u00A0/g, " ");
+    if (!teks) continue;
+    const bold = Boolean(item?.bold);
+    const akhir = gabung[gabung.length - 1];
+    if (akhir && akhir.bold === bold) akhir.text += teks;
+    else gabung.push({ text: teks, bold });
   }
-  const terpilih = nilai.slice(awal, akhir);
-  if (terpilih.length > 4 && terpilih.startsWith("**") && terpilih.endsWith("**") && !terpilih.slice(2, -2).includes("**")) {
-    const dalam = terpilih.slice(2, -2);
-    return { value: nilai.slice(0, awal) + dalam + nilai.slice(akhir), selectionStart: awal, selectionEnd: awal + dalam.length };
-  }
-  if (awal >= 2 && nilai.slice(awal - 2, awal) === "**" && nilai.slice(akhir, akhir + 2) === "**") {
-    return { value: nilai.slice(0, awal - 2) + terpilih + nilai.slice(akhir + 2), selectionStart: awal - 2, selectionEnd: akhir - 2 };
-  }
-  return { value: nilai.slice(0, awal) + `**${terpilih}**` + nilai.slice(akhir), selectionStart: awal + 2, selectionEnd: akhir + 2 };
+  return gabung.map(({ text, bold }) => {
+    if (!bold) return text;
+    const m = /^([ \t]*)([\s\S]*?)([ \t]*)$/.exec(text);
+    return m && m[2] ? `${m[1]}**${m[2]}**${m[3]}` : text;
+  }).join("");
 }
 
-function terapkanFormatTebalPadaTextarea(textarea) {
-  if (!textarea || textarea.disabled) return;
-  const fn = (typeof HimpalubiHelpers !== "undefined" && typeof HimpalubiHelpers.toggleTeksTebalTextarea === "function")
-    ? HimpalubiHelpers.toggleTeksTebalTextarea
-    : _toggleTebalTextareaFallback;
-  const hasil = fn(textarea.value, textarea.selectionStart, textarea.selectionEnd);
-  textarea.value = hasil.value;
-  textarea.focus();
-  if (typeof textarea.setSelectionRange === "function") {
-    textarea.setSelectionRange(hasil.selectionStart, hasil.selectionEnd);
+function _teksKeHtmlEditor(teks) {
+  if (typeof HimpalubiHelpers !== "undefined" && typeof HimpalubiHelpers.teksKeHtmlEditorTebal === "function") {
+    return HimpalubiHelpers.teksKeHtmlEditorTebal(teks, escapeHtml);
   }
-  textarea.dispatchEvent(new Event("input", { bubbles: true }));
+  const bersih = String(teks || "").replace(/\r\n?/g, "\n");
+  if (!bersih.trim()) return "";
+  return bersih.split(/\n+/).filter((p) => p.trim() !== "")
+    .map((p) => `<p>${formatTeksTebalDocx(p)}</p>`)
+    .join("");
+}
+
+function _serializeNodeEditorTebal(root) {
+  if (!root) return "";
+  const susun = (typeof HimpalubiHelpers !== "undefined" && typeof HimpalubiHelpers.susunBarisTebalDariToken === "function")
+    ? HimpalubiHelpers.susunBarisTebalDariToken
+    : _susunBarisTebalFallback;
+  const barisList = [];
+  let barisAktif = [];
+
+  const tutupBaris = () => {
+    barisList.push(susun(barisAktif));
+    barisAktif = [];
+  };
+
+  const telusuri = (node, dalamBold) => {
+    if (!node) return;
+    if (node.nodeType === 3) {
+      barisAktif.push({ text: node.nodeValue || "", bold: dalamBold });
+      return;
+    }
+    if (node.nodeType !== 1) return;
+    const tag = node.tagName.toUpperCase();
+    if (TAG_ABAI_EDITOR_TEBAL.has(tag)) return;
+    if (tag === "BR") {
+      tutupBaris();
+      return;
+    }
+
+    const fw = (node.style && node.style.fontWeight ? String(node.style.fontWeight) : "").trim().toLowerCase();
+    const fwNum = parseInt(fw, 10);
+    let boldBerikut = dalamBold;
+    if (tag === "STRONG" || tag === "B" || fw === "bold" || fw === "bolder" || (!isNaN(fwNum) && fwNum >= 600)) {
+      boldBerikut = true;
+    } else if (fw === "normal" || (!isNaN(fwNum) && fwNum > 0 && fwNum < 600)) {
+      boldBerikut = false;
+    }
+
+    if (TAG_BLOK_EDITOR_TEBAL.has(tag)) {
+      if (barisAktif.length > 0) tutupBaris();
+      const anak = Array.from(node.childNodes);
+      if (anak.length === 1 && anak[0].nodeName === "BR") return;
+      anak.forEach((child, idx) => {
+        // Abaikan <br> penutup otomatis browser di akhir blok teks.
+        if (idx === anak.length - 1 && child.nodeName === "BR" && barisAktif.length > 0) return;
+        telusuri(child, boldBerikut);
+      });
+      if (barisAktif.length > 0) tutupBaris();
+      return;
+    }
+
+    Array.from(node.childNodes).forEach((child) => telusuri(child, boldBerikut));
+  };
+
+  Array.from(root.childNodes).forEach((child) => telusuri(child, false));
+  if (barisAktif.length > 0) tutupBaris();
+
+  const gabung = barisList
+    .map((b) => b.replace(/[ \t]+$/g, ""))
+    .filter((b) => b.trim() !== "")
+    .join("\n\n");
+
+  if (typeof HimpalubiHelpers !== "undefined" && typeof HimpalubiHelpers.normalisasiPenandaTebal === "function") {
+    return HimpalubiHelpers.normalisasiPenandaTebal(gabung);
+  }
+  return gabung;
+}
+
+function _nodeDiDalamTebal(node, batas) {
+  let cur = node && node.nodeType === 3 ? node.parentElement : node;
+  while (cur && cur !== batas) {
+    const tag = (cur.tagName || "").toUpperCase();
+    const fw = (cur.style && cur.style.fontWeight ? String(cur.style.fontWeight) : "").trim().toLowerCase();
+    const fwNum = parseInt(fw, 10);
+    if (tag === "STRONG" || tag === "B" || fw === "bold" || fw === "bolder" || (!isNaN(fwNum) && fwNum >= 600)) return true;
+    if (fw === "normal" || (!isNaN(fwNum) && fwNum > 0 && fwNum < 600)) return false;
+    cur = cur.parentElement;
+  }
+  return false;
+}
+
+function sinkronkanEditorDariTextarea(textarea) {
+  if (textarea && typeof textarea._sinkronDariNilai === "function") {
+    textarea._sinkronDariNilai();
+  }
+}
+
+function sinkronkanTextareaDariEditor(textarea) {
+  if (textarea && typeof textarea._sinkronKeNilai === "function") {
+    textarea._sinkronKeNilai();
+  }
+}
+
+function fokuskanEditorTebal(textarea) {
+  if (!textarea) return;
+  if (textarea._editorTebal) textarea._editorTebal.focus();
+  else textarea.focus();
+}
+
+function _bungkusSeleksiRangeFallback(editor) {
+  const sel = window.getSelection();
+  if (!sel || sel.rangeCount === 0) return;
+  const range = sel.getRangeAt(0);
+  if (range.collapsed || !editor.contains(range.commonAncestorContainer)) return;
+  const frag = range.extractContents();
+  const strong = document.createElement("strong");
+  strong.appendChild(frag);
+  range.insertNode(strong);
+  const baru = document.createRange();
+  baru.selectNodeContents(strong);
+  sel.removeAllRanges();
+  sel.addRange(baru);
 }
 
 function pasangToolbarTebalSemua() {
   document.querySelectorAll("textarea[data-format-tebal]").forEach((textarea) => {
     if (textarea.dataset.toolbarTebalTerpasang === "1") return;
     textarea.dataset.toolbarTebalTerpasang = "1";
+
+    const wajibAsli = textarea.hasAttribute("required");
+    if (wajibAsli) textarea.dataset.wajibIsi = "1";
+
+    const wrap = document.createElement("div");
+    wrap.className = "editor-tebal-wrap";
 
     const bar = document.createElement("div");
     bar.className = "editor-tebal-toolbar";
@@ -105,23 +221,246 @@ function pasangToolbarTebalSemua() {
     btn.type = "button";
     btn.className = "editor-tebal-btn";
     btn.title = "Tebalkan teks pilihan (Ctrl+B)";
-    btn.setAttribute("aria-label", "Tebalkan teks pilihan");
+    btn.setAttribute("aria-label", "Tebal");
+    btn.setAttribute("aria-pressed", "false");
     btn.innerHTML = `<span class="material-symbols-outlined" aria-hidden="true">format_bold</span><span>Tebal</span>`;
 
     const hint = document.createElement("span");
     hint.className = "editor-tebal-hint";
-    hint.innerHTML = `Pilih teks lalu klik <strong>Tebal</strong> (Ctrl+B), atau tulis <code>**kata**</code>`;
+    hint.innerHTML = `Blok teks lalu klik <strong>Tebal</strong> (Ctrl+B)`;
 
     bar.append(btn, hint);
-    textarea.parentNode?.insertBefore(bar, textarea);
 
-    btn.addEventListener("click", () => terapkanFormatTebalPadaTextarea(textarea));
-    textarea.addEventListener("keydown", (e) => {
+    const editor = document.createElement("div");
+    editor.className = "editor-tebal-area";
+    editor.contentEditable = "true";
+    editor.spellcheck = true;
+    editor.setAttribute("role", "textbox");
+    editor.setAttribute("aria-multiline", "true");
+    if (wajibAsli) editor.setAttribute("aria-required", "true");
+    if (textarea.id) editor.id = `editor-${textarea.id}`;
+    editor.dataset.placeholder = textarea.getAttribute("placeholder") || "Tuliskan isi konten...";
+
+    if (textarea.id) {
+      const label = document.querySelector(`label[for="${textarea.id}"]`);
+      if (label) {
+        if (!label.id) label.id = `label-${textarea.id}`;
+        editor.setAttribute("aria-labelledby", label.id);
+        label.addEventListener("click", (e) => {
+          e.preventDefault();
+          editor.focus();
+        });
+      }
+    }
+
+    wrap.append(bar, editor);
+    textarea.parentNode?.insertBefore(wrap, textarea);
+
+    textarea.hidden = true;
+    textarea.classList.add("hidden");
+    textarea.tabIndex = -1;
+    textarea.removeAttribute("required");
+    textarea.setAttribute("aria-hidden", "true");
+    textarea._editorTebal = editor;
+
+    let savedRange = null;
+    let rangeSaatTekan = null;
+
+    const perbaruiPlaceholder = () => {
+      editor.classList.toggle("kosong", _serializeNodeEditorTebal(editor).trim() === "");
+    };
+
+    const simpanSeleksi = () => {
+      const sel = window.getSelection();
+      if (!sel || sel.rangeCount === 0) return;
+      const range = sel.getRangeAt(0);
+      if (editor.contains(range.commonAncestorContainer)) {
+        savedRange = range.cloneRange();
+      }
+    };
+
+    const perbaruiStatusTombol = () => {
+      const sel = window.getSelection();
+      const diDalam = document.activeElement === editor || (sel && sel.rangeCount > 0 && editor.contains(sel.getRangeAt(0).commonAncestorContainer));
+      if (!diDalam) {
+        btn.setAttribute("aria-pressed", "false");
+        btn.classList.remove("aktif");
+        return;
+      }
+      let aktif = false;
+      try {
+        aktif = document.queryCommandState("bold");
+      } catch (_) {
+        if (sel && sel.rangeCount > 0) aktif = _nodeDiDalamTebal(sel.anchorNode, editor);
+      }
+      btn.setAttribute("aria-pressed", aktif ? "true" : "false");
+      btn.classList.toggle("aktif", aktif);
+    };
+
+    const sinkronKeTextarea = (picuEvent = false) => {
+      const nilaiBaru = _serializeNodeEditorTebal(editor);
+      if (textarea.value !== nilaiBaru) {
+        textarea.value = nilaiBaru;
+        if (picuEvent) textarea.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+      perbaruiPlaceholder();
+    };
+
+    const sinkronDariTextarea = () => {
+      editor.innerHTML = _teksKeHtmlEditor(textarea.value);
+      savedRange = null;
+      rangeSaatTekan = null;
+      perbaruiPlaceholder();
+      perbaruiStatusTombol();
+    };
+
+    textarea._sinkronKeNilai = () => sinkronKeTextarea(false);
+    textarea._sinkronDariNilai = sinkronDariTextarea;
+
+    const tempatkanKursorAkhir = () => {
+      const sel = window.getSelection();
+      if (!sel) return;
+      if (editor.childNodes.length === 0) {
+        editor.innerHTML = "<p><br></p>";
+      }
+      const range = document.createRange();
+      const target = editor.lastElementChild || editor;
+      if (target.childNodes.length === 1 && target.firstChild.nodeName === "BR") {
+        range.setStart(target, 0);
+      } else {
+        range.selectNodeContents(target);
+        range.collapse(false);
+      }
+      sel.removeAllRanges();
+      sel.addRange(range);
+      savedRange = range.cloneRange();
+    };
+
+    const pulihkanSeleksi = (kandidat) => {
+      const sel = window.getSelection();
+      if (!sel) return;
+      const pakai = kandidat && editor.contains(kandidat.commonAncestorContainer) ? kandidat : savedRange;
+      if (pakai && editor.contains(pakai.commonAncestorContainer)) {
+        try {
+          sel.removeAllRanges();
+          sel.addRange(pakai);
+          return;
+        } catch (_) {}
+      }
+      if (sel.rangeCount === 0 || !editor.contains(sel.getRangeAt(0).commonAncestorContainer)) {
+        tempatkanKursorAkhir();
+      }
+    };
+
+    const toggleTebal = (kandidatRange = null) => {
+      if (textarea.disabled) return;
+      editor.focus();
+      try { document.execCommand("defaultParagraphSeparator", false, "p"); } catch (_) {}
+      const sel = window.getSelection();
+      const sedangDiDalam = sel && sel.rangeCount > 0 && editor.contains(sel.getRangeAt(0).commonAncestorContainer);
+      const punyaSeleksiAktif = sedangDiDalam && !sel.getRangeAt(0).collapsed;
+      if (!punyaSeleksiAktif) {
+        if (kandidatRange || (savedRange && !savedRange.collapsed)) {
+          pulihkanSeleksi(kandidatRange);
+        } else if (!sedangDiDalam) {
+          pulihkanSeleksi(null);
+        } else if (editor.childNodes.length === 0) {
+          tempatkanKursorAkhir();
+        }
+      }
+
+      let berhasil = false;
+      try {
+        berhasil = document.execCommand("bold", false, null);
+      } catch (_) {}
+      if (!berhasil) {
+        _bungkusSeleksiRangeFallback(editor);
+      }
+
+      simpanSeleksi();
+      sinkronKeTextarea(true);
+      perbaruiStatusTombol();
+    };
+
+    // Simpan seleksi sebelum fokus berpindah saat tombol ditekan (desktop & ponsel).
+    btn.addEventListener("pointerdown", () => {
+      rangeSaatTekan = savedRange ? savedRange.cloneRange() : null;
+    });
+    btn.addEventListener("mousedown", (e) => {
+      e.preventDefault();
+      rangeSaatTekan = savedRange ? savedRange.cloneRange() : null;
+    });
+    btn.addEventListener("click", () => {
+      const kandidat = rangeSaatTekan;
+      rangeSaatTekan = null;
+      toggleTebal(kandidat);
+    });
+
+    editor.addEventListener("keydown", (e) => {
       if ((e.ctrlKey || e.metaKey) && !e.altKey && String(e.key || "").toLowerCase() === "b") {
         e.preventDefault();
-        terapkanFormatTebalPadaTextarea(textarea);
+        toggleTebal(null);
       }
     });
+
+    editor.addEventListener("input", () => {
+      simpanSeleksi();
+      sinkronKeTextarea(true);
+      perbaruiStatusTombol();
+    });
+
+    editor.addEventListener("paste", (e) => {
+      e.preventDefault();
+      const dt = e.clipboardData || window.clipboardData;
+      const htmlPaste = dt ? dt.getData("text/html") : "";
+      const textPaste = dt ? dt.getData("text/plain") : "";
+      let sumber = "";
+      if (htmlPaste) {
+        try {
+          const doc = new DOMParser().parseFromString(htmlPaste, "text/html");
+          sumber = _serializeNodeEditorTebal(doc.body);
+        } catch (_) {}
+      }
+      if (!sumber && textPaste) {
+        sumber = textPaste.replace(/\r\n?/g, "\n");
+      }
+      const baris = sumber.split(/\n+/).map((b) => b.replace(/[ \t]+$/g, "")).filter((b) => b.trim() !== "");
+      if (baris.length === 0) return;
+      const htmlAman = baris.map((b) => formatTeksTebalDocx(b)).join("<br><br>");
+      let tersisip = false;
+      try {
+        tersisip = document.execCommand("insertHTML", false, htmlAman);
+      } catch (_) {}
+      if (!tersisip) {
+        try { document.execCommand("insertText", false, baris.join("\n\n")); } catch (_) {}
+      }
+      simpanSeleksi();
+      sinkronKeTextarea(true);
+      perbaruiStatusTombol();
+    });
+
+    ["keyup", "mouseup", "touchend", "focus"].forEach((ev) => {
+      editor.addEventListener(ev, () => {
+        simpanSeleksi();
+        perbaruiStatusTombol();
+      });
+    });
+
+    editor.addEventListener("blur", () => {
+      sinkronKeTextarea(false);
+    });
+
+    document.addEventListener("selectionchange", () => {
+      simpanSeleksi();
+      perbaruiStatusTombol();
+    });
+
+    if (textarea.form) {
+      textarea.form.addEventListener("submit", () => sinkronKeTextarea(false), true);
+      textarea.form.addEventListener("reset", () => setTimeout(sinkronDariTextarea, 0));
+    }
+
+    sinkronDariTextarea();
   });
 }
 
@@ -1957,7 +2296,7 @@ async function unduhSatuProgram(id) {
   const isiHtml = `
     <h1>${escapeHtml(data.nama_program)}</h1>
     <p><em>Divisi: ${escapeHtml(data.divisi)} &middot; Status: ${escapeHtml(data.status)}</em></p>
-    ${data.deskripsi ? `<p>${formatTeksTebalDocx(data.deskripsi)}</p>` : ""}
+    ${data.deskripsi ? `<p>${escapeHtml(data.deskripsi)}</p>` : ""}
   `;
   buatDocxDanUnduh(isiHtml, `${namaFileAman(data.nama_program)}.docx`);
 }
@@ -2018,7 +2357,7 @@ async function unduhSemuaProgram() {
   const isiHtml = data.map(p => `
     <h1>${escapeHtml(p.nama_program)}</h1>
     <p><em>Divisi: ${escapeHtml(p.divisi)} &middot; Status: ${escapeHtml(p.status)}</em></p>
-    ${p.deskripsi ? `<p>${formatTeksTebalDocx(p.deskripsi)}</p>` : ""}
+    ${p.deskripsi ? `<p>${escapeHtml(p.deskripsi)}</p>` : ""}
     <hr>
   `).join("");
 
@@ -2982,6 +3321,10 @@ function resetFormKonten(kategori) {
   const form = document.getElementById(cfg.formId);
   if (!form) return;
   form.reset();
+  if (form.isi) {
+    form.isi.value = "";
+    sinkronkanEditorDariTextarea(form.isi);
+  }
   if (form.tanggal) form.tanggal.valueAsDate = new Date();
   delete form.dataset.editId;
   delete form.dataset.fotoLama;
@@ -3010,6 +3353,12 @@ function pasangFormKonten(formId, kategori) {
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
+    sinkronkanTextareaDariEditor(form.isi);
+    if (!form.isi.value.trim()) {
+      tampilkanToast(`Isi ${kategori.toLowerCase()} wajib diisi.`, "gagal");
+      fokuskanEditorTebal(form.isi);
+      return;
+    }
     const id = form.dataset.editId;
     const tombolSimpan = form.querySelector("button[type=submit]");
     tombolSimpan.disabled = true;
@@ -3072,7 +3421,8 @@ async function editKonten(id, kategori) {
   if (!data) return;
   const form = document.getElementById(cfg.formId);
   form.judul.value = data.judul;
-  form.isi.value = data.isi;
+  form.isi.value = data.isi || "";
+  sinkronkanEditorDariTextarea(form.isi);
   form.tanggal.value = data.tanggal;
   form.penulis.value = data.penulis || "";
   if (form.jenis_kegiatan) {
