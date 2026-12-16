@@ -567,7 +567,7 @@ async function muatKegiatanTerbaru(elId) {
             <time datetime="${escapeHtml(item.tanggal || '')}">${formatTanggal(item.tanggal)}</time>
           </div>
           <h3 class="text-base font-bold text-on-surface mb-2 group-hover:text-primary-container transition-colors line-clamp-2">
-            <a href="detail.html?id=${item.id}&kategori=Kegiatan" class="hover:underline">${escapeHtml(item.judul)}</a>
+            <a href="detail.html?id=${encodeURIComponent(item.id)}&kategori=Kegiatan" class="hover:underline">${escapeHtml(item.judul)}</a>
           </h3>
           <p class="text-xs text-secondary mb-4 flex-1 line-clamp-3 leading-relaxed">
             ${ringkasTebalHtml(item.isi, 120)}
@@ -677,7 +677,7 @@ async function muatHalamanKegiatan(gridId = "daftar-kegiatan-grid", featuredSect
             </div>
 
             <h3 class="text-xl sm:text-2xl font-bold text-on-surface mb-4 leading-snug">
-              <a href="detail.html?id=${fItem.id}&kategori=Kegiatan" class="hover:underline hover:text-primary-container transition-colors">${escapeHtml(fItem.judul)}</a>
+              <a href="detail.html?id=${encodeURIComponent(fItem.id)}&kategori=Kegiatan" class="hover:underline hover:text-primary-container transition-colors">${escapeHtml(fItem.judul)}</a>
             </h3>
 
             <p class="text-sm sm:text-base text-secondary mb-6 leading-relaxed">
@@ -760,7 +760,7 @@ async function muatHalamanKegiatan(gridId = "daftar-kegiatan-grid", featuredSect
           </div>
 
           <h3 class="text-base font-bold text-on-surface mb-2 line-clamp-2 group-hover:text-primary-container transition-colors">
-            <a href="detail.html?id=${item.id}&kategori=Kegiatan" class="hover:underline">${escapeHtml(item.judul)}</a>
+            <a href="detail.html?id=${encodeURIComponent(item.id)}&kategori=Kegiatan" class="hover:underline">${escapeHtml(item.judul)}</a>
           </h3>
 
           <p class="text-xs text-secondary line-clamp-2 mb-4 leading-relaxed">
@@ -982,7 +982,7 @@ async function muatHalamanBerita(gridId = "news-grid-container", featuredId = "f
           <span class="flex items-center gap-1"><span aria-hidden="true" class="material-symbols-outlined text-[14px] text-primary-container">visibility</span><span>${item.views.toLocaleString("id-ID")} Pembaca</span></span>
         </div>
         <h3 class="text-base font-bold text-on-surface group-hover:text-primary-container transition-colors leading-snug">
-          <a href="detail.html?id=${item.id}&kategori=Berita" class="hover:underline">${escapeHtml(item.judul)}</a>
+          <a href="detail.html?id=${encodeURIComponent(item.id)}&kategori=Berita" class="hover:underline">${escapeHtml(item.judul)}</a>
         </h3>
         <p class="text-xs sm:text-sm text-secondary line-clamp-3 leading-relaxed">
           ${ringkasTebalHtml(item.isi, 150)}
@@ -1203,7 +1203,7 @@ async function muatBeritaKartu(elId, batas) {
 
       const leadHtml = utama ? `
         <article class="news-editorial__lead">
-          <a href="detail.html?id=${utama.id}&kategori=Berita" class="news-editorial__lead-media block" aria-label="Baca ${escapeHtml(utama.judul)}">
+          <a href="detail.html?id=${encodeURIComponent(utama.id)}&kategori=Berita" class="news-editorial__lead-media block" aria-label="Baca ${escapeHtml(utama.judul)}">
             ${utama.foto_url ? `
               <img src="${urlGambarAman(utama.foto_url)}" alt="Foto ${escapeHtml(utama.judul)}" loading="lazy" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');">
             ` : ""}
@@ -1223,7 +1223,7 @@ async function muatBeritaKartu(elId, batas) {
               <time datetime="${escapeHtml(utama.tanggal || "")}">${formatTanggal(utama.tanggal)}</time>
             </div>
             <h3 class="news-editorial__lead-title">
-              <a href="detail.html?id=${utama.id}&kategori=Berita">${escapeHtml(utama.judul)}</a>
+              <a href="detail.html?id=${encodeURIComponent(utama.id)}&kategori=Berita">${escapeHtml(utama.judul)}</a>
             </h3>
             <p class="text-body-md text-secondary mb-4 flex-1 line-clamp-3 leading-relaxed">
               ${ringkasTebalHtml(utama.isi, 180)}
@@ -1287,7 +1287,7 @@ async function muatBeritaKartu(elId, batas) {
             <time datetime="${escapeHtml(item.tanggal || '')}">${formatTanggal(item.tanggal)}</time>
           </div>
           <h3 class="text-base font-bold text-on-surface mb-2 group-hover:text-primary-container transition-colors line-clamp-2">
-            <a href="detail.html?id=${item.id}&kategori=Berita" class="hover:underline">${escapeHtml(item.judul)}</a>
+            <a href="detail.html?id=${encodeURIComponent(item.id)}&kategori=Berita" class="hover:underline">${escapeHtml(item.judul)}</a>
           </h3>
           <p class="text-xs text-secondary mb-4 flex-1 line-clamp-3 leading-relaxed">
             ${ringkasTebalHtml(item.isi, 120)}
@@ -2986,9 +2986,12 @@ pasangFallbackGambar();
 function perbaruiMetaDetail(data, kategori) {
   const BASE = "https://mim1654.github.io/himpalubi/";
   const judul = `${data.judul} | HIMPALUBI`;
-  const deskripsi = ringkas((data.isi || "").replace(/\n+/g, " "), 160);
+  const isiPolos = (window.HimpalubiHelpers && typeof window.HimpalubiHelpers.bersihkanPenandaTebal === "function")
+    ? window.HimpalubiHelpers.bersihkanPenandaTebal(data.isi || "")
+    : (data.isi || "");
+  const deskripsi = ringkas(isiPolos.replace(/\n+/g, " "), 160);
   const gambar = data.foto_url || `${BASE}img/og-default.png`;
-  const url = `${BASE}detail.html?id=${data.id}&kategori=${kategori}`;
+  const url = `${BASE}detail.html?id=${encodeURIComponent(data.id)}&kategori=${encodeURIComponent(kategori)}`;
 
   aturMeta('meta[name="description"]', "content", deskripsi);
   aturMeta('link[rel="canonical"]', "href", url);

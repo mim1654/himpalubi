@@ -17,6 +17,7 @@ const CSP_HEADER = [
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com data:",
   "img-src 'self' https: data: blob:",
+  "media-src 'self' https: blob:",
   "connect-src 'self' https://jqdobmeghtqhljfeorfm.supabase.co wss://jqdobmeghtqhljfeorfm.supabase.co https://cdn.jsdelivr.net https://www.instagram.com",
   "frame-src 'self' https://www.google.com https://maps.google.com https://www.instagram.com https://www.youtube.com https://www.youtube-nocookie.com",
   "object-src 'none'",

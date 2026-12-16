@@ -1,6 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import vm from "node:vm";
 
 const require = createRequire(import.meta.url);
 const helpers = require("../js/himpalubi-helpers.js");
@@ -656,6 +660,49 @@ test("hrefInternalAtauHttpAman menolak skema berbahaya, protocol-relative, dan k
   assert.equal(helpers.hrefInternalAtauHttpAman("//evil.example"), "");
   assert.equal(helpers.hrefInternalAtauHttpAman("\\\\evil\\share"), "");
   assert.equal(helpers.hrefInternalAtauHttpAman("https://u:p@example.com"), "");
+});
+
+test("bundle xlsx self-hosted adalah SheetJS 0.20.3 dan membaca xlsx/csv tanpa formula atau HTML mentah", () => {
+  const akar = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+  const kode = readFileSync(resolve(akar, "js/vendor/xlsx.full.min.js"), "utf8");
+  const ctx = vm.createContext({ console });
+  ctx.self = ctx;
+  ctx.window = ctx;
+  vm.runInContext(kode, ctx);
+  assert.equal(ctx.XLSX.version, "0.20.3");
+
+  const VmU8 = vm.runInContext("Uint8Array", ctx);
+  const wbBuat = ctx.XLSX.utils.book_new();
+  const wsBuat = ctx.XLSX.utils.aoa_to_sheet([
+    ["Nama", "NIM", "Nilai"],
+    ["Budi", "231F10014", { t: "n", v: 2, f: "1+1" }],
+  ]);
+  ctx.XLSX.utils.book_append_sheet(wbBuat, wsBuat, "Data");
+  const buf = ctx.XLSX.write(wbBuat, { type: "array", bookType: "xlsx" });
+
+  const wbBaca = ctx.XLSX.read(buf, { cellFormula: false, cellHTML: false, sheetStubs: false });
+  assert.equal(wbBaca.Sheets.Data.C2.f, undefined);
+  assert.equal(wbBaca.Sheets.Data.C2.h, undefined);
+  assert.equal(wbBaca.Sheets.Data.A2.v, "Budi");
+
+  const csvBytes = new VmU8(Buffer.from("Nama,NIM\nSiti,241F10002\n", "utf8"));
+  const wbCsv = ctx.XLSX.read(csvBytes.buffer, { cellFormula: false, cellHTML: false, sheetStubs: false });
+  const barisCsv = ctx.XLSX.utils.sheet_to_json(wbCsv.Sheets[wbCsv.SheetNames[0]], { header: 1 });
+  assert.deepEqual(JSON.parse(JSON.stringify(barisCsv)), [["Nama", "NIM"], ["Siti", "241F10002"]]);
+
+  const dash = readFileSync(resolve(akar, "admin/dashboard.html"), "utf8");
+  assert.ok(dash.includes("../js/vendor/xlsx.full.min.js"));
+  assert.ok(!dash.includes("cdn.jsdelivr.net/npm/xlsx@"));
+});
+
+test("templates/artikel.html memakai Tailwind terkompilasi, SRI Supabase, dan himpalubi-helpers", () => {
+  const akar = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+  const tpl = readFileSync(resolve(akar, "templates/artikel.html"), "utf8");
+  assert.ok(!tpl.includes("cdn.tailwindcss.com"));
+  assert.ok(tpl.includes('href="css/tailwind.css?v=1.0"'));
+  assert.ok(tpl.includes('href="css/style.css?v=7.9"'));
+  assert.ok(tpl.includes("js/himpalubi-helpers.js"));
+  assert.match(tpl, /supabase-js@2\.117\.3\/dist\/umd\/supabase\.js"[^>]*integrity="sha384-/);
 });
 
 

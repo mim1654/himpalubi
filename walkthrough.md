@@ -1,21 +1,22 @@
 # Security Summary
 
-**Reviewed Files**: 37
-**Issues Resolved**: 8 (plus 2 `Needs Follow-Up` items requiring external action)
+**Reviewed Files**: 39
+**Issues Resolved**: 10 (plus 1 `Needs Follow-Up` item requiring external Supabase access)
 
 ### Issues Resolved
 | Area | File | Line | What Was Happening | Impact | Status | How It Was Fixed |
 |---|---|---|---|---|---|---|
 | Third-Party Script Integrity | `index.html` (and 14 other public HTML pages) | 120 | The Supabase browser SDK loaded from jsDelivr without an integrity hash, allowing tampered CDN responses to run unchecked. | Medium | Fixed | Added `integrity="sha384-..."` and `crossorigin="anonymous"` to every public and admin Supabase SDK script tag, and aligned all local script versions. |
+| Static Article Template CDN & Bold Output | `templates/artikel.html`, `scripts/bangun-halaman.mjs` | 33, 191 | The static article build template loaded the runtime Tailwind CDN script without SRI, omitted `integrity` on the Supabase SDK tag, missed `himpalubi-helpers.js`, and rendered raw `**...**` markers on generated pages. | Medium | Fixed | Replaced runtime Tailwind CDN and inline config with precompiled `css/tailwind.css` and `css/style.css?v=7.9`, added `integrity="sha384-..."` to `supabase-js`, loaded `himpalubi-helpers.js`, rendered `**bold**` safely with HTML escaping via `formatTeksDenganTebalHtml`, and stripped `**` from descriptions. |
 | HTTP Security Headers & Path Handling | `server.js` | 14 | Responses lacked `Content-Security-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, a dedicated `/favicon.ico` route, and a generic error handler; the blocker also did not inspect raw URLs for double-encoded traversal or trailing slashes. | Medium | Fixed | Added scoped CSP (without frame-blocking directives so embedded previews stay functional), `Permissions-Policy`, `Cross-Origin-Opener-Policy: same-origin-allow-popups`, a generic 400/500 handler, and hardened `apakahJalurServerDiblokir` against null bytes, `%252e`/`%252f`/`%255c`, `..`, trailing slashes, and internal file extensions. |
 | Admin Action IDs, OAuth & Uploads | `js/admin.js` | 52, 924, 986, 2053 | Inline `onclick` handlers embedded database IDs without strict character filtering; photo uploads did not check a strict raster MIME allowlist; OAuth popup messaging did not verify `event.source` and relied on prefix matching. | High | Fixed | Filtered all 29 inline handler IDs with `idJsAman`, restricted photo uploads to raster image types (blocking SVG) with object URL cleanup, checked `event.source === popup`, and validated OAuth URLs strictly against `https:` Supabase or Google origins without credentials. |
+| Admin Spreadsheet Library & Import Guard | `admin/dashboard.html`, `js/admin.js`, `js/vendor/xlsx.full.min.js` | 1832, 2410 | The admin import/export tool loaded `xlsx@0.18.5` from jsDelivr (an older release with known upstream parser advisories) and parsed uploaded buffers without checking the file extension or disabling formula/HTML parsing. | Low | Fixed | Replaced the external CDN script with self-hosted official SheetJS CE `xlsx@0.20.3` (`js/vendor/xlsx.full.min.js`), enforced `.xlsx`/`.xls`/`.csv` extension validation before reading, and passed `{ cellFormula: false, cellHTML: false, sheetStubs: false }` to `XLSX.read`. |
 | Spreadsheet Formula Injection | `js/himpalubi-helpers.js` | 528 | Spreadsheet export sanitization did not guard leading whitespace, tabs, newlines, or pipe characters placed before formula prefixes (`=`, `+`, `-`, `@`). | Medium | Fixed | Updated `amankanSelExcel` (used by `js/admin.js:5067`) to prefix a leading apostrophe whenever text begins with `\t`, `\r`, `\n`, or optional whitespace followed by `=`, `+`, `-`, `@`, or `|`. |
-| Link Encoding & URL Validation | `js/public.js` | 2902, 3105 | Global search links interpolated raw record IDs and relative paths; share links and `emptyState` button links did not consistently enforce escaping or safe scheme validation. | Medium | Fixed | Escaped share links, added `encodeURIComponent` and `data-base` prefixes to search and article links, and validated `emptyState` button targets via `hrefInternalAtauHttpAman`. |
+| Link Encoding & URL Validation | `js/public.js` | 570, 1206, 2902, 2991 | Search links, card links, and canonical detail URLs interpolated raw record IDs; share links and `emptyState` button links did not consistently enforce escaping or safe scheme validation. | Medium | Fixed | Escaped share links, added `encodeURIComponent` across all `detail.html` card/search/canonical links (with `data-base` prefixes in search), stripped `**` in detail meta descriptions, and validated `emptyState` button targets via `hrefInternalAtauHttpAman`. |
 | Fail-Closed Access & Registration | `admin/dashboard.html`, `js/public.js`, `berita.html` | 1848, 2626, 148 | Unexpected errors inside `wajibLogin()` logged a warning and continued initializing the dashboard; registration status re-check could fail open; article link copying used a blocking `alert()`. | Medium | Fixed | Made `wajibLogin()` halt and display `tampilkanLayarGagalVerifikasi()` (or redirect to `login.html`) on error, made the `pasangFormPendaftaran` re-check fail closed, and replaced `alert()` with non-blocking `tampilkanToast()`. |
 | External Tab Isolation | `index.html`, `partials/footer.html`, `js/public.js` | 1 | Several `target="_blank"` links used only `rel="noopener"` or omitted `noreferrer`, and unconfigured social links used `href="#"`. | Low | Fixed | Applied `rel="noopener noreferrer"` across active templates and scripts, removed placeholder `href="#"` targets, and hid unconfigured social links until hydrated. |
-| Edge Function Input & Error Handling | `supabase/functions/reset-password-admin/index.ts` (and `reset-password/index.ts`) | 77, 89, 107 | Malformed JSON bodies threw unhandled errors, passwords had no upper length cap, and raw internal error text could be returned in HTTP responses. | Low | Fixed | Returned HTTP 400 on invalid JSON, enforced password length between 8 and 128 characters, and returned generic Indonesian error messages while logging internal details server-side. |
-| Database Registration Closure Check | `sql/schema_lengkap.sql` | 681 | The public `INSERT` policy on `pendaftaran` validates fields and pending status, but does not verify `pengaturan.pendaftaran_dibuka = true`, so direct API calls could still submit while closed. | Medium | Needs Follow-Up | Prepared `sql/migrasi_tahap27_keamanan_pendaftaran.sql` (and `sql/rollback_tahap27.sql`) requiring `pendaftaran_dibuka = true` in the insert policy. Run this migration in the Supabase SQL Editor to activate it on the live project. |
-| Admin Spreadsheet Library Version | `admin/dashboard.html` | 1832 | The admin import/export tool loads `xlsx@0.18.5` from jsDelivr (with integrity hash and 5 MB / 500-row limits), which is an older release with known upstream parser advisories for untrusted workbooks. | Low | Needs Follow-Up | Keep spreadsheet imports restricted to trusted admin-created files, and consider upgrading to a newer self-hosted SheetJS release or alternative parser when scheduling maintenance. |
+| Edge Function Input & Error Handling | `supabase/functions/reset-password-admin/index.ts` (and `reset-password/index.ts`) | 77, 89, 107 | Malformed JSON bodies threw unhandled errors, passwords had no upper length cap, and raw internal error text could be returned in HTTP responses. | Low | Fixed | Returned HTTP 400 on invalid JSON, enforced password length between 8 and 128 characters, and returned generic Indonesian error messages while logging internal details server-side. Redeploy both functions to your Supabase project so the updated code runs live. |
+| Database Registration Closure Check | `sql/schema_lengkap.sql` | 681 | The public `INSERT` policy on `pendaftaran` validates fields and pending status, but does not verify `pengaturan.pendaftaran_dibuka = true`, so direct API calls could still submit while closed. | Medium | Needs Follow-Up | Prepared `sql/migrasi_tahap27_keamanan_pendaftaran.sql` (and `sql/rollback_tahap27.sql`) requiring `pendaftaran_dibuka = true` in the insert policy. Because this workspace has no admin database credentials, run this migration directly in the Supabase SQL Editor to activate it on the live project. |
 
 ### Safeguards Verified
 | Area | File | How It's Protected |
@@ -146,3 +147,49 @@ Verified `event.source === popup` alongside `event.origin === window.location.or
 
 #### Conclusion
 **Fix Verified** - Only genuine Supabase or Google HTTPS origins can open in the admin OAuth popup, and messages from other windows are ignored.
+
+### Self-Hosted Spreadsheet Parser & Extension Guard
+
+#### Summary
+| Field | Value |
+|---|---|
+| Issue Type | Outdated Third-Party Parser & Unchecked Import Extension |
+| Impact | Low |
+| Affected File | `admin/dashboard.html:1832`, `js/admin.js:2410`, `js/vendor/xlsx.full.min.js` |
+| Test Scenario | Loading `admin/dashboard.html` and importing a renamed `.html` or `.xlsx` workbook containing a formula cell (`=1+1`) |
+
+#### How It Was Fixed
+Replaced the external `xlsx@0.18.5` CDN tag with the verified self-hosted SheetJS CE `0.20.3` bundle under `js/vendor/xlsx.full.min.js` (served under `script-src 'self'`), added an allowlist check for `.xlsx`, `.xls`, and `.csv` filenames before calling `file.arrayBuffer()`, and called `XLSX.read(data, { cellFormula: false, cellHTML: false, sheetStubs: false })`.
+
+#### Step-by-Step Trace
+| Step | What Happens in the Code | Outcome |
+|---|---|---|
+| 1 | `admin/dashboard.html:1832` loads `../js/vendor/xlsx.full.min.js?v=0.20.3` | `window.XLSX.version` resolves to `0.20.3` without contacting external CDNs |
+| 2 | Selecting `payload.html` hits the extension guard at `js/admin.js:2410` | Rejected immediately with a clear Indonesian message and cleared input |
+| 3 | Selecting a valid `.xlsx` workbook parses via `js/admin.js:2420` with `cellFormula: false` and `cellHTML: false` | **Handled Safely** |
+
+#### Conclusion
+**Fix Verified** - Admin spreadsheet import/export runs on self-hosted `xlsx@0.20.3` with extension filtering, 5 MB / 500-row caps, and formula/HTML parsing disabled.
+
+### Static Article Template Without External Tailwind CDN
+
+#### Summary
+| Field | Value |
+|---|---|
+| Issue Type | Unpinned Runtime Script & Unescaped Markdown Markers |
+| Impact | Medium |
+| Affected File | `templates/artikel.html:33`, `templates/artikel.html:178`, `scripts/bangun-halaman.mjs:190` |
+| Test Scenario | Generating a static article via `node scripts/bangun-halaman.mjs --contoh=...` containing `**Pada hari ini**` and `**<script>alert(1)</script>**` |
+
+#### How It Was Fixed
+Removed the `cdn.tailwindcss.com/3.4.17` runtime compiler and inline config from `templates/artikel.html`, replaced them with precompiled `css/style.css?v=7.9` and `css/tailwind.css?v=1.0`, added `integrity="sha384-..."` and `crossorigin="anonymous"` to `@supabase/supabase-js@2.117.3`, included `js/himpalubi-helpers.js`, and routed `scripts/bangun-halaman.mjs` body/description formatting through `formatTeksDenganTebalHtml` and `bersihkanPenandaTebal`.
+
+#### Step-by-Step Trace
+| Step | What Happens in the Code | Outcome |
+|---|---|---|
+| 1 | `templates/artikel.html` is checked by `tests/himpalubi.test.mjs` | No `cdn.tailwindcss.com` tag; `css/tailwind.css` and Supabase SRI are present |
+| 2 | `scripts/bangun-halaman.mjs` formats paragraphs through `formatTeksDenganTebalHtml` and strips `**` from descriptions | `<script>` is escaped as `&lt;script&gt;`, `**Pada hari ini**` becomes `<strong>Pada hari ini</strong>` |
+| 3 | Output HTML matches the site CSP and loads cleanly without third-party script compilation | **Handled Safely** |
+
+#### Conclusion
+**Fix Verified** - Static generated article pages match the hardened styling, SRI, and safe bold-text rendering used across the rest of the site.

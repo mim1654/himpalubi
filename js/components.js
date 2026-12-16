@@ -24,7 +24,7 @@ async function muatKomponen() {
 
   if (headerSlot) {
     try {
-      const res = await fetch(BASE + "partials/header.html?v=6.2");
+      const res = await fetch(BASE + "partials/header.html?v=6.3");
       if (res.ok) {
         headerSlot.innerHTML = await res.text();
         perbaikiJalurRelatif(headerSlot);
@@ -32,6 +32,7 @@ async function muatKomponen() {
         pasangHamburger();
         pasangDropdown();
         pasangTickerKontrol();
+        pasangScrollHeader();
         if (typeof pasangPencarian === "function") pasangPencarian("tombol-search");
         if (typeof muatTickerBerjalan === "function") muatTickerBerjalan();
       }
@@ -42,7 +43,7 @@ async function muatKomponen() {
 
   if (footerSlot) {
     try {
-      const res = await fetch(BASE + "partials/footer.html?v=6.2");
+      const res = await fetch(BASE + "partials/footer.html?v=6.3");
       if (res.ok) {
         footerSlot.innerHTML = await res.text();
         perbaikiJalurRelatif(footerSlot);
@@ -269,6 +270,17 @@ function pasangTickerKontrol() {
       } catch (_) {}
     });
   }
+}
+
+function pasangScrollHeader() {
+  const header = document.querySelector(".site-header");
+  if (!header || header.dataset.scrollTerpasang === "1") return;
+  header.dataset.scrollTerpasang = "1";
+  const perbarui = () => {
+    header.classList.toggle("site-header--scrolled", window.scrollY > 24);
+  };
+  perbarui();
+  window.addEventListener("scroll", perbarui, { passive: true });
 }
 
 if (document.readyState === "loading") {

@@ -11,6 +11,10 @@
 import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync, readdirSync } from "node:fs";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const { formatTeksDenganTebalHtml, bersihkanPenandaTebal } = require("../js/himpalubi-helpers.js");
 
 const AKAR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const KELUAR = join(AKAR, "_site");
@@ -147,7 +151,7 @@ function siapkanItem(baris) {
     url: BASE + berkas,
     induk: adalahKegiatan ? "kegiatan.html" : "berita.html",
     gambar: urlGambar(baris.foto_url),
-    deskripsi: ringkas(baris.isi, 155),
+    deskripsi: ringkas(bersihkanPenandaTebal(baris.isi), 155),
     tanggalIso: /^\d{4}-\d{2}-\d{2}/.test(baris.tanggal || "") ? String(baris.tanggal).slice(0, 10) : "",
   };
 }
@@ -181,7 +185,7 @@ function bangunJsonLd(it) {
 }
 
 function bangunArtikel(it) {
-  const kata = String(it.isi || "").trim().split(/\s+/).filter(Boolean).length;
+  const kata = bersihkanPenandaTebal(it.isi || "").trim().split(/\s+/).filter(Boolean).length;
   const menit = Math.max(1, Math.ceil(kata / 180));
   const kategori = it.adalahKegiatan ? "Kegiatan" : "Berita";
   const teksBagikan = encodeURIComponent(`${it.judul} | Publikasi Resmi HIMPALUBI UNIPAR\n\n`);
@@ -190,8 +194,8 @@ function bangunArtikel(it) {
   const paragraf = String(it.isi || "").split(/\n+/).map((p) => p.trim()).filter(Boolean);
   const isiHtml = paragraf.length
     ? paragraf.map((p, i) => i === 0
-        ? `<p class="text-lg sm:text-xl font-medium text-on-surface leading-relaxed mb-6">${esc(p)}</p>`
-        : `<p class="text-base sm:text-lg text-secondary leading-relaxed sm:leading-[1.9]">${esc(p)}</p>`).join("\n")
+        ? `<p class="text-lg sm:text-xl font-medium text-on-surface leading-relaxed mb-6">${formatTeksDenganTebalHtml(p, esc, "font-bold text-on-surface")}</p>`
+        : `<p class="text-base sm:text-lg text-secondary leading-relaxed sm:leading-[1.9]">${formatTeksDenganTebalHtml(p, esc, "font-bold text-on-surface")}</p>`).join("\n")
     : `<p class="text-secondary italic">Belum ada rincian isi teks untuk publikasi ini.</p>`;
 
   const foto = it.gambar
@@ -420,7 +424,7 @@ async function utama() {
   for (const it of semua) {
     const terkait = semua.filter((x) => x.id !== it.id && x.adalahKegiatan === it.adalahKegiatan).slice(0, 2);
     const nilai = {
-      JUDUL_HALAMAN: esc(`${it.judul} — ${NAMA_ORG}`),
+      JUDUL_HALAMAN: esc(`${it.judul} | ${NAMA_ORG}`),
       DESKRIPSI: esc(it.deskripsi),
       KANONIK: esc(it.url),
       GAMBAR: esc(it.gambar || BASE + "img/og-default.png"),

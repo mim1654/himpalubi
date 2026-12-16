@@ -85,8 +85,10 @@
       100% { background-position: -200% 0; }
     }
   </style>
-  <link rel="stylesheet" href="css/style.css?v=7.8">
+  <link rel="stylesheet" href="css/style.css?v=7.9">
   <link rel="stylesheet" href="css/tailwind.css?v=1.0">
+  <link rel="stylesheet" href="css/accessibility.css?v=1.0">
+  <script src="js/accessibility/settings.js?v=1.0"></script>
 </head>
 <body class="bg-surface font-sans text-on-surface antialiased min-h-screen flex flex-col" data-page="beranda">
 
@@ -180,6 +182,7 @@
 
           <a class="section-head-link" href="tentang.html">
             <span>Pelajari Profil Selengkapnya</span>
+            <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
           </a>
         </div>
 
@@ -241,6 +244,7 @@
           </div>
           <a class="section-head-link" href="kegiatan.html">
             <span>Lihat Seluruh Kegiatan</span>
+            <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
           </a>
         </div>
 
@@ -268,6 +272,7 @@
           </div>
           <a class="section-head-link" href="berita.html">
             <span>Arsip Berita Lengkap</span>
+            <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
           </a>
         </div>
 
@@ -469,8 +474,8 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js" integrity="sha384-BWcjm9OdFth9TbhCxZPdm+gAOUMAzQy9nmTs12ioXdCcbVnJaPMn+fMUoQCLt60R" crossorigin="anonymous"></script>
   <script src="js/supabaseClient.js?v=5.3"></script>
   <script src="js/himpalubi-helpers.js?v=1.8"></script>
-  <script src="js/public.js?v=7.9"></script>
-  <script src="js/components.js?v=6.2"></script>
+  <script src="js/public.js?v=8.0"></script>
+  <script src="js/components.js?v=6.3"></script>
 
   <!-- Page Dynamic Data Hydration -->
   <script>
@@ -487,5 +492,9 @@
       if (typeof pasangFormAspirasi === "function") pasangFormAspirasi("form-aspirasi-beranda");
     });
   </script>
+  <script src="js/accessibility/reading-guide.js?v=1.0" defer></script>
+  <script src="js/accessibility/media.js?v=1.0" defer></script>
+  <script src="js/accessibility/panel.js?v=1.0" defer></script>
+  <script src="js/accessibility/index.js?v=1.0" defer></script>
 </body>
 </html>

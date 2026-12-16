@@ -2407,6 +2407,12 @@ function pasangImportExportAnggota() {
     inputImport.addEventListener("change", async (e) => {
       const file = e.target.files[0];
       if (!file) return;
+      if (!/\.(xlsx|xls|csv)$/i.test(file.name || "")) {
+        pesanEl.className = "form-message error";
+        pesanEl.textContent = "Format berkas tidak didukung. Pilih berkas Excel (.xlsx, .xls) atau .csv.";
+        inputImport.value = "";
+        return;
+      }
       if (file.size > MAKS_UKURAN_FILE) {
         pesanEl.className = "form-message error";
         pesanEl.textContent = `Ukuran berkas terlalu besar (${(file.size / (1024 * 1024)).toFixed(2)} MB). Batas maksimal adalah 5 MB.`;
@@ -2418,7 +2424,7 @@ function pasangImportExportAnggota() {
 
       try {
         const data = await file.arrayBuffer();
-        const wb = XLSX.read(data);
+        const wb = XLSX.read(data, { cellFormula: false, cellHTML: false, sheetStubs: false });
         const hasil = bacaBerkasAnggota(wb);
 
         if (hasil.kosong || (!hasil.baris.length && !hasil.masalah.length)) {

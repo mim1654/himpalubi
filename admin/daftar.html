@@ -104,10 +104,13 @@
     }
   }
 </style>
+  <link rel="stylesheet" href="../css/accessibility.css?v=1.0">
+  <script src="../js/accessibility/settings.js?v=1.0"></script>
 </head>
 <body class="min-h-screen flex items-center justify-center p-4 sm:p-6 lg:p-8">
+  <a href="#konten" class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:px-5 focus:py-2.5 focus:bg-primary focus:text-on-primary focus:font-semibold focus:rounded-full focus:shadow-xl">Langsung ke konten utama</a>
 
-  <main class="w-full max-w-4xl bg-surface-container-lowest rounded-2xl shadow-sm border border-surface-container overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[580px]">
+  <main id="konten" class="w-full max-w-4xl bg-surface-container-lowest rounded-2xl shadow-sm border border-surface-container overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[580px]">
     
     <!-- Sisi Kiri: Branding & Identitas Organisasi -->
     <div class="lg:col-span-5 bg-gradient-to-br from-primary via-primary-container to-on-surface text-on-primary p-8 lg:p-10 flex flex-col justify-between relative overflow-hidden">
@@ -126,7 +129,7 @@
             <img src="../img/logo.png" alt="Logo HIMPALUBI UNIPAR" width="52" height="52" class="w-13 h-13 rounded-full bg-white p-1 shadow-md object-cover">
           </picture>
           <div>
-            <h2 class="text-xl font-extrabold tracking-tight leading-tight">HIMPALUBI</h2>
+            <p class="text-xl font-extrabold tracking-tight leading-tight">HIMPALUBI</p>
             <p class="text-xs text-white/80 font-medium">UNIPAR Jember</p>
           </div>
         </div>
@@ -257,12 +260,16 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js" integrity="sha384-BWcjm9OdFth9TbhCxZPdm+gAOUMAzQy9nmTs12ioXdCcbVnJaPMn+fMUoQCLt60R" crossorigin="anonymous"></script>
   <script src="../js/supabaseClient.js?v=5.3"></script>
   <script src="../js/himpalubi-helpers.js?v=1.8"></script>
-  <script src="../js/public.js?v=7.9"></script>
-  <script src="../js/admin.js?v=7.5"></script>
+  <script src="../js/public.js?v=8.0"></script>
+  <script src="../js/admin.js?v=7.6"></script>
   <script>
     pasangFormDaftarAdmin("form-daftar-admin");
     pasangTogglePassword("password", "toggle-password-daftar");
     pasangDaftarGoogle("btn-daftar-google", "form-daftar-admin", "pesan-daftar");
   </script>
+  <script src="../js/accessibility/reading-guide.js?v=1.0" defer></script>
+  <script src="../js/accessibility/media.js?v=1.0" defer></script>
+  <script src="../js/accessibility/panel.js?v=1.0" defer></script>
+  <script src="../js/accessibility/index.js?v=1.0" defer></script>
 </body>
 </html>
