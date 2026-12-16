@@ -37,7 +37,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400..500,0..1,0" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=7.4">
+<link rel="stylesheet" href="css/style.css?v=7.8">
   <link rel="stylesheet" href="css/tailwind.css?v=1.0">
 </head>
 <body data-page="kontak" class="bg-surface font-sans text-on-surface antialiased min-h-screen flex flex-col">
@@ -75,14 +75,14 @@
           <span class="kontak-item__ikon"><span class="material-symbols-outlined" aria-hidden="true">mail</span></span>
           <div>
             <h2>Email</h2>
-            <a class="kontak-item__nilai" id="kontak-email" href="#">Memuat...</a>
+            <a class="kontak-item__nilai" id="kontak-email">Memuat...</a>
           </div>
         </li>
         <li class="kontak-item">
           <span class="kontak-item__ikon"><span class="material-symbols-outlined" aria-hidden="true">call</span></span>
           <div>
             <h2>Telepon / WhatsApp</h2>
-            <a class="kontak-item__nilai" id="kontak-telepon" href="#">Memuat...</a>
+            <a class="kontak-item__nilai" id="kontak-telepon">Memuat...</a>
           </div>
         </li>
       </ul>
@@ -91,9 +91,9 @@
         <h2 id="h-sosial">Media sosial</h2>
         <p>Ikuti kabar dan dokumentasi kegiatan terbaru.</p>
         <ul class="sosial-list">
-          <li><a href="#" id="kontak-instagram" target="_blank" rel="noopener"><span>Instagram</span><span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_outward</span></a></li>
-          <li><a href="#" id="kontak-youtube" target="_blank" rel="noopener"><span>YouTube</span><span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_outward</span></a></li>
-          <li><span id="kontak-tiktok-pemisah" hidden></span><a href="#" id="kontak-tiktok" hidden target="_blank" rel="noopener"><span>TikTok</span><span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_outward</span></a></li>
+          <li hidden><a id="kontak-instagram" hidden target="_blank" rel="noopener noreferrer"><span>Instagram</span><span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_outward</span></a></li>
+          <li hidden><a id="kontak-youtube" hidden target="_blank" rel="noopener noreferrer"><span>YouTube</span><span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_outward</span></a></li>
+          <li hidden><span id="kontak-tiktok-pemisah" hidden></span><a id="kontak-tiktok" hidden target="_blank" rel="noopener noreferrer"><span>TikTok</span><span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_outward</span></a></li>
         </ul>
         <p class="kontak-side__link">Ingin menyampaikan aspirasi atau bergabung? <a href="pendaftaran.html">Buka halaman pendaftaran</a>.</p>
       </aside>
@@ -108,7 +108,7 @@
         <div class="lokasi__info">
           <h3 id="lokasi-nama"></h3>
           <p id="lokasi-alamat"></p>
-          <a id="lokasi-rute" class="lokasi__rute" href="#" target="_blank" rel="noopener noreferrer"><span class="material-symbols-outlined" aria-hidden="true">directions</span><span>Buka rute di Google Maps</span></a>
+          <a id="lokasi-rute" class="lokasi__rute" target="_blank" rel="noopener noreferrer"><span class="material-symbols-outlined" aria-hidden="true">directions</span><span>Buka rute di Google Maps</span></a>
         </div>
       </div>
     </div>
@@ -117,10 +117,11 @@
 
 <div id="site-footer-slot"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js"></script>
-<script src="js/supabaseClient.js?v=5.2"></script>
-<script src="js/public.js?v=7.4"></script>
-<script src="js/components.js?v=6.1"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js" integrity="sha384-BWcjm9OdFth9TbhCxZPdm+gAOUMAzQy9nmTs12ioXdCcbVnJaPMn+fMUoQCLt60R" crossorigin="anonymous"></script>
+<script src="js/supabaseClient.js?v=5.3"></script>
+<script src="js/himpalubi-helpers.js?v=1.8"></script>
+<script src="js/public.js?v=7.9"></script>
+<script src="js/components.js?v=6.2"></script>
 <script>
   muatKontakHalaman();
   muatLokasiKampus();

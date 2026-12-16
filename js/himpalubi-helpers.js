@@ -473,16 +473,24 @@
   }
 
   function apakahJalurServerDiblokir(rawPath) {
-    let decoded = String(rawPath || "/");
+    const mentah = String(rawPath || "/");
+    if (mentah.includes("\0") || /%00/i.test(mentah)) return true;
+    // Tolak jalur traversal yang di-encode ganda sebelum didekode.
+    if (/%252e|%252f|%255c/i.test(mentah)) return true;
+
+    let decoded = mentah;
     try {
       decoded = decodeURIComponent(decoded);
     } catch {
       return true;
     }
+    if (decoded.includes("\0")) return true;
+
     const clean = decoded.replace(/\\+/g, "/").replace(/\/+/g, "/").toLowerCase();
-    const rel = clean === "/himpalubi" ? "/" : clean.replace(/^\/himpalubi(?=\/)/, "");
+    const tanpaAkhir = clean.length > 1 ? clean.replace(/\/+$/, "") : clean;
+    const rel = tanpaAkhir === "/himpalubi" ? "/" : tanpaAkhir.replace(/^\/himpalubi(?=\/)/, "");
     const segmen = rel.split("/").filter(Boolean);
-    if (segmen.some((s) => s.startsWith("."))) return true;
+    if (segmen.some((s) => s === ".." || s.startsWith("."))) return true;
 
     const dirDiblokir = new Set([
       "sql",
@@ -512,8 +520,52 @@
     ]);
     if (berkasRootDiblokir.has(rel)) return true;
 
-    if (/\.(md|patch|lock|sql)$/i.test(rel)) return true;
+    if (/\.(md|patch|lock|sql|mjs|ts|yml|yaml|env|log|bak|sh)$/i.test(rel)) return true;
     return false;
+  }
+
+  // Netralisasi karakter pemicu rumus spreadsheet, termasuk yang diawali spasi atau tab.
+  function amankanSelExcel(v) {
+    if (typeof v !== "string") return v;
+    if (/^[\t\r\n]/.test(v) || /^\s*[=+\-@|]/.test(v)) return "'" + v;
+    return v;
+  }
+
+  // Hanya izinkan karakter aman untuk ID di dalam atribut HTML atau argumen string inline.
+  function idAtributAman(val) {
+    const s = String(val === null || val === undefined ? "" : val).trim();
+    return /^[A-Za-z0-9_-]{1,128}$/.test(s) ? s : "";
+  }
+
+  function urlOauthSupabaseAman(rawUrl, supabaseUrl) {
+    try {
+      const target = new URL(String(rawUrl || "").trim());
+      if (target.protocol !== "https:" || !target.hostname || target.username || target.password) return "";
+      const diizinkan = new Set(["https://accounts.google.com"]);
+      if (supabaseUrl) {
+        const sb = new URL(String(supabaseUrl).trim());
+        if (sb.protocol === "https:") diizinkan.add(sb.origin);
+      }
+      return diizinkan.has(target.origin) ? target.href : "";
+    } catch {
+      return "";
+    }
+  }
+
+  function hrefInternalAtauHttpAman(rawUrl) {
+    const s = String(rawUrl === null || rawUrl === undefined ? "" : rawUrl).trim();
+    if (!s) return "";
+    if (/^https?:\/\//i.test(s)) {
+      try {
+        const u = new URL(s);
+        return u.hostname && !u.username && !u.password ? u.href : "";
+      } catch {
+        return "";
+      }
+    }
+    const adaSkema = /^[a-z][a-z0-9+.-]*:/i.test(s);
+    if (adaSkema || s.startsWith("//") || s.startsWith("\\")) return "";
+    return s;
   }
 
   function ringkasDivisiBeranda(rows, batas = 4) {
@@ -618,11 +670,21 @@
     return String(teks || "").replace(POLA_TEBAL, (penuh, isi) => (isi && isi.trim() ? isi : penuh));
   }
 
+  function _lepasPembungkusTebal(teks) {
+    let hasil = teks;
+    while (hasil.length > 4 && hasil.startsWith("**") && hasil.endsWith("**") && !hasil.slice(2, -2).includes("**")) {
+      hasil = hasil.slice(2, -2);
+    }
+    return hasil;
+  }
+
   function susunBarisTebalDariToken(tokens) {
     if (!Array.isArray(tokens) || tokens.length === 0) return "";
     const gabung = [];
     for (const item of tokens) {
-      const teks = String(item && item.text !== undefined ? item.text : "").replace(/\u00A0/g, " ");
+      const teks = String(item && item.text !== undefined ? item.text : "")
+        .replace(/\u200B/g, "")
+        .replace(/\u00A0/g, " ");
       if (!teks) continue;
       const bold = Boolean(item && item.bold);
       const terakhir = gabung[gabung.length - 1];
@@ -636,7 +698,7 @@
       if (!bold) return text;
       const cocok = /^([ \t]*)([\s\S]*?)([ \t]*)$/.exec(text);
       const kiri = cocok ? cocok[1] : "";
-      const isi = cocok ? cocok[2] : text;
+      const isi = _lepasPembungkusTebal(cocok ? cocok[2] : text).trim();
       const kanan = cocok ? cocok[3] : "";
       if (!isi) return text;
       return `${kiri}**${isi}**${kanan}`;
@@ -646,11 +708,16 @@
   function normalisasiPenandaTebal(teks) {
     const baris = String(teks || "")
       .replace(/\r\n?/g, "\n")
+      .replace(/\u200B/g, "")
       .replace(/\u00A0/g, " ")
       .split("\n")
       .map((line) => {
         let hasil = line.replace(/[ \t]+$/g, "");
-        hasil = hasil.replace(/\*\*\*\*/g, "");
+        // Ciutkan ****teks**** menjadi **teks** agar pembungkusan ganda tidak menghapus format tebal.
+        hasil = hasil.replace(/\*{4,}((?:[^*\n]|\*(?!\*))+?)\*{4,}/g, (penuh, isi) => (isi && isi.trim() ? `**${isi}**` : ""));
+        // Gabungkan dua segmen tebal yang menempel (**a****b** -> **ab**).
+        hasil = hasil.replace(/([^\s*])\*{4}([^\s*])/g, "$1$2");
+        hasil = hasil.replace(/\*{4,}/g, "");
         hasil = hasil.replace(POLA_TEBAL, (penuh, isi) => {
           if (!isi || !isi.trim()) return isi || "";
           const cocok = /^([ \t]*)([\s\S]*?)([ \t]*)$/.exec(isi);
@@ -863,6 +930,10 @@
     ekstrakPayloadCallbackOauth,
     apakahDiDalamIframe,
     apakahJalurServerDiblokir,
+    amankanSelExcel,
+    idAtributAman,
+    urlOauthSupabaseAman,
+    hrefInternalAtauHttpAman,
     ringkasDivisiBeranda,
     susunBeritaEditorialBeranda,
     apakahViewportDesktopAdmin,

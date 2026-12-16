@@ -74,7 +74,30 @@ function ringkasTebalHtml(teks, panjang = 200, tagClass = "font-bold text-on-sur
   if (Helpers && typeof Helpers.ringkasTeksDenganTebalHtml === "function") {
     return Helpers.ringkasTeksDenganTebalHtml(teks, panjang, escapeHtml, tagClass);
   }
-  return escapeHtml(ringkas(teks, panjang));
+  const sumber = String(teks || "").replace(/\s+/g, " ").trim();
+  const pola = /\*\*((?:[^*\n]|\*(?!\*))+?)\*\*/g;
+  const polos = bersihkanTebal(sumber);
+  if (polos.length <= panjang) return formatTeksTebalHtml(sumber, tagClass);
+  const sub = polos.slice(0, Math.max(0, panjang));
+  const spasi = sub.lastIndexOf(" ");
+  let sisa = spasi > panjang * 0.6 ? spasi : sub.length;
+  const kelas = tagClass ? ` class="${escapeHtml(tagClass)}"` : "";
+  let idx = 0;
+  let out = "";
+  let m;
+  const tambah = (bagian, bold) => {
+    if (sisa <= 0 || !bagian) return;
+    const potong = bagian.slice(0, sisa);
+    sisa -= potong.length;
+    out += bold ? `<strong${kelas}>${escapeHtml(potong)}</strong>` : escapeHtml(potong);
+  };
+  while ((m = pola.exec(sumber)) !== null && sisa > 0) {
+    tambah(sumber.slice(idx, m.index), false);
+    tambah(m[1] && m[1].trim() ? m[1] : m[0], Boolean(m[1] && m[1].trim()));
+    idx = pola.lastIndex;
+  }
+  tambah(sumber.slice(idx), false);
+  return out.replace(/[ \t]+$/g, "") + "...";
 }
 
 // ================= HALAMAN DETAIL: Berita/Kegiatan =================
@@ -232,16 +255,16 @@ async function muatDetailKonten(elId, backLinkId) {
 
           <!-- Quick Share Buttons -->
           <div class="share-quick" aria-label="Pintasan bagikan artikel">
-            <a href="${shareLinks.whatsapp}" target="_blank" rel="noopener noreferrer" class="share-quick__btn" title="Bagikan ke WhatsApp" aria-label="Bagikan ke WhatsApp">
+            <a href="${escapeHtml(shareLinks.whatsapp)}" target="_blank" rel="noopener noreferrer" class="share-quick__btn" title="Bagikan ke WhatsApp" aria-label="Bagikan ke WhatsApp">
               <span aria-hidden="true" class="material-symbols-outlined text-[18px]">chat</span>
             </a>
-            <a href="${shareLinks.facebook}" target="_blank" rel="noopener noreferrer" class="share-quick__btn" title="Bagikan ke Facebook" aria-label="Bagikan ke Facebook">
+            <a href="${escapeHtml(shareLinks.facebook)}" target="_blank" rel="noopener noreferrer" class="share-quick__btn" title="Bagikan ke Facebook" aria-label="Bagikan ke Facebook">
               <span aria-hidden="true" class="material-symbols-outlined text-[18px]">public</span>
             </a>
-            <a href="${shareLinks.instagram}" target="_blank" rel="noopener noreferrer" class="share-quick__btn" title="Buka Instagram" aria-label="Buka Instagram">
+            <a href="${escapeHtml(shareLinks.instagram)}" target="_blank" rel="noopener noreferrer" class="share-quick__btn" title="Buka Instagram" aria-label="Buka Instagram">
               <span aria-hidden="true" class="material-symbols-outlined text-[18px]">photo_camera</span>
             </a>
-            <a href="${shareLinks.tiktok}" target="_blank" rel="noopener noreferrer" class="share-quick__btn" title="Buka TikTok" aria-label="Buka TikTok">
+            <a href="${escapeHtml(shareLinks.tiktok)}" target="_blank" rel="noopener noreferrer" class="share-quick__btn" title="Buka TikTok" aria-label="Buka TikTok">
               <span aria-hidden="true" class="material-symbols-outlined text-[18px]">music_note</span>
             </a>
             <button type="button" class="btn-copy-link share-quick__btn" title="Salin Tautan" aria-label="Salin Tautan">
@@ -294,23 +317,23 @@ async function muatDetailKonten(elId, backLinkId) {
         </div>
 
         <div class="share-bar__controls" role="group" aria-label="Pilihan bagikan artikel">
-          <a href="${shareLinks.whatsapp}" target="_blank" rel="noopener noreferrer" class="share-btn" title="Bagikan ke WhatsApp">
+          <a href="${escapeHtml(shareLinks.whatsapp)}" target="_blank" rel="noopener noreferrer" class="share-btn" title="Bagikan ke WhatsApp">
             <span aria-hidden="true" class="material-symbols-outlined">chat</span>
             <span>WhatsApp</span>
           </a>
-          <a href="${shareLinks.facebook}" target="_blank" rel="noopener noreferrer" class="share-btn" title="Bagikan ke Facebook">
+          <a href="${escapeHtml(shareLinks.facebook)}" target="_blank" rel="noopener noreferrer" class="share-btn" title="Bagikan ke Facebook">
             <span aria-hidden="true" class="material-symbols-outlined">public</span>
             <span>Facebook</span>
           </a>
-          <a href="${shareLinks.instagram}" target="_blank" rel="noopener noreferrer" class="share-btn" title="Buka Instagram">
+          <a href="${escapeHtml(shareLinks.instagram)}" target="_blank" rel="noopener noreferrer" class="share-btn" title="Buka Instagram">
             <span aria-hidden="true" class="material-symbols-outlined">photo_camera</span>
             <span>Instagram</span>
           </a>
-          <a href="${shareLinks.tiktok}" target="_blank" rel="noopener noreferrer" class="share-btn" title="Buka TikTok">
+          <a href="${escapeHtml(shareLinks.tiktok)}" target="_blank" rel="noopener noreferrer" class="share-btn" title="Buka TikTok">
             <span aria-hidden="true" class="material-symbols-outlined">music_note</span>
             <span>TikTok</span>
           </a>
-          <a href="${shareLinks.twitter}" target="_blank" rel="noopener noreferrer" class="share-btn" title="Bagikan ke X / Twitter">
+          <a href="${escapeHtml(shareLinks.twitter)}" target="_blank" rel="noopener noreferrer" class="share-btn" title="Bagikan ke X / Twitter">
             <span aria-hidden="true" class="material-symbols-outlined">send</span>
             <span>X / Twitter</span>
           </a>
@@ -476,7 +499,7 @@ async function muatRekomendasiTerkait(currentId, kategori) {
               <span>${formatTanggal(item.tanggal)}</span>
             </div>
             <h3 class="text-sm font-bold text-on-surface line-clamp-2 group-hover:text-primary-container transition-colors leading-snug">
-              <a href="detail.html?id=${item.id}&kategori=${encodeURIComponent(item.kategori || 'Berita')}">
+              <a href="detail.html?id=${encodeURIComponent(item.id)}&kategori=${encodeURIComponent(item.kategori || 'Berita')}">
                 ${escapeHtml(item.judul)}
               </a>
             </h3>
@@ -486,7 +509,7 @@ async function muatRekomendasiTerkait(currentId, kategori) {
               <span aria-hidden="true" class="material-symbols-outlined text-[14px] text-primary-container">visibility</span>
               ${ambilJumlahKlikBerita(item.id, 1)} Pembaca
             </span>
-            <a href="detail.html?id=${item.id}&kategori=${encodeURIComponent(item.kategori || 'Berita')}" class="px-3 py-1 rounded-full bg-surface-container text-on-surface hover:bg-primary-container hover:text-on-primary font-semibold text-xs transition-colors inline-flex items-center gap-1">
+            <a href="detail.html?id=${encodeURIComponent(item.id)}&kategori=${encodeURIComponent(item.kategori || 'Berita')}" class="px-3 py-1 rounded-full bg-surface-container text-on-surface hover:bg-primary-container hover:text-on-primary font-semibold text-xs transition-colors inline-flex items-center gap-1">
               <span>Baca</span>
               <span aria-hidden="true" class="material-symbols-outlined text-[13px]">arrow_forward</span>
             </a>
@@ -549,7 +572,7 @@ async function muatKegiatanTerbaru(elId) {
           <p class="text-xs text-secondary mb-4 flex-1 line-clamp-3 leading-relaxed">
             ${ringkasTebalHtml(item.isi, 120)}
           </p>
-          <a href="detail.html?id=${item.id}&kategori=Kegiatan" class="text-xs text-primary font-bold inline-flex items-center min-h-[44px] mt-auto hover:underline">
+          <a href="detail.html?id=${encodeURIComponent(item.id)}&kategori=Kegiatan" class="text-xs text-primary font-bold inline-flex items-center min-h-[44px] mt-auto hover:underline">
             <span>Lihat Detail Kegiatan</span>
           </a>
         </div>
@@ -692,7 +715,7 @@ async function muatHalamanKegiatan(gridId = "daftar-kegiatan-grid", featuredSect
             </div>
 
             <div class="flex items-center gap-3">
-              <a class="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-primary-container hover:bg-primary text-on-primary text-xs font-semibold transition-colors shadow-md min-h-[44px]" href="detail.html?id=${fItem.id}&kategori=Kegiatan">
+              <a class="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-primary-container hover:bg-primary text-on-primary text-xs font-semibold transition-colors shadow-md min-h-[44px]" href="detail.html?id=${encodeURIComponent(fItem.id)}&kategori=Kegiatan">
                 <span>Lihat Detail Agenda</span>
               </a>
             </div>
@@ -754,7 +777,7 @@ async function muatHalamanKegiatan(gridId = "daftar-kegiatan-grid", featuredSect
       </div>
 
       <div class="p-5 pt-0">
-        <a class="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-full bg-surface-container hover:bg-primary-container hover:text-on-primary text-on-surface text-xs font-semibold transition-all min-h-[44px]" href="detail.html?id=${item.id}&kategori=Kegiatan">
+        <a class="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-full bg-surface-container hover:bg-primary-container hover:text-on-primary text-on-surface text-xs font-semibold transition-all min-h-[44px]" href="detail.html?id=${encodeURIComponent(item.id)}&kategori=Kegiatan">
           <span>Lihat Detail Kegiatan</span>
         </a>
       </div>
@@ -830,7 +853,7 @@ async function muatHalamanBerita(gridId = "news-grid-container", featuredId = "f
     const kata = fullText.split(/\s+/).filter(Boolean).length;
     const readMin = Math.max(1, Math.ceil(kata / 180));
     const totalHeroViews = latestItem.views || ambilJumlahKlikBerita(latestItem.id, 0);
-    const detailUrl = `detail.html?id=${latestItem.id}&kategori=Berita`;
+    const detailUrl = `detail.html?id=${encodeURIComponent(latestItem.id)}&kategori=Berita`;
 
     featuredContainer.innerHTML = `
       <div class="rounded-3xl bg-surface-container-lowest shadow-md overflow-hidden grid grid-cols-1 lg:grid-cols-12 gap-0 border border-surface-container">
@@ -967,7 +990,7 @@ async function muatHalamanBerita(gridId = "news-grid-container", featuredId = "f
       </div>
       <div class="pt-4 mt-4 flex items-center justify-between text-secondary border-t border-surface-container">
         <span class="text-xs text-on-surface-variant font-medium">${escapeHtml(item.penulis || 'Redaksi')}</span>
-        <a class="text-xs text-primary font-bold inline-flex items-center min-h-[44px] hover:underline" href="detail.html?id=${item.id}&kategori=Berita">
+        <a class="text-xs text-primary font-bold inline-flex items-center min-h-[44px] hover:underline" href="detail.html?id=${encodeURIComponent(item.id)}&kategori=Berita">
           <span>Baca Selengkapnya</span>
         </a>
       </div>
@@ -1205,7 +1228,7 @@ async function muatBeritaKartu(elId, batas) {
             <p class="text-body-md text-secondary mb-4 flex-1 line-clamp-3 leading-relaxed">
               ${ringkasTebalHtml(utama.isi, 180)}
             </p>
-            <a href="detail.html?id=${utama.id}&kategori=Berita" class="text-label-md text-primary font-bold inline-flex items-center gap-1 min-h-[44px] mt-auto hover:underline">
+            <a href="detail.html?id=${encodeURIComponent(utama.id)}&kategori=Berita" class="text-label-md text-primary font-bold inline-flex items-center gap-1 min-h-[44px] mt-auto hover:underline">
               <span>Baca Artikel Lengkap</span>
               <span aria-hidden="true" class="material-symbols-outlined text-[17px]">arrow_forward</span>
             </a>
@@ -1216,7 +1239,7 @@ async function muatBeritaKartu(elId, batas) {
       const sideHtml = samping.length > 0 ? `
         <div class="news-editorial__side">
           ${samping.map(item => `
-            <a href="detail.html?id=${item.id}&kategori=Berita" class="news-editorial__item">
+            <a href="detail.html?id=${encodeURIComponent(item.id)}&kategori=Berita" class="news-editorial__item">
               <div class="news-editorial__thumb">
                 ${item.foto_url ? `
                   <img src="${urlGambarAman(item.foto_url)}" alt="Foto ${escapeHtml(item.judul)}" loading="lazy" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');">
@@ -1269,7 +1292,7 @@ async function muatBeritaKartu(elId, batas) {
           <p class="text-xs text-secondary mb-4 flex-1 line-clamp-3 leading-relaxed">
             ${ringkasTebalHtml(item.isi, 120)}
           </p>
-          <a href="detail.html?id=${item.id}&kategori=Berita" class="text-xs text-primary font-bold inline-flex items-center min-h-[44px] mt-auto hover:underline">
+          <a href="detail.html?id=${encodeURIComponent(item.id)}&kategori=Berita" class="text-xs text-primary font-bold inline-flex items-center min-h-[44px] mt-auto hover:underline">
             <span>Baca Artikel</span>
           </a>
         </div>
@@ -1908,8 +1931,18 @@ function pasangTautanSosial(id, url, sembunyikanJikaKosong) {
   const el = document.getElementById(id);
   if (!el) return;
   const aman = urlTautanAman(url);
-  if (aman) { el.href = aman; el.hidden = false; }
-  else if (sembunyikanJikaKosong) el.hidden = true;
+  const li = el.closest(".sosial-list") && el.parentElement?.tagName === "LI" ? el.parentElement : null;
+  if (aman) {
+    el.href = aman;
+    el.target = "_blank";
+    el.rel = "noopener noreferrer";
+    el.hidden = false;
+    if (li) li.hidden = false;
+  } else if (sembunyikanJikaKosong) {
+    el.removeAttribute("href");
+    el.hidden = true;
+    if (li) li.hidden = true;
+  }
 }
 
 async function muatKontakRingkasBeranda(elId) {
@@ -1951,7 +1984,16 @@ async function muatKontakRingkasBeranda(elId) {
 // ================= HALAMAN KONTAK =================
 async function muatKontakHalaman() {
   const { data, error } = await ambilPengaturan();
-  if (error || !data) return;
+  if (error || !data) {
+    ["kontak-email", "kontak-telepon"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) { el.removeAttribute("href"); el.textContent = "Belum tersedia"; }
+    });
+    pasangTautanSosial("kontak-instagram", "", true);
+    pasangTautanSosial("kontak-youtube", "", true);
+    pasangTautanSosial("kontak-tiktok", "", true);
+    return;
+  }
 
   setTeksAman("kontak-alamat", data.alamat);
   setTeksAman("kontak-email", data.email);
@@ -2331,7 +2373,7 @@ async function muatTickerBerjalan() {
   }
 }
 
-// ================= FORM ASPIRASI (index.html) — tersimpan ke tabel `aspirasi` =================
+// ================= FORM ASPIRASI (index.html): tersimpan ke tabel `aspirasi` =================
 function pasangFormAspirasi(formId) {
   const form = document.getElementById(formId);
   if (!form) return;
@@ -2579,18 +2621,37 @@ function pasangFormPendaftaran(formId) {
       return;
     }
 
-    // Verifikasi ulang status terbaru sebelum mengirim data ke database
+    // Verifikasi ulang status terbaru sebelum mengirim data ke database (fail-closed saat gagal)
     try {
       const cek = await ambilPengaturan(true);
       const Helpers = typeof window !== "undefined" ? window.HimpalubiHelpers : null;
-      if (cek && cek.data && Helpers && typeof Helpers.tentukanTampilanPendaftaran === "function") {
-        const stTerbaru = Helpers.tentukanTampilanPendaftaran(cek.data, Boolean(cek.error));
+      if (!cek || cek.error || !cek.data) {
+        if (pesanEl) {
+          pesanEl.hidden = false;
+          pesanEl.classList.remove("hidden");
+          pesanEl.className = "form-message error";
+          pesanEl.textContent = "Gagal memastikan status pendaftaran. Periksa koneksi Anda lalu coba lagi.";
+          umumkanPesan(pesanEl);
+        }
+        return;
+      }
+      if (Helpers && typeof Helpers.tentukanTampilanPendaftaran === "function") {
+        const stTerbaru = Helpers.tentukanTampilanPendaftaran(cek.data, false);
         if (!stTerbaru.tampilForm) {
           terapkanTampilanPenutupanPendaftaran(form, stTerbaru.cfg);
           return;
         }
       }
-    } catch (_) {}
+    } catch (_) {
+      if (pesanEl) {
+        pesanEl.hidden = false;
+        pesanEl.classList.remove("hidden");
+        pesanEl.className = "form-message error";
+        pesanEl.textContent = "Gagal memastikan status pendaftaran. Periksa koneksi Anda lalu coba lagi.";
+        umumkanPesan(pesanEl);
+      }
+      return;
+    }
 
     if (pesanEl) {
       pesanEl.hidden = false;
@@ -2835,14 +2896,20 @@ function jebakFokusDialog(dialogEl, tutup) {
 function emptyState(judul, deskripsi, options = {}) {
   const icon = (typeof options === "string" ? options : options.icon) || "event_busy";
   const btnText = typeof options === "object" ? options.btnText : "";
-  const btnHref = typeof options === "object" ? options.btnHref : "";
+  const btnHrefMentah = typeof options === "object" ? options.btnHref : "";
+  const Helpers = typeof window !== "undefined" ? window.HimpalubiHelpers : null;
+  const btnHrefAman = btnHrefMentah
+    ? (Helpers && typeof Helpers.hrefInternalAtauHttpAman === "function"
+      ? Helpers.hrefInternalAtauHttpAman(btnHrefMentah)
+      : (/^[a-z][a-z0-9+.-]*:/i.test(btnHrefMentah) && !/^https?:/i.test(btnHrefMentah) ? "" : btnHrefMentah))
+    : "";
 
   return `
     <div class="empty-note feedback-state feedback-state--empty" data-feedback-state="empty" role="status" aria-live="polite">
       <div class="empty-note__icon"><span aria-hidden="true" class="material-symbols-outlined">${escapeHtml(icon)}</span></div>
       <h4>${escapeHtml(judul)}</h4>
       <p>${escapeHtml(deskripsi)}</p>
-      ${btnText && btnHref ? `<a href="${escapeHtml(btnHref)}" class="empty-note__aksi"><span>${escapeHtml(btnText)}</span></a>` : ""}
+      ${btnText && btnHrefAman ? `<a href="${escapeHtml(btnHrefAman)}" class="empty-note__aksi"><span>${escapeHtml(btnText)}</span></a>` : ""}
     </div>
   `;
 }
@@ -3029,24 +3096,25 @@ async function jalankanPencarian(kata) {
     return;
   }
 
+  const base = document.body.dataset.base || "";
   const grup = [];
 
   if (beritaRes.data?.length) {
     grup.push({
       judul: "Berita",
-      items: beritaRes.data.map(b => `<a class="search-result-item" href="detail.html?id=${b.id}&kategori=Berita"><div class="label">${escapeHtml(b.judul)}</div><div class="meta">${formatTanggal(b.tanggal)}</div></a>`),
+      items: beritaRes.data.map(b => `<a class="search-result-item" href="${base}detail.html?id=${encodeURIComponent(b.id)}&kategori=Berita"><div class="label">${escapeHtml(b.judul)}</div><div class="meta">${formatTanggal(b.tanggal)}</div></a>`),
     });
   }
   if (kegiatanRes.data?.length) {
     grup.push({
       judul: "Kegiatan",
-      items: kegiatanRes.data.map(k => `<a class="search-result-item" href="detail.html?id=${k.id}&kategori=Kegiatan"><div class="label">${escapeHtml(k.judul)}</div><div class="meta">${formatTanggal(k.tanggal)}</div></a>`),
+      items: kegiatanRes.data.map(k => `<a class="search-result-item" href="${base}detail.html?id=${encodeURIComponent(k.id)}&kategori=Kegiatan"><div class="label">${escapeHtml(k.judul)}</div><div class="meta">${formatTanggal(k.tanggal)}</div></a>`),
     });
   }
   if (programRes.data?.length) {
     grup.push({
       judul: "Program Kerja",
-      items: programRes.data.map(p => `<a class="search-result-item" href="program-kerja.html"><div class="label">${escapeHtml(p.nama_program)}</div><div class="meta">${escapeHtml(p.divisi)}</div></a>`),
+      items: programRes.data.map(p => `<a class="search-result-item" href="${base}program-kerja.html"><div class="label">${escapeHtml(p.nama_program)}</div><div class="meta">${escapeHtml(p.divisi)}</div></a>`),
     });
   }
 

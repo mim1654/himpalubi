@@ -61,15 +61,21 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: "Hanya admin utama yang dapat mereset sandi admin lain." }, 403, origin);
     }
 
-    const body = await req.json();
-    const targetUserId = typeof body?.targetUserId === "string" ? body.targetUserId.trim() : "";
-    const newPassword = typeof body?.newPassword === "string" ? body.newPassword : "";
+    let body: Record<string, unknown>;
+    try {
+      const parsed = await req.json();
+      body = parsed && typeof parsed === "object" ? parsed as Record<string, unknown> : {};
+    } catch {
+      return jsonResponse({ error: "Format permintaan tidak valid." }, 400, origin);
+    }
+    const targetUserId = typeof body.targetUserId === "string" ? body.targetUserId.trim() : "";
+    const newPassword = typeof body.newPassword === "string" ? body.newPassword : "";
 
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(targetUserId)) {
       return jsonResponse({ error: "ID akun tujuan tidak valid." }, 400, origin);
     }
-    if (newPassword.length < 8) {
-      return jsonResponse({ error: "Sandi baru harus memiliki minimal 8 karakter." }, 400, origin);
+    if (newPassword.length < 8 || newPassword.length > 128) {
+      return jsonResponse({ error: "Sandi baru harus terdiri dari 8 sampai 128 karakter." }, 400, origin);
     }
     if (targetUserId.toLowerCase() === userData.user.id.toLowerCase()) {
       return jsonResponse({ error: "Gunakan fitur pemulihan sandi untuk akun sendiri." }, 400, origin);
@@ -88,7 +94,10 @@ Deno.serve(async (req) => {
       target.id,
       { password: newPassword },
     );
-    if (updateError) return jsonResponse({ error: updateError.message }, 400, origin);
+    if (updateError) {
+      console.error("reset-password updateUserById error:", updateError.message);
+      return jsonResponse({ error: "Gagal memperbarui sandi. Pastikan sandi memenuhi kebijakan keamanan." }, 400, origin);
+    }
 
     await supabaseAdmin.from("admin_activity_log").insert({
       dilakukan_oleh: userData.user.id,
@@ -100,10 +109,7 @@ Deno.serve(async (req) => {
 
     return jsonResponse({ success: true }, 200, origin);
   } catch (error) {
-    return jsonResponse(
-      { error: error instanceof Error ? error.message : "Terjadi kesalahan di server." },
-      500,
-      origin,
-    );
+    console.error("reset-password unexpected error:", error instanceof Error ? error.message : "unknown");
+    return jsonResponse({ error: "Terjadi kesalahan di server." }, 500, origin);
   }
 });

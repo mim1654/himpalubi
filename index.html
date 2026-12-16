@@ -85,7 +85,7 @@
       100% { background-position: -200% 0; }
     }
   </style>
-  <link rel="stylesheet" href="css/style.css?v=7.4">
+  <link rel="stylesheet" href="css/style.css?v=7.8">
   <link rel="stylesheet" href="css/tailwind.css?v=1.0">
 </head>
 <body class="bg-surface font-sans text-on-surface antialiased min-h-screen flex flex-col" data-page="beranda">
@@ -423,7 +423,7 @@
                 </div>
                 <div class="flex flex-col min-w-0">
                   <span class="text-title-md font-semibold text-on-surface">Telepon / WhatsApp</span>
-                  <a id="beranda-telepon" class="text-body-md text-primary-container hover:underline mt-0.5" href="#"></a>
+                  <a id="beranda-telepon" class="text-body-md text-primary-container hover:underline mt-0.5"></a>
                 </div>
               </div>
 
@@ -439,15 +439,15 @@
                 </p>
               </div>
               <div class="grid grid-cols-2 gap-2.5">
-                <a class="flex items-center gap-2 px-3.5 py-2 rounded-full bg-surface-container-lowest/10 hover:bg-surface-container-lowest/20 text-label-md text-on-primary transition-colors min-h-[44px]" id="beranda-instagram" href="#" hidden target="_blank" rel="noopener">
+                <a class="flex items-center gap-2 px-3.5 py-2 rounded-full bg-surface-container-lowest/10 hover:bg-surface-container-lowest/20 text-label-md text-on-primary transition-colors min-h-[44px]" id="beranda-instagram" hidden target="_blank" rel="noopener noreferrer">
                   <span class="material-symbols-outlined text-[18px] text-primary-fixed" aria-hidden="true">photo_camera</span>
                   <span>Instagram</span>
                 </a>
-                <a class="flex items-center gap-2 px-3.5 py-2 rounded-full bg-surface-container-lowest/10 hover:bg-surface-container-lowest/20 text-label-md text-on-primary transition-colors min-h-[44px]" id="beranda-youtube" href="#" hidden target="_blank" rel="noopener">
+                <a class="flex items-center gap-2 px-3.5 py-2 rounded-full bg-surface-container-lowest/10 hover:bg-surface-container-lowest/20 text-label-md text-on-primary transition-colors min-h-[44px]" id="beranda-youtube" hidden target="_blank" rel="noopener noreferrer">
                   <span class="material-symbols-outlined text-[18px] text-primary-fixed" aria-hidden="true">smart_display</span>
                   <span>YouTube</span>
                 </a>
-                <a id="beranda-tiktok" hidden class="flex items-center gap-2 px-3.5 py-2 rounded-full bg-surface-container-lowest/10 hover:bg-surface-container-lowest/20 text-label-md text-on-primary transition-colors min-h-[44px]" href="#" target="_blank" rel="noopener">
+                <a id="beranda-tiktok" hidden class="flex items-center gap-2 px-3.5 py-2 rounded-full bg-surface-container-lowest/10 hover:bg-surface-container-lowest/20 text-label-md text-on-primary transition-colors min-h-[44px]" target="_blank" rel="noopener noreferrer">
                   <span class="material-symbols-outlined text-[18px] text-primary-fixed" aria-hidden="true">music_note</span>
                   <span>TikTok</span>
                 </a>
@@ -466,11 +466,11 @@
   <div id="site-footer-slot"></div>
 
   <!-- Backend Integration Scripts -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js" integrity="sha384-BWcjm9OdFth9TbhCxZPdm+gAOUMAzQy9nmTs12ioXdCcbVnJaPMn+fMUoQCLt60R" crossorigin="anonymous"></script>
   <script src="js/supabaseClient.js?v=5.3"></script>
-  <script src="js/himpalubi-helpers.js?v=1.6"></script>
-  <script src="js/public.js?v=7.7"></script>
-  <script src="js/components.js?v=6.1"></script>
+  <script src="js/himpalubi-helpers.js?v=1.8"></script>
+  <script src="js/public.js?v=7.9"></script>
+  <script src="js/components.js?v=6.2"></script>
 
   <!-- Page Dynamic Data Hydration -->
   <script>

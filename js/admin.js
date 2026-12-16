@@ -49,8 +49,15 @@ function urlTautanAman(u) {
     return url.href;
   } catch (e) { return ""; }
 }
+function idJsAman(val) {
+  if (typeof HimpalubiHelpers !== "undefined" && typeof HimpalubiHelpers.idAtributAman === "function") {
+    return HimpalubiHelpers.idAtributAman(val);
+  }
+  const s = String(val === null || val === undefined ? "" : val).trim();
+  return /^[A-Za-z0-9_-]{1,128}$/.test(s) ? s : "";
+}
 
-// ================= EDITOR FORMAT TEBAL VISUAL (BERITA & KEGIATAN) =================
+// Editor format tebal visual untuk formulir Berita dan Kegiatan.
 const TAG_BLOK_EDITOR_TEBAL = new Set(["P", "DIV", "H1", "H2", "H3", "H4", "H5", "H6", "LI", "BLOCKQUOTE", "SECTION", "ARTICLE"]);
 const TAG_ABAI_EDITOR_TEBAL = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE", "IFRAME", "OBJECT", "EMBED"]);
 
@@ -64,7 +71,7 @@ function formatTeksTebalDocx(teks) {
 function _susunBarisTebalFallback(tokens) {
   const gabung = [];
   for (const item of tokens || []) {
-    const teks = String(item?.text ?? "").replace(/\u00A0/g, " ");
+    const teks = String(item?.text ?? "").replace(/\u200B/g, "").replace(/\u00A0/g, " ");
     if (!teks) continue;
     const bold = Boolean(item?.bold);
     const akhir = gabung[gabung.length - 1];
@@ -74,7 +81,12 @@ function _susunBarisTebalFallback(tokens) {
   return gabung.map(({ text, bold }) => {
     if (!bold) return text;
     const m = /^([ \t]*)([\s\S]*?)([ \t]*)$/.exec(text);
-    return m && m[2] ? `${m[1]}**${m[2]}**${m[3]}` : text;
+    let isi = m ? m[2] : text;
+    while (isi.length > 4 && isi.startsWith("**") && isi.endsWith("**") && !isi.slice(2, -2).includes("**")) {
+      isi = isi.slice(2, -2);
+    }
+    isi = isi.trim();
+    return m && isi ? `${m[1]}**${isi}**${m[3]}` : text;
   }).join("");
 }
 
@@ -199,6 +211,136 @@ function _bungkusSeleksiRangeFallback(editor) {
   baru.selectNodeContents(strong);
   sel.removeAllRanges();
   sel.addRange(baru);
+}
+
+function _bersihkanZwspNode(editor, pertahankanNodeAktif = null) {
+  if (!editor) return;
+  const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
+  const daftar = [];
+  let node;
+  while ((node = walker.nextNode())) {
+    if (node.nodeValue && node.nodeValue.includes("\u200B")) daftar.push(node);
+  }
+  const sel = window.getSelection();
+  daftar.forEach((n) => {
+    const val = n.nodeValue || "";
+    if (n === pertahankanNodeAktif && val === "\u200B") return;
+    const caretDiSini = sel && sel.rangeCount > 0 && sel.isCollapsed && sel.anchorNode === n;
+    const offsetLama = caretDiSini ? sel.anchorOffset : 0;
+    const sebelumCaret = caretDiSini ? val.slice(0, offsetLama).replace(/\u200B/g, "").length : 0;
+    const bersih = val.replace(/\u200B/g, "");
+    if (!bersih) {
+      n.parentNode?.removeChild(n);
+      return;
+    }
+    n.nodeValue = bersih;
+    if (caretDiSini) {
+      const r = document.createRange();
+      r.setStart(n, Math.min(sebelumCaret, bersih.length));
+      r.collapse(true);
+      sel.removeAllRanges();
+      sel.addRange(r);
+    }
+  });
+}
+
+function _konversiTandaTebalDiNodeTeks(textNode, batas, sisipkanPenandaAkhir = true) {
+  if (!textNode || textNode.nodeType !== 3 || !textNode.parentNode) return null;
+  const teks = textNode.nodeValue || "";
+  if (!teks.includes("**")) return null;
+  const regex = /\*\*((?:[^*\n]|\*(?!\*))+?)\*\*/g;
+  const cocok = regex.exec(teks);
+  if (!cocok || !cocok[1] || !cocok[1].trim()) return null;
+
+  const sudahTebal = _nodeDiDalamTebal(textNode, batas);
+  const sebelum = teks.slice(0, cocok.index);
+  const isi = cocok[1];
+  const sesudah = teks.slice(cocok.index + cocok[0].length);
+  const induk = textNode.parentNode;
+  const frag = document.createDocumentFragment();
+
+  const nodeSebelum = sebelum ? document.createTextNode(sebelum) : null;
+  if (nodeSebelum) frag.appendChild(nodeSebelum);
+
+  let nodeHasil;
+  if (sudahTebal) {
+    nodeHasil = document.createTextNode(isi);
+    frag.appendChild(nodeHasil);
+  } else {
+    const strong = document.createElement("strong");
+    strong.textContent = isi;
+    frag.appendChild(strong);
+    nodeHasil = strong;
+  }
+
+  let nodeSesudah = null;
+  if (sesudah) {
+    nodeSesudah = document.createTextNode(sesudah);
+    frag.appendChild(nodeSesudah);
+  } else if (!sudahTebal && sisipkanPenandaAkhir) {
+    // Penanda nol-lebar menjaga kursor tetap di luar <strong> saat pengguna lanjut mengetik.
+    nodeSesudah = document.createTextNode("\u200B");
+    frag.appendChild(nodeSesudah);
+  }
+
+  induk.replaceChild(frag, textNode);
+  return {
+    nodeSebelum,
+    nodeHasil,
+    nodeSesudah,
+    isiPanjang: isi.length,
+    indeksAwal: cocok.index,
+    indeksAkhir: cocok.index + cocok[0].length,
+  };
+}
+
+function _konversiSemuaPenandaTebal(editor, jagaKursor = false, sisipkanPenandaAkhir = true) {
+  if (!editor) return [];
+  const sel = jagaKursor ? window.getSelection() : null;
+  const caretAktif = sel && sel.rangeCount > 0 && sel.isCollapsed ? { node: sel.anchorNode, offset: sel.anchorOffset } : null;
+  const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
+  const daftar = [];
+  let n;
+  while ((n = walker.nextNode())) {
+    if (n.nodeValue && n.nodeValue.includes("**")) daftar.push(n);
+  }
+  const hasil = [];
+  daftar.forEach((awal) => {
+    let target = awal;
+    let guard = 0;
+    while (target && target.parentNode && guard < 50) {
+      guard += 1;
+      const offsetSekarang = caretAktif && caretAktif.node === target ? caretAktif.offset : null;
+      const res = _konversiTandaTebalDiNodeTeks(target, editor, sisipkanPenandaAkhir);
+      if (!res) break;
+      hasil.push(res);
+      if (offsetSekarang !== null && caretAktif) {
+        if (offsetSekarang < res.indeksAwal && res.nodeSebelum) {
+          caretAktif.node = res.nodeSebelum;
+          caretAktif.offset = offsetSekarang;
+        } else if (offsetSekarang >= res.indeksAkhir && res.nodeSesudah) {
+          caretAktif.node = res.nodeSesudah;
+          caretAktif.offset = res.nodeSesudah.nodeValue === "\u200B" ? 1 : offsetSekarang - res.indeksAkhir;
+        } else {
+          const teksDalam = res.nodeHasil.nodeType === 3 ? res.nodeHasil : res.nodeHasil.firstChild;
+          if (teksDalam && teksDalam.nodeType === 3) {
+            caretAktif.node = teksDalam;
+            caretAktif.offset = Math.max(0, Math.min(res.isiPanjang, offsetSekarang - res.indeksAwal - 2));
+          }
+        }
+      }
+      target = res.nodeSesudah && res.nodeSesudah.nodeValue !== "\u200B" ? res.nodeSesudah : null;
+    }
+  });
+  if (hasil.length > 0 && caretAktif && sel && caretAktif.node && editor.contains(caretAktif.node)) {
+    const r = document.createRange();
+    const maks = caretAktif.node.nodeType === 3 ? caretAktif.node.nodeValue.length : caretAktif.node.childNodes.length;
+    r.setStart(caretAktif.node, Math.max(0, Math.min(caretAktif.offset, maks)));
+    r.collapse(true);
+    sel.removeAllRanges();
+    sel.addRange(r);
+  }
+  return hasil;
 }
 
 function pasangToolbarTebalSemua() {
@@ -369,6 +511,22 @@ function pasangToolbarTebalSemua() {
         }
       }
 
+      const teksTerpilih = sel && sel.rangeCount > 0 ? sel.toString() : "";
+      if (teksTerpilih.includes("**")) {
+        const diubah = _konversiSemuaPenandaTebal(editor, false, true);
+        if (diubah.length > 0 && sel) {
+          const terakhir = diubah[diubah.length - 1];
+          const r = document.createRange();
+          r.selectNodeContents(terakhir.nodeHasil);
+          sel.removeAllRanges();
+          sel.addRange(r);
+          simpanSeleksi();
+          sinkronKeTextarea(true);
+          perbaruiStatusTombol();
+          return;
+        }
+      }
+
       let berhasil = false;
       try {
         berhasil = document.execCommand("bold", false, null);
@@ -382,13 +540,21 @@ function pasangToolbarTebalSemua() {
       perbaruiStatusTombol();
     };
 
-    // Simpan seleksi sebelum fokus berpindah saat tombol ditekan (desktop & ponsel).
+    const ambilSeleksiUntukTombol = () => {
+      const sel = window.getSelection();
+      if (sel && sel.rangeCount > 0 && editor.contains(sel.getRangeAt(0).commonAncestorContainer)) {
+        return sel.getRangeAt(0).cloneRange();
+      }
+      return savedRange ? savedRange.cloneRange() : null;
+    };
+
+    // Simpan seleksi sebelum fokus berpindah saat tombol ditekan (desktop dan ponsel).
     btn.addEventListener("pointerdown", () => {
-      rangeSaatTekan = savedRange ? savedRange.cloneRange() : null;
+      rangeSaatTekan = ambilSeleksiUntukTombol();
     });
     btn.addEventListener("mousedown", (e) => {
       e.preventDefault();
-      rangeSaatTekan = savedRange ? savedRange.cloneRange() : null;
+      rangeSaatTekan = ambilSeleksiUntukTombol();
     });
     btn.addEventListener("click", () => {
       const kandidat = rangeSaatTekan;
@@ -400,13 +566,46 @@ function pasangToolbarTebalSemua() {
       if ((e.ctrlKey || e.metaKey) && !e.altKey && String(e.key || "").toLowerCase() === "b") {
         e.preventDefault();
         toggleTebal(null);
+        return;
+      }
+      if (e.key === "Backspace") {
+        const sel = window.getSelection();
+        if (sel && sel.rangeCount > 0 && sel.isCollapsed && sel.anchorNode && sel.anchorNode.nodeType === 3) {
+          const n = sel.anchorNode;
+          if (n.nodeValue === "\u200B" && sel.anchorOffset === 1 && n.previousSibling) {
+            const prev = n.previousSibling;
+            n.parentNode?.removeChild(n);
+            const r = document.createRange();
+            if (prev.nodeType === 3) {
+              r.setStart(prev, prev.nodeValue.length);
+            } else {
+              r.selectNodeContents(prev);
+              r.collapse(false);
+            }
+            sel.removeAllRanges();
+            sel.addRange(r);
+          }
+        }
       }
     });
 
-    editor.addEventListener("input", () => {
+    const prosesInputEditor = (sedangKomposisi = false) => {
+      if (!sedangKomposisi) {
+        _konversiSemuaPenandaTebal(editor, true, true);
+        const sel = window.getSelection();
+        const aktif = sel && sel.rangeCount > 0 && sel.isCollapsed ? sel.anchorNode : null;
+        _bersihkanZwspNode(editor, aktif);
+      }
       simpanSeleksi();
       sinkronKeTextarea(true);
       perbaruiStatusTombol();
+    };
+
+    editor.addEventListener("input", (e) => {
+      prosesInputEditor(Boolean(e && e.isComposing));
+    });
+    editor.addEventListener("compositionend", () => {
+      prosesInputEditor(false);
     });
 
     editor.addEventListener("paste", (e) => {
@@ -434,6 +633,7 @@ function pasangToolbarTebalSemua() {
       if (!tersisip) {
         try { document.execCommand("insertText", false, baris.join("\n\n")); } catch (_) {}
       }
+      _konversiSemuaPenandaTebal(editor, true, true);
       simpanSeleksi();
       sinkronKeTextarea(true);
       perbaruiStatusTombol();
@@ -447,6 +647,8 @@ function pasangToolbarTebalSemua() {
     });
 
     editor.addEventListener("blur", () => {
+      _konversiSemuaPenandaTebal(editor, false, false);
+      _bersihkanZwspNode(editor, null);
       sinkronKeTextarea(false);
     });
 
@@ -719,6 +921,7 @@ function mulaiOauthGoogle({ tombol, labelAsli, pesanEl, target = "login.html", o
 
   const onMessage = async (event) => {
     if (event.origin !== window.location.origin) return;
+    if (popup && event.source && event.source !== popup) return;
     if (!event.data || event.data.type !== "himpalubi_oauth_callback") return;
     if (selesai) return;
     selesai = true;
@@ -780,8 +983,19 @@ function mulaiOauthGoogle({ tombol, labelAsli, pesanEl, target = "login.html", o
       tampilPesanError(terjemahkanErrorOauthGoogle(error?.message));
       return;
     }
+    const urlOauth = (typeof Helpers !== "undefined" && Helpers && typeof Helpers.urlOauthSupabaseAman === "function")
+      ? Helpers.urlOauthSupabaseAman(data.url, SUPABASE_URL)
+      : (() => { try { const u = new URL(data.url); return u.protocol === "https:" && !u.username && !u.password && u.origin === new URL(SUPABASE_URL).origin ? u.href : ""; } catch (_) { return ""; } })();
+    if (!urlOauth) {
+      selesai = true;
+      bersihkan();
+      try { popup.close(); } catch (_) {}
+      setTombolLoading(false);
+      tampilPesanError("Alamat autentikasi Google tidak valid.");
+      return;
+    }
     try {
-      popup.location.href = data.url;
+      popup.location.href = urlOauth;
     } catch (_) {
       selesai = true;
       bersihkan();
@@ -967,7 +1181,8 @@ function tampilkanModalKonfirmasi({
   teksBatal = "Tidak",
   tipe = "danger",
   ikon = "warning",
-  onKonfirmasi = () => {}
+  onKonfirmasi = () => {},
+  onBatal = () => {}
 }) {
   const modalLama = document.getElementById("modal-konfirmasi-aksi");
   if (modalLama) modalLama.remove();
@@ -990,7 +1205,7 @@ function tampilkanModalKonfirmasi({
     <div class="w-full max-w-sm bg-surface-container-lowest rounded-2xl p-5 sm:p-6 shadow-2xl border border-surface-container relative animate-fadeIn" onclick="event.stopPropagation()">
       <div class="flex items-center gap-3.5 mb-4">
         <div class="w-11 h-11 rounded-xl ${iconBg} flex items-center justify-center flex-shrink-0">
-          <span class="material-symbols-outlined text-[24px]">${ikon}</span>
+          <span class="material-symbols-outlined text-[24px]">${escapeHtml(ikon)}</span>
         </div>
         <div class="min-w-0 flex-1">
           <h3 class="text-base sm:text-lg font-bold text-on-surface leading-snug">${escapeHtml(judul)}</h3>
@@ -999,35 +1214,40 @@ function tampilkanModalKonfirmasi({
       </div>
 
       <div class="flex items-center justify-end gap-2.5 pt-3.5 mt-2 border-t border-surface-container">
-        <button type="button" id="btn-batal-konfirmasi" class="px-5 py-2 rounded-full border border-surface-container hover:bg-surface-container text-xs font-semibold text-secondary hover:text-on-surface transition-colors cursor-pointer min-h-[38px]">
+        <button type="button" id="btn-batal-konfirmasi" class="px-5 py-2 rounded-full border border-surface-container hover:bg-surface-container text-xs font-semibold text-secondary hover:text-on-surface transition-colors cursor-pointer min-h-[44px]">
           ${escapeHtml(teksBatal)}
         </button>
-        <button type="button" id="btn-setuju-konfirmasi" class="px-6 py-2 rounded-full ${btnConfirmClass} text-xs font-semibold tracking-wide transition-all active:scale-[0.98] cursor-pointer min-h-[38px] flex items-center gap-1.5">
+        <button type="button" id="btn-setuju-konfirmasi" class="px-6 py-2 rounded-full ${btnConfirmClass} text-xs font-semibold tracking-wide transition-all active:scale-[0.98] cursor-pointer min-h-[44px] flex items-center gap-1.5">
           <span>${escapeHtml(teksKonfirmasi)}</span>
         </button>
       </div>
     </div>
   `;
-
   document.body.appendChild(overlay);
   pasangFokusModalAdmin(overlay);
 
-  const tutup = () => {
+  let sudahSelesai = false;
+  const tutup = (dikonfirmasi = false) => {
     overlay.remove();
     document.removeEventListener("keydown", esc);
+    if (!dikonfirmasi && !sudahSelesai) {
+      sudahSelesai = true;
+      onBatal();
+    }
   };
   const esc = (e) => {
-    if (e.key === "Escape") tutup();
+    if (e.key === "Escape") tutup(false);
   };
   document.addEventListener("keydown", esc);
 
-  overlay.querySelector("#btn-batal-konfirmasi")?.addEventListener("click", tutup);
+  overlay.querySelector("#btn-batal-konfirmasi")?.addEventListener("click", () => tutup(false));
   overlay.addEventListener("click", (e) => {
-    if (e.target === overlay) tutup();
+    if (e.target === overlay) tutup(false);
   });
 
   const btnSetuju = overlay.querySelector("#btn-setuju-konfirmasi");
   btnSetuju?.addEventListener("click", async () => {
+    sudahSelesai = true;
     btnSetuju.disabled = true;
     btnSetuju.innerHTML = `
       <span class="inline-block animate-spin material-symbols-outlined text-[16px]">progress_activity</span>
@@ -1036,7 +1256,7 @@ function tampilkanModalKonfirmasi({
     try {
       await onKonfirmasi();
     } finally {
-      tutup();
+      tutup(true);
     }
   });
 }
@@ -1660,13 +1880,13 @@ function bukaModalResetSandi(userId, email) {
       <div class="mb-5">
         <label for="input-sandi-baru" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Kata Sandi Baru</label>
         <div class="relative">
-          <input type="password" id="input-sandi-baru" minlength="8" placeholder="Minimal 8 karakter" autocomplete="new-password" name="sandi-baru-${userId}" class="w-full pl-3.5 pr-20 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
-          <button type="button" id="tombol-lihat-sandi" class="absolute right-2 top-1/2 -translate-y-1/2 px-2.5 py-1 text-xs font-semibold text-secondary hover:text-primary rounded-lg transition-colors">Lihat</button>
+          <input type="password" id="input-sandi-baru" minlength="8" maxlength="128" placeholder="Minimal 8 karakter" autocomplete="new-password" name="sandi-baru-${idJsAman(userId)}" class="w-full pl-3.5 pr-20 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface min-h-[44px] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+          <button type="button" id="tombol-lihat-sandi" class="absolute right-2 top-1/2 -translate-y-1/2 px-2.5 py-1 text-xs font-semibold text-secondary hover:text-primary rounded-lg transition-colors min-h-[44px] min-w-[44px] cursor-pointer">Lihat</button>
         </div>
       </div>
       <div class="flex items-center justify-end gap-3 pt-2">
-        <button type="button" id="tombol-batal-reset" class="px-5 py-2.5 rounded-full border border-surface-container hover:bg-surface-container text-xs font-semibold text-secondary hover:text-on-surface transition-colors min-h-[40px]">Batal</button>
-        <button type="button" id="tombol-konfirmasi-reset" class="px-6 py-2.5 rounded-full bg-primary hover:bg-primary-container text-on-primary text-xs font-semibold tracking-wide shadow-sm transition-all active:scale-[0.98] min-h-[40px]">Reset Sandi</button>
+        <button type="button" id="tombol-batal-reset" class="px-5 py-2.5 rounded-full border border-surface-container hover:bg-surface-container text-xs font-semibold text-secondary hover:text-on-surface transition-colors min-h-[44px]">Batal</button>
+        <button type="button" id="tombol-konfirmasi-reset" class="px-6 py-2.5 rounded-full bg-primary hover:bg-primary-container text-on-primary text-xs font-semibold tracking-wide shadow-sm transition-all active:scale-[0.98] min-h-[44px]">Reset Sandi</button>
       </div>
     </div>
   `;
@@ -1810,12 +2030,29 @@ function kompresGambar(file, maxDimensi = 1200, kualitas = 0.8) {
 }
 
 const MAKS_UKURAN_FILE = 5 * 1024 * 1024; // 5 MB
+const MIME_FOTO_DIIZINKAN = /^image\/(jpeg|png|webp|gif|avif)$/i;
+
+function apakahFileFotoAman(file) {
+  if (!file) return false;
+  if (file.type) return MIME_FOTO_DIIZINKAN.test(file.type);
+  return /\.(jpe?g|png|webp|gif|avif)$/i.test(file.name || "");
+}
+
+function lepasBlobPratinjau(preview) {
+  if (preview && preview.dataset && preview.dataset.blobUrl) {
+    try { URL.revokeObjectURL(preview.dataset.blobUrl); } catch (_) {}
+    delete preview.dataset.blobUrl;
+  }
+}
 
 async function unggahFotoJikaAda(inputFileId, urlLama, maxDimensi = 1200) {
   const input = document.getElementById(inputFileId);
   if (!input || !input.files || !input.files[0]) return urlLama || null;
 
   const fileAsli = input.files[0];
+  if (!apakahFileFotoAman(fileAsli)) {
+    throw new Error("Format foto harus berupa JPG, PNG, WebP, GIF, atau AVIF.");
+  }
   if (fileAsli.size > MAKS_UKURAN_FILE) {
     throw new Error(`Ukuran file "${fileAsli.name}" (${(fileAsli.size / (1024 * 1024)).toFixed(2)} MB) melebihi batas maksimal 5 MB.`);
   }
@@ -1851,22 +2088,34 @@ function pasangPratinjauFoto(inputFileId, previewElId) {
   input.addEventListener("change", () => {
     if (input.files && input.files[0]) {
       const file = input.files[0];
-      if (file.size > MAKS_UKURAN_FILE) {
-        tampilkanToast(`Ukuran file terlalu besar (${(file.size / (1024 * 1024)).toFixed(2)} MB). Maksimal upload adalah 5 MB.`, "gagal");
+      if (!apakahFileFotoAman(file)) {
+        tampilkanToast("Format foto harus berupa JPG, PNG, WebP, GIF, atau AVIF (bukan SVG).", "gagal");
         input.value = "";
+        lepasBlobPratinjau(preview);
         preview.innerHTML = "";
         return;
       }
+      if (file.size > MAKS_UKURAN_FILE) {
+        tampilkanToast(`Ukuran file terlalu besar (${(file.size / (1024 * 1024)).toFixed(2)} MB). Maksimal upload adalah 5 MB.`, "gagal");
+        input.value = "";
+        lepasBlobPratinjau(preview);
+        preview.innerHTML = "";
+        return;
+      }
+      lepasBlobPratinjau(preview);
       const url = URL.createObjectURL(file);
+      preview.dataset.blobUrl = url;
       preview.innerHTML = `
         <div class="inline-flex items-center gap-2 p-1.5 bg-surface-container-low rounded-xl border border-surface-container">
-          <img src="${url}" alt="Pratinjau Foto" class="w-16 h-16 object-cover rounded-lg shadow-xs">
+          <img alt="Pratinjau Foto" class="w-16 h-16 object-cover rounded-lg shadow-xs">
           <div class="flex flex-col text-xs pr-2">
             <span class="font-semibold text-on-surface">Foto baru dipilih</span>
             <span class="text-secondary">${(file.size / (1024 * 1024)).toFixed(2)} MB</span>
           </div>
         </div>
       `;
+      const imgEl = preview.querySelector("img");
+      if (imgEl) imgEl.src = url;
     }
   });
 }
@@ -1874,9 +2123,11 @@ function pasangPratinjauFoto(inputFileId, previewElId) {
 function tampilkanFotoLama(previewElId, url) {
   const preview = document.getElementById(previewElId);
   if (!preview) return;
-  preview.innerHTML = url ? `
+  lepasBlobPratinjau(preview);
+  const aman = urlGambarAman(url);
+  preview.innerHTML = aman ? `
     <div class="inline-flex items-center gap-2 p-1.5 bg-surface-container-low rounded-xl border border-surface-container">
-      <img src="${urlGambarAman(url)}" alt="Foto Saat Ini" class="w-16 h-16 object-cover rounded-lg shadow-xs">
+      <img src="${aman}" alt="Foto Saat Ini" class="w-16 h-16 object-cover rounded-lg shadow-xs">
       <span class="text-xs text-secondary pr-2">Foto saat ini</span>
     </div>
   ` : "";
@@ -2554,7 +2805,7 @@ const adminNavbarTemplate = `
       href="../index.html"
       target="_blank"
       rel="noopener noreferrer"
-      class="hidden md:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-surface-container-low hover:bg-primary-fixed text-xs font-semibold text-on-surface hover:text-primary border border-surface-container transition-colors min-h-[40px]"
+      class="hidden md:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-surface-container-low hover:bg-primary-fixed text-xs font-semibold text-on-surface hover:text-primary border border-surface-container transition-colors min-h-[44px]"
       title="Buka halaman publik di tab baru">
       <span class="material-symbols-outlined text-[16px]" aria-hidden="true">open_in_new</span>
       <span>Lihat Web</span>
@@ -2738,13 +2989,13 @@ async function bukaModalEditProfil() {
             <button 
               type="button" 
               id="btn-batal-modal-profil" 
-              class="px-4 py-2 rounded-full border border-surface-container text-xs font-semibold text-secondary hover:text-on-surface hover:bg-surface-container-low transition-colors cursor-pointer min-h-[40px]">
+              class="px-4 py-2 rounded-full border border-surface-container text-xs font-semibold text-secondary hover:text-on-surface hover:bg-surface-container-low transition-colors cursor-pointer min-h-[44px]">
               Batal
             </button>
             <button 
               type="submit" 
               id="btn-simpan-modal-profil" 
-              class="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-primary hover:bg-primary-container text-on-primary text-xs font-semibold tracking-wide shadow-sm hover:shadow-md transition-all active:scale-[0.98] cursor-pointer min-h-[40px]">
+              class="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-primary hover:bg-primary-container text-on-primary text-xs font-semibold tracking-wide shadow-sm hover:shadow-md transition-all active:scale-[0.98] cursor-pointer min-h-[44px]">
               <span class="material-symbols-outlined text-[16px]">save</span>
               <span>Simpan Kata Sandi</span>
             </button>
@@ -2942,7 +3193,7 @@ async function muatKomponenAdmin() {
 
   if (sidebarSlot && !sidebarSlot.hasChildNodes()) {
     try {
-      const res = await fetch("partials/sidebar.html?v=7.0");
+      const res = await fetch("partials/sidebar.html?v=7.1");
       if (res.ok) {
         sidebarSlot.innerHTML = await res.text();
       } else {
@@ -2955,7 +3206,7 @@ async function muatKomponenAdmin() {
 
   if (navbarSlot && !navbarSlot.hasChildNodes()) {
     try {
-      const res = await fetch("partials/navbar.html?v=7.0");
+      const res = await fetch("partials/navbar.html?v=7.1");
       if (res.ok) {
         navbarSlot.innerHTML = await res.text();
       } else {
@@ -3299,13 +3550,13 @@ async function muatTabelKonten(kategori, tabelElId, page) {
       <td class="py-3.5 px-4 text-secondary text-xs">${escapeHtml(b.penulis || "-")}</td>
       <td class="py-3.5 px-4 text-right">
         <div class="inline-flex items-center gap-1.5 justify-end">
-          <button type="button" onclick="editKonten('${b.id}','${kategori}')" title="Edit ${kategori}" aria-label="Edit ${kategori}" class="w-11 h-11 rounded-lg flex items-center justify-center text-on-surface bg-surface-container-low hover:bg-surface-container hover:text-primary transition-all active:scale-95 focus:ring-2 focus:ring-primary/20 cursor-pointer">
+          <button type="button" onclick="editKonten('${idJsAman(b.id)}','${idJsAman(kategori)}')" title="Edit ${kategori}" aria-label="Edit ${kategori}" class="w-11 h-11 rounded-lg flex items-center justify-center text-on-surface bg-surface-container-low hover:bg-surface-container hover:text-primary transition-all active:scale-95 focus:ring-2 focus:ring-primary/20 cursor-pointer">
             <span class="material-symbols-outlined text-[18px]">edit</span>
           </button>
-          <button type="button" onclick="unduhSatuKonten('${b.id}','${kategori}')" title="Unduh Dokumen Word" aria-label="Unduh Dokumen Word" class="w-11 h-11 rounded-lg flex items-center justify-center text-on-surface bg-surface-container-low hover:bg-surface-container hover:text-primary transition-all active:scale-95 focus:ring-2 focus:ring-primary/20 cursor-pointer">
+          <button type="button" onclick="unduhSatuKonten('${idJsAman(b.id)}','${idJsAman(kategori)}')" title="Unduh Dokumen Word" aria-label="Unduh Dokumen Word" class="w-11 h-11 rounded-lg flex items-center justify-center text-on-surface bg-surface-container-low hover:bg-surface-container hover:text-primary transition-all active:scale-95 focus:ring-2 focus:ring-primary/20 cursor-pointer">
             <span class="material-symbols-outlined text-[18px]">download</span>
           </button>
-          <button type="button" onclick="hapusKonten('${b.id}','${kategori}')" title="Hapus ${kategori}" aria-label="Hapus ${kategori}" class="w-11 h-11 rounded-lg flex items-center justify-center text-error bg-rose-50 hover:bg-rose-100 transition-all active:scale-95 focus:ring-2 focus:ring-error/20 cursor-pointer">
+          <button type="button" onclick="hapusKonten('${idJsAman(b.id)}','${idJsAman(kategori)}')" title="Hapus ${kategori}" aria-label="Hapus ${kategori}" class="w-11 h-11 rounded-lg flex items-center justify-center text-error bg-rose-50 hover:bg-rose-100 transition-all active:scale-95 focus:ring-2 focus:ring-error/20 cursor-pointer">
             <span class="material-symbols-outlined text-[18px]">delete</span>
           </button>
         </div>
@@ -3509,6 +3760,7 @@ function tanyaGabungAnggota(baris) {
       tipe: "info",
       ikon: "merge",
       onKonfirmasi: () => selesai(true),
+      onBatal: () => selesai(false),
     });
   });
 }
@@ -3583,10 +3835,10 @@ async function muatTabelOrang(kategori, tabelElId, page) {
         <td class="py-3.5 px-4">${badgeStatusAnggota(a.status)}</td>
         <td class="py-3.5 px-4 text-right">
           <div class="inline-flex items-center gap-1.5 justify-end">
-            <button type="button" onclick="editOrang('${a.id}','Anggota')" title="Edit Anggota" aria-label="Edit ${escapeHtml(a.nama)}" class="w-11 h-11 rounded-lg flex items-center justify-center text-on-surface bg-surface-container-low hover:bg-surface-container hover:text-primary transition-all active:scale-95 focus:ring-2 focus:ring-primary/20 cursor-pointer">
+            <button type="button" onclick="editOrang('${idJsAman(a.id)}','Anggota')" title="Edit Anggota" aria-label="Edit ${escapeHtml(a.nama)}" class="w-11 h-11 rounded-lg flex items-center justify-center text-on-surface bg-surface-container-low hover:bg-surface-container hover:text-primary transition-all active:scale-95 focus:ring-2 focus:ring-primary/20 cursor-pointer">
               <span class="material-symbols-outlined text-[18px]">edit</span>
             </button>
-            <button type="button" onclick="hapusOrang('${a.id}','Anggota')" title="Hapus Anggota" aria-label="Hapus ${escapeHtml(a.nama)}" class="w-11 h-11 rounded-lg flex items-center justify-center text-error bg-rose-50 hover:bg-rose-100 transition-all active:scale-95 focus:ring-2 focus:ring-error/20 cursor-pointer">
+            <button type="button" onclick="hapusOrang('${idJsAman(a.id)}','Anggota')" title="Hapus Anggota" aria-label="Hapus ${escapeHtml(a.nama)}" class="w-11 h-11 rounded-lg flex items-center justify-center text-error bg-rose-50 hover:bg-rose-100 transition-all active:scale-95 focus:ring-2 focus:ring-error/20 cursor-pointer">
               <span class="material-symbols-outlined text-[18px]">delete</span>
             </button>
           </div>
@@ -3964,10 +4216,10 @@ async function muatTabelKepengurusan(page) {
         <td class="py-3.5 px-4">${badgeMenjabat(k.aktif)}</td>
         <td class="py-3.5 px-4 text-right">
           <div class="inline-flex items-center gap-1.5 justify-end">
-            <button type="button" onclick="editKepengurusan('${k.id}')" title="Edit Pengurus" aria-label="Edit jabatan ${escapeHtml(nama)}" class="w-11 h-11 rounded-lg flex items-center justify-center text-on-surface bg-surface-container-low hover:bg-surface-container hover:text-primary transition-all active:scale-95 focus:ring-2 focus:ring-primary/20 cursor-pointer">
+            <button type="button" onclick="editKepengurusan('${idJsAman(k.id)}')" title="Edit Pengurus" aria-label="Edit jabatan ${escapeHtml(nama)}" class="w-11 h-11 rounded-lg flex items-center justify-center text-on-surface bg-surface-container-low hover:bg-surface-container hover:text-primary transition-all active:scale-95 focus:ring-2 focus:ring-primary/20 cursor-pointer">
               <span class="material-symbols-outlined text-[18px]">edit</span>
             </button>
-            <button type="button" onclick="hapusKepengurusan('${k.id}')" title="Hapus Jabatan" aria-label="Hapus jabatan ${escapeHtml(nama)}" class="w-11 h-11 rounded-lg flex items-center justify-center text-error bg-rose-50 hover:bg-rose-100 transition-all active:scale-95 focus:ring-2 focus:ring-error/20 cursor-pointer">
+            <button type="button" onclick="hapusKepengurusan('${idJsAman(k.id)}')" title="Hapus Jabatan" aria-label="Hapus jabatan ${escapeHtml(nama)}" class="w-11 h-11 rounded-lg flex items-center justify-center text-error bg-rose-50 hover:bg-rose-100 transition-all active:scale-95 focus:ring-2 focus:ring-error/20 cursor-pointer">
               <span class="material-symbols-outlined text-[18px]">delete</span>
             </button>
           </div>
@@ -4221,10 +4473,10 @@ async function muatTabelPendaftaran(page) {
   el.innerHTML = paged.map(p => {
     const isMenunggu = p.status === "Menunggu";
     const tombolAksi = isMenunggu ? `
-      <button type="button" onclick="konfirmasiStatusPendaftaran('${p.id}','Diterima')" title="Terima Pendaftaran" aria-label="Terima Pendaftaran" class="w-11 h-11 rounded-lg flex items-center justify-center text-emerald-700 bg-emerald-50 hover:bg-emerald-100 transition-all active:scale-95 focus:ring-2 focus:ring-emerald-500/20 cursor-pointer">
+      <button type="button" onclick="konfirmasiStatusPendaftaran('${idJsAman(p.id)}','Diterima')" title="Terima Pendaftaran" aria-label="Terima Pendaftaran" class="w-11 h-11 rounded-lg flex items-center justify-center text-emerald-700 bg-emerald-50 hover:bg-emerald-100 transition-all active:scale-95 focus:ring-2 focus:ring-emerald-500/20 cursor-pointer">
         <span class="material-symbols-outlined text-[18px]">check</span>
       </button>
-      <button type="button" onclick="konfirmasiStatusPendaftaran('${p.id}','Ditolak')" title="Tolak Pendaftaran" aria-label="Tolak Pendaftaran" class="w-11 h-11 rounded-lg flex items-center justify-center text-rose-700 bg-rose-50 hover:bg-rose-100 transition-all active:scale-95 focus:ring-2 focus:ring-rose-500/20 cursor-pointer">
+      <button type="button" onclick="konfirmasiStatusPendaftaran('${idJsAman(p.id)}','Ditolak')" title="Tolak Pendaftaran" aria-label="Tolak Pendaftaran" class="w-11 h-11 rounded-lg flex items-center justify-center text-rose-700 bg-rose-50 hover:bg-rose-100 transition-all active:scale-95 focus:ring-2 focus:ring-rose-500/20 cursor-pointer">
         <span class="material-symbols-outlined text-[18px]">close</span>
       </button>
     ` : "";
@@ -4238,14 +4490,14 @@ async function muatTabelPendaftaran(page) {
         <td class="py-3.5 px-4">${badgeStatus(p.status)}</td>
         <td class="py-3.5 px-4 text-right">
           <div class="inline-flex items-center gap-1.5 justify-end">
-            <button type="button" onclick="bukaModalDetailPendaftar('${p.id}')" title="Lihat Detail Pendaftar" aria-label="Lihat Detail Pendaftar ${escapeHtml(p.nama)}" class="w-11 h-11 rounded-lg flex items-center justify-center text-on-surface bg-surface-container-low hover:bg-surface-container hover:text-primary transition-all active:scale-95 focus:ring-2 focus:ring-primary/20 cursor-pointer">
+            <button type="button" onclick="bukaModalDetailPendaftar('${idJsAman(p.id)}')" title="Lihat Detail Pendaftar" aria-label="Lihat Detail Pendaftar ${escapeHtml(p.nama)}" class="w-11 h-11 rounded-lg flex items-center justify-center text-on-surface bg-surface-container-low hover:bg-surface-container hover:text-primary transition-all active:scale-95 focus:ring-2 focus:ring-primary/20 cursor-pointer">
               <span class="material-symbols-outlined text-[18px]">visibility</span>
             </button>
-            <button type="button" onclick="bukaModalEditPendaftar('${p.id}')" title="Ubah Data Pendaftar" aria-label="Ubah Data Pendaftar ${escapeHtml(p.nama)}" class="w-11 h-11 rounded-lg flex items-center justify-center text-on-surface bg-surface-container-low hover:bg-surface-container hover:text-primary transition-all active:scale-95 focus:ring-2 focus:ring-primary/20 cursor-pointer">
+            <button type="button" onclick="bukaModalEditPendaftar('${idJsAman(p.id)}')" title="Ubah Data Pendaftar" aria-label="Ubah Data Pendaftar ${escapeHtml(p.nama)}" class="w-11 h-11 rounded-lg flex items-center justify-center text-on-surface bg-surface-container-low hover:bg-surface-container hover:text-primary transition-all active:scale-95 focus:ring-2 focus:ring-primary/20 cursor-pointer">
               <span class="material-symbols-outlined text-[18px]">edit</span>
             </button>
             ${tombolAksi}
-            <button type="button" onclick="hapusPendaftar('${p.id}')" title="Hapus Data Pendaftar" aria-label="Hapus Data Pendaftar ${escapeHtml(p.nama)}" class="w-11 h-11 rounded-lg flex items-center justify-center text-error bg-rose-50 hover:bg-rose-100 transition-all active:scale-95 focus:ring-2 focus:ring-error/20 cursor-pointer">
+            <button type="button" onclick="hapusPendaftar('${idJsAman(p.id)}')" title="Hapus Data Pendaftar" aria-label="Hapus Data Pendaftar ${escapeHtml(p.nama)}" class="w-11 h-11 rounded-lg flex items-center justify-center text-error bg-rose-50 hover:bg-rose-100 transition-all active:scale-95 focus:ring-2 focus:ring-error/20 cursor-pointer">
               <span class="material-symbols-outlined text-[18px]">delete</span>
             </button>
           </div>
@@ -4708,10 +4960,10 @@ async function muatTabelAspirasi(page) {
       <td class="py-3.5 px-4">${badgeAspirasi(a.dibaca)}</td>
       <td class="py-3.5 px-4 text-right">
         <div class="inline-flex items-center gap-1.5 justify-end">
-          <button type="button" onclick="bukaModalAspirasi('${a.id}')" title="Baca pesan" aria-label="Baca pesan" class="w-11 h-11 rounded-lg flex items-center justify-center text-on-surface bg-surface-container-low hover:bg-surface-container hover:text-primary transition-all active:scale-95 cursor-pointer">
+          <button type="button" onclick="bukaModalAspirasi('${idJsAman(a.id)}')" title="Baca pesan" aria-label="Baca pesan" class="w-11 h-11 rounded-lg flex items-center justify-center text-on-surface bg-surface-container-low hover:bg-surface-container hover:text-primary transition-all active:scale-95 cursor-pointer">
             <span class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
           </button>
-          <button type="button" onclick="hapusAspirasi('${a.id}')" title="Hapus pesan" aria-label="Hapus pesan" class="w-11 h-11 rounded-lg flex items-center justify-center text-error bg-rose-50 hover:bg-rose-100 transition-all active:scale-95 cursor-pointer">
+          <button type="button" onclick="hapusAspirasi('${idJsAman(a.id)}')" title="Hapus pesan" aria-label="Hapus pesan" class="w-11 h-11 rounded-lg flex items-center justify-center text-error bg-rose-50 hover:bg-rose-100 transition-all active:scale-95 cursor-pointer">
             <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
           </button>
         </div>
@@ -4762,7 +5014,7 @@ async function bukaModalAspirasi(id) {
           <h3 id="judul-modal-aspirasi" class="text-lg font-bold text-on-surface truncate">${escapeHtml(data.nama)}</h3>
           <p class="text-xs text-secondary">${escapeHtml(LABEL_KATEGORI_ASPIRASI[data.kategori] || data.kategori)} &middot; ${formatTanggal(data.created_at)}</p>
         </div>
-        <button type="button" id="tutup-modal-aspirasi" class="w-9 h-9 rounded-xl hover:bg-surface-container-low text-secondary hover:text-on-surface flex items-center justify-center cursor-pointer" aria-label="Tutup">
+        <button type="button" id="tutup-modal-aspirasi" class="w-11 h-11 rounded-xl hover:bg-surface-container-low text-secondary hover:text-on-surface flex items-center justify-center cursor-pointer" aria-label="Tutup">
           <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
         </button>
       </div>
@@ -4772,8 +5024,8 @@ async function bukaModalAspirasi(id) {
         <p class="text-sm text-on-surface leading-relaxed whitespace-pre-line">${escapeHtml(data.pesan)}</p>
       </div>
       <div class="mt-6 pt-4 border-t border-surface-container flex flex-wrap items-center justify-end gap-2">
-        ${href ? `<a href="${escapeHtml(href)}?subject=${subjek}" class="px-5 py-2.5 rounded-full bg-primary hover:bg-primary-container text-on-primary text-xs font-semibold min-h-[40px] inline-flex items-center">Balas lewat email</a>` : ""}
-        <button type="button" id="tutup-modal-aspirasi-bawah" class="px-5 py-2.5 rounded-full bg-surface-container hover:bg-surface-container-high text-xs font-semibold text-on-surface min-h-[40px] cursor-pointer">Tutup</button>
+        ${href ? `<a href="${escapeHtml(href)}?subject=${subjek}" class="px-5 py-2.5 rounded-full bg-primary hover:bg-primary-container text-on-primary text-xs font-semibold min-h-[44px] inline-flex items-center">Balas lewat email</a>` : ""}
+        <button type="button" id="tutup-modal-aspirasi-bawah" class="px-5 py-2.5 rounded-full bg-surface-container hover:bg-surface-container-high text-xs font-semibold text-on-surface min-h-[44px] cursor-pointer">Tutup</button>
       </div>
     </div>`;
   document.body.appendChild(overlay);
@@ -4813,8 +5065,11 @@ function hapusAspirasi(id) {
 
 // Sel Excel yang berawalan = + - @ (atau tab/CR) dibaca Excel sebagai rumus. Awali dengan tanda petik agar tampil sebagai teks.
 function amankanSelExcel(v) {
+  if (typeof HimpalubiHelpers !== "undefined" && typeof HimpalubiHelpers.amankanSelExcel === "function") {
+    return HimpalubiHelpers.amankanSelExcel(v);
+  }
   if (typeof v !== "string") return v;
-  return /^[=+\-@\t\r]/.test(v) ? "'" + v : v;
+  return (/^[\t\r\n]/.test(v) || /^\s*[=+\-@|]/.test(v)) ? "'" + v : v;
 }
 function amankanBarisExcel(rows) {
   return rows.map(r => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, amankanSelExcel(v)])));
@@ -4886,14 +5141,14 @@ async function muatTabelGaleri(page) {
   el.innerHTML = paged.map(g => `
     <tr class="hover:bg-surface-container-low/70 transition-colors border-b border-surface-container/60 last:border-b-0">
       <td class="py-3.5 px-4">
-        ${g.foto_url 
-          ? `<img src="${urlGambarAman(g.foto_url)}" alt="Dokumentasi" loading="lazy" class="w-16 h-12 rounded-lg object-cover border border-surface-container shadow-xs">` 
-          : '<span class="text-xs text-secondary">-</span>'}
+        ${(() => { const aman = urlGambarAman(g.foto_url); return aman
+          ? `<img src="${aman}" alt="Dokumentasi" loading="lazy" class="w-16 h-12 rounded-lg object-cover border border-surface-container shadow-xs">`
+          : '<span class="text-xs text-secondary">-</span>'; })()}
       </td>
-      <td class="py-3.5 px-4 font-semibold text-on-surface">${escapeHtml(g.judul || "-")}${(() => { const t = g.tautan_url ? infoTautanSosial(g.tautan_url) : null; return t ? `<span class="flex items-center gap-1 text-[11px] font-medium text-secondary mt-0.5"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">${t.ikon}</span>Tautan ${escapeHtml(t.platform)}</span>` : ""; })()}</td>
+      <td class="py-3.5 px-4 font-semibold text-on-surface">${escapeHtml(g.judul || "-")}${(() => { const t = g.tautan_url ? infoTautanSosial(g.tautan_url) : null; return t ? `<span class="flex items-center gap-1 text-[11px] font-medium text-secondary mt-0.5"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">${escapeHtml(t.ikon)}</span>Tautan ${escapeHtml(t.platform)}</span>` : ""; })()}</td>
       <td class="py-3.5 px-4 text-secondary text-xs whitespace-nowrap">${formatTanggal(g.tanggal)}</td>
       <td class="py-3.5 px-4 text-right">
-        <button type="button" onclick="hapusGaleri('${g.id}')" title="Hapus Foto Galeri" aria-label="Hapus Foto Galeri" class="w-11 h-11 rounded-lg inline-flex items-center justify-center text-error bg-rose-50 hover:bg-rose-100 transition-all active:scale-95 focus:ring-2 focus:ring-error/20 cursor-pointer">
+        <button type="button" onclick="hapusGaleri('${idJsAman(g.id)}')" title="Hapus Foto Galeri" aria-label="Hapus Foto Galeri" class="w-11 h-11 rounded-lg inline-flex items-center justify-center text-error bg-rose-50 hover:bg-rose-100 transition-all active:scale-95 focus:ring-2 focus:ring-error/20 cursor-pointer">
           <span class="material-symbols-outlined text-[18px]">delete</span>
         </button>
       </td>
@@ -5048,13 +5303,13 @@ async function muatDaftarProgramAdmin(page) {
               <td class="py-3.5 px-4">${badgeStatusProgram(p.status)}</td>
               <td class="py-3.5 px-4 text-right">
                 <div class="inline-flex items-center gap-1.5 justify-end">
-                  <button type="button" onclick="editProgram('${p.id}')" title="Edit Program Kerja" aria-label="Edit Program Kerja" class="w-11 h-11 rounded-lg flex items-center justify-center text-on-surface bg-surface-container-low hover:bg-surface-container hover:text-primary transition-all active:scale-95 focus:ring-2 focus:ring-primary/20 cursor-pointer">
+                  <button type="button" onclick="editProgram('${idJsAman(p.id)}')" title="Edit Program Kerja" aria-label="Edit Program Kerja" class="w-11 h-11 rounded-lg flex items-center justify-center text-on-surface bg-surface-container-low hover:bg-surface-container hover:text-primary transition-all active:scale-95 focus:ring-2 focus:ring-primary/20 cursor-pointer">
                     <span class="material-symbols-outlined text-[18px]">edit</span>
                   </button>
-                  <button type="button" onclick="unduhSatuProgram('${p.id}')" title="Unduh Dokumen Word" aria-label="Unduh Dokumen Word" class="w-11 h-11 rounded-lg flex items-center justify-center text-on-surface bg-surface-container-low hover:bg-surface-container hover:text-primary transition-all active:scale-95 focus:ring-2 focus:ring-primary/20 cursor-pointer">
+                  <button type="button" onclick="unduhSatuProgram('${idJsAman(p.id)}')" title="Unduh Dokumen Word" aria-label="Unduh Dokumen Word" class="w-11 h-11 rounded-lg flex items-center justify-center text-on-surface bg-surface-container-low hover:bg-surface-container hover:text-primary transition-all active:scale-95 focus:ring-2 focus:ring-primary/20 cursor-pointer">
                     <span class="material-symbols-outlined text-[18px]">download</span>
                   </button>
-                  <button type="button" onclick="hapusProgram('${p.id}')" title="Hapus Program Kerja" aria-label="Hapus Program Kerja" class="w-11 h-11 rounded-lg flex items-center justify-center text-error bg-rose-50 hover:bg-rose-100 transition-all active:scale-95 focus:ring-2 focus:ring-error/20 cursor-pointer">
+                  <button type="button" onclick="hapusProgram('${idJsAman(p.id)}')" title="Hapus Program Kerja" aria-label="Hapus Program Kerja" class="w-11 h-11 rounded-lg flex items-center justify-center text-error bg-rose-50 hover:bg-rose-100 transition-all active:scale-95 focus:ring-2 focus:ring-error/20 cursor-pointer">
                     <span class="material-symbols-outlined text-[18px]">delete</span>
                   </button>
                 </div>
@@ -5439,10 +5694,10 @@ async function muatTabelFaq(page) {
       <td class="py-3.5 px-4 text-secondary text-xs">${f.urutan ?? "-"}</td>
       <td class="py-3.5 px-4 text-right">
         <div class="inline-flex items-center gap-1.5 justify-end">
-          <button type="button" onclick="editFaq('${f.id}')" title="Edit FAQ" aria-label="Edit FAQ" class="w-11 h-11 rounded-lg flex items-center justify-center text-on-surface bg-surface-container-low hover:bg-surface-container hover:text-primary transition-all active:scale-95 focus:ring-2 focus:ring-primary/20 cursor-pointer">
+          <button type="button" onclick="editFaq('${idJsAman(f.id)}')" title="Edit FAQ" aria-label="Edit FAQ" class="w-11 h-11 rounded-lg flex items-center justify-center text-on-surface bg-surface-container-low hover:bg-surface-container hover:text-primary transition-all active:scale-95 focus:ring-2 focus:ring-primary/20 cursor-pointer">
             <span class="material-symbols-outlined text-[18px]">edit</span>
           </button>
-          <button type="button" onclick="hapusFaq('${f.id}')" title="Hapus FAQ" aria-label="Hapus FAQ" class="w-11 h-11 rounded-lg flex items-center justify-center text-error bg-rose-50 hover:bg-rose-100 transition-all active:scale-95 focus:ring-2 focus:ring-error/20 cursor-pointer">
+          <button type="button" onclick="hapusFaq('${idJsAman(f.id)}')" title="Hapus FAQ" aria-label="Hapus FAQ" class="w-11 h-11 rounded-lg flex items-center justify-center text-error bg-rose-50 hover:bg-rose-100 transition-all active:scale-95 focus:ring-2 focus:ring-error/20 cursor-pointer">
             <span class="material-symbols-outlined text-[18px]">delete</span>
           </button>
         </div>
@@ -5561,10 +5816,10 @@ async function muatTabelTestimoni(page) {
       <td class="py-3.5 px-4 text-secondary text-xs">${t.urutan ?? "-"}</td>
       <td class="py-3.5 px-4 text-right">
         <div class="inline-flex items-center gap-1.5 justify-end">
-          <button type="button" onclick="editTestimoni('${t.id}')" title="Edit Testimoni" aria-label="Edit Testimoni" class="w-11 h-11 rounded-lg flex items-center justify-center text-on-surface bg-surface-container-low hover:bg-surface-container hover:text-primary transition-all active:scale-95 focus:ring-2 focus:ring-primary/20 cursor-pointer">
+          <button type="button" onclick="editTestimoni('${idJsAman(t.id)}')" title="Edit Testimoni" aria-label="Edit Testimoni" class="w-11 h-11 rounded-lg flex items-center justify-center text-on-surface bg-surface-container-low hover:bg-surface-container hover:text-primary transition-all active:scale-95 focus:ring-2 focus:ring-primary/20 cursor-pointer">
             <span class="material-symbols-outlined text-[18px]">edit</span>
           </button>
-          <button type="button" onclick="hapusTestimoni('${t.id}')" title="Hapus Testimoni" aria-label="Hapus Testimoni" class="w-11 h-11 rounded-lg flex items-center justify-center text-error bg-rose-50 hover:bg-rose-100 transition-all active:scale-95 focus:ring-2 focus:ring-error/20 cursor-pointer">
+          <button type="button" onclick="hapusTestimoni('${idJsAman(t.id)}')" title="Hapus Testimoni" aria-label="Hapus Testimoni" class="w-11 h-11 rounded-lg flex items-center justify-center text-error bg-rose-50 hover:bg-rose-100 transition-all active:scale-95 focus:ring-2 focus:ring-error/20 cursor-pointer">
             <span class="material-symbols-outlined text-[18px]">delete</span>
           </button>
         </div>
@@ -5864,8 +6119,8 @@ async function muatTabelMitra(page) {
       <td class="py-3.5 px-4 text-xs">${r.aktif ? '<span class="px-2 py-1 rounded-full bg-emerald-50 text-emerald-800 font-semibold">Tampil</span>' : '<span class="px-2 py-1 rounded-full bg-surface-container text-secondary font-semibold">Disembunyikan</span>'}</td>
       <td class="py-3.5 px-4 text-right">
         <div class="inline-flex items-center gap-1.5 justify-end">
-          <button type="button" onclick="editMitra('${r.id}')" title="Ubah" aria-label="Ubah ${escapeHtml(r.nama)}" class="w-11 h-11 rounded-lg flex items-center justify-center text-on-surface bg-surface-container-low hover:bg-surface-container hover:text-primary transition-all active:scale-95 cursor-pointer"><span class="material-symbols-outlined text-[18px]">edit</span></button>
-          <button type="button" onclick="hapusMitra('${r.id}')" title="Hapus" aria-label="Hapus ${escapeHtml(r.nama)}" class="w-11 h-11 rounded-lg flex items-center justify-center text-error bg-rose-50 hover:bg-rose-100 transition-all active:scale-95 cursor-pointer"><span class="material-symbols-outlined text-[18px]">delete</span></button>
+          <button type="button" onclick="editMitra('${idJsAman(r.id)}')" title="Ubah" aria-label="Ubah ${escapeHtml(r.nama)}" class="w-11 h-11 rounded-lg flex items-center justify-center text-on-surface bg-surface-container-low hover:bg-surface-container hover:text-primary transition-all active:scale-95 cursor-pointer"><span class="material-symbols-outlined text-[18px]">edit</span></button>
+          <button type="button" onclick="hapusMitra('${idJsAman(r.id)}')" title="Hapus" aria-label="Hapus ${escapeHtml(r.nama)}" class="w-11 h-11 rounded-lg flex items-center justify-center text-error bg-rose-50 hover:bg-rose-100 transition-all active:scale-95 cursor-pointer"><span class="material-symbols-outlined text-[18px]">delete</span></button>
         </div>
       </td>
     </tr>`).join("");
@@ -6036,9 +6291,9 @@ async function muatTabelLomba(page) {
       <td class="py-3.5 px-4 text-xs">${r.aktif ? '<span class="px-2 py-1 rounded-full bg-emerald-50 text-emerald-800 font-semibold">Tampil</span>' : '<span class="px-2 py-1 rounded-full bg-surface-container text-secondary font-semibold">Disembunyikan</span>'}</td>
       <td class="py-3.5 px-4 text-right">
         <div class="inline-flex items-center gap-1.5 justify-end">
-          <button type="button" onclick="bukaKategoriLomba('${r.id}')" class="px-3 h-11 rounded-lg flex items-center justify-center text-xs font-semibold text-primary bg-surface-container-low hover:bg-surface-container transition-colors" aria-label="Kelola kategori ${escapeHtml(r.judul)}">Kategori</button>
-          <button type="button" onclick="editLomba('${r.id}')" title="Ubah" aria-label="Ubah ${escapeHtml(r.judul)}" class="w-11 h-11 rounded-lg flex items-center justify-center text-on-surface bg-surface-container-low hover:bg-surface-container transition-colors"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">edit</span></button>
-          <button type="button" onclick="hapusLomba('${r.id}')" title="Hapus" aria-label="Hapus ${escapeHtml(r.judul)}" class="w-11 h-11 rounded-lg flex items-center justify-center text-error bg-rose-50 hover:bg-rose-100 transition-colors"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">delete</span></button>
+          <button type="button" onclick="bukaKategoriLomba('${idJsAman(r.id)}')" class="px-3 h-11 rounded-lg flex items-center justify-center text-xs font-semibold text-primary bg-surface-container-low hover:bg-surface-container transition-colors" aria-label="Kelola kategori ${escapeHtml(r.judul)}">Kategori</button>
+          <button type="button" onclick="editLomba('${idJsAman(r.id)}')" title="Ubah" aria-label="Ubah ${escapeHtml(r.judul)}" class="w-11 h-11 rounded-lg flex items-center justify-center text-on-surface bg-surface-container-low hover:bg-surface-container transition-colors"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">edit</span></button>
+          <button type="button" onclick="hapusLomba('${idJsAman(r.id)}')" title="Hapus" aria-label="Hapus ${escapeHtml(r.judul)}" class="w-11 h-11 rounded-lg flex items-center justify-center text-error bg-rose-50 hover:bg-rose-100 transition-colors"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">delete</span></button>
         </div>
       </td>
     </tr>`).join("");
@@ -6165,8 +6420,8 @@ async function muatTabelKategoriLomba() {
       <td class="py-3.5 px-4 text-xs">${r.aktif ? '<span class="px-2 py-1 rounded-full bg-emerald-50 text-emerald-800 font-semibold">Tampil</span>' : '<span class="px-2 py-1 rounded-full bg-surface-container text-secondary font-semibold">Disembunyikan</span>'}</td>
       <td class="py-3.5 px-4 text-right">
         <div class="inline-flex items-center gap-1.5 justify-end">
-          <button type="button" onclick="editKategoriLomba('${r.id}')" title="Ubah" aria-label="Ubah ${escapeHtml(r.nama)}" class="w-11 h-11 rounded-lg flex items-center justify-center text-on-surface bg-surface-container-low hover:bg-surface-container transition-colors"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">edit</span></button>
-          <button type="button" onclick="hapusKategoriLomba('${r.id}')" title="Hapus" aria-label="Hapus ${escapeHtml(r.nama)}" class="w-11 h-11 rounded-lg flex items-center justify-center text-error bg-rose-50 hover:bg-rose-100 transition-colors"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">delete</span></button>
+          <button type="button" onclick="editKategoriLomba('${idJsAman(r.id)}')" title="Ubah" aria-label="Ubah ${escapeHtml(r.nama)}" class="w-11 h-11 rounded-lg flex items-center justify-center text-on-surface bg-surface-container-low hover:bg-surface-container transition-colors"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">edit</span></button>
+          <button type="button" onclick="hapusKategoriLomba('${idJsAman(r.id)}')" title="Hapus" aria-label="Hapus ${escapeHtml(r.nama)}" class="w-11 h-11 rounded-lg flex items-center justify-center text-error bg-rose-50 hover:bg-rose-100 transition-colors"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">delete</span></button>
         </div>
       </td>
     </tr>`).join("");

@@ -522,6 +522,143 @@ test("helper editor tebal visual menyusun token, menormalisasi spasi, mengonvers
   assert.equal(ringkasXss, "<strong>&lt;b&gt;halo&lt;/b&gt;</strong> dunia");
 });
 
+test("penanda tebal ganda dan karakter nol-lebar tidak menghilangkan format tebal", () => {
+  const kalimat = "**Pada hari ini Kamis,10 Desember 2026**, telah dilaksanakan kegiatan.";
+  assert.equal(
+    helpers.formatTeksDenganTebalHtml(kalimat),
+    "<strong>Pada hari ini Kamis,10 Desember 2026</strong>, telah dilaksanakan kegiatan."
+  );
+  assert.equal(
+    helpers.normalisasiPenandaTebal("****Pada hari ini Kamis,10 Desember 2026****"),
+    "**Pada hari ini Kamis,10 Desember 2026**"
+  );
+  assert.equal(
+    helpers.normalisasiPenandaTebal("**HIMPA****LUBI**"),
+    "**HIMPALUBI**"
+  );
+  assert.equal(
+    helpers.normalisasiPenandaTebal("**Resmi**\u200B dibuka"),
+    "**Resmi** dibuka"
+  );
+  assert.equal(
+    helpers.susunBarisTebalDariToken([
+      { text: "**Pada hari ini Kamis,10 Desember 2026**", bold: true },
+      { text: "\u200B, telah dilaksanakan", bold: false },
+    ]),
+    "**Pada hari ini Kamis,10 Desember 2026**, telah dilaksanakan"
+  );
+  assert.equal(
+    helpers.susunBarisTebalDariToken([{ text: "**2 * 3 = 6**", bold: true }]),
+    "**2 * 3 = 6**"
+  );
+});
+
+test("apakahJalurServerDiblokir menolak null byte, traversal ganda, garis miring akhir, dan ekstensi internal", () => {
+  const harusDiblokir = [
+    "/index.html\0.png",
+    "/index.html%00.png",
+    "/%252e%252e/package.json",
+    "/%252fetc/passwd",
+    "/%255cserver.js",
+    "/../server.js",
+    "/himpalubi/../package.json",
+    "/server.js/",
+    "/package.json//",
+    "/%E0%A4%A",
+    "/scripts/bangun-halaman.mjs",
+    "/supabase/functions/reset-password/index.ts",
+    "/.env.example",
+    "/walkthrough.md",
+    "/backup.bak",
+    "/debug.log",
+    "/deploy.sh",
+    "/config.yaml",
+    "/himpalubi/sql/migrasi_tahap27_keamanan_pendaftaran.sql",
+  ];
+  for (const jalur of harusDiblokir) {
+    assert.equal(helpers.apakahJalurServerDiblokir(jalur), true, `Seharusnya diblokir: ${jalur}`);
+  }
+
+  const harusDiizinkan = [
+    "/",
+    "/index.html",
+    "/berita.html",
+    "/himpalubi/pendaftaran.html",
+    "/admin/login.html",
+    "/favicon.ico",
+    "/robots.txt",
+    "/sitemap.xml",
+    "/css/style.css",
+    "/js/public.js",
+  ];
+  for (const jalur of harusDiizinkan) {
+    assert.equal(helpers.apakahJalurServerDiblokir(jalur), false, `Seharusnya diizinkan: ${jalur}`);
+  }
+});
+
+test("amankanSelExcel menetralkan rumus termasuk yang diawali spasi, tab, atau baris baru", () => {
+  const berbahaya = [
+    "=CMD('calc')",
+    "+1+1",
+    "-2+3",
+    "@SUM(A1:A2)",
+    "|calc",
+    " =HYPERLINK(\"https://contoh.id\")",
+    "\t=1+1",
+    "\r\n+1",
+    "  -SUM(1)",
+  ];
+  for (const sel of berbahaya) {
+    assert.equal(helpers.amankanSelExcel(sel), "'" + sel, `Gagal menetralkan: ${JSON.stringify(sel)}`);
+  }
+  assert.equal(helpers.amankanSelExcel("Budi Santoso"), "Budi Santoso");
+  assert.equal(helpers.amankanSelExcel("08123456789"), "08123456789");
+  assert.equal(helpers.amankanSelExcel(42), 42);
+  assert.equal(helpers.amankanSelExcel(null), null);
+});
+
+test("idAtributAman hanya menerima karakter ID yang aman", () => {
+  assert.equal(
+    helpers.idAtributAman("87bb15bf-7c66-421c-90b2-08e447f9b8f6"),
+    "87bb15bf-7c66-421c-90b2-08e447f9b8f6"
+  );
+  assert.equal(helpers.idAtributAman("item_123"), "item_123");
+  assert.equal(helpers.idAtributAman("1');alert(1)//"), "");
+  assert.equal(helpers.idAtributAman('abc" onclick="alert(1)'), "");
+  assert.equal(helpers.idAtributAman(""), "");
+  assert.equal(helpers.idAtributAman(null), "");
+  assert.equal(helpers.idAtributAman("a".repeat(129)), "");
+});
+
+test("urlOauthSupabaseAman hanya menerima origin HTTPS Supabase atau Google tanpa kredensial", () => {
+  const sb = "https://jqdobmeghtqhljfeorfm.supabase.co";
+  assert.equal(
+    helpers.urlOauthSupabaseAman(`${sb}/auth/v1/authorize?provider=google`, sb),
+    `${sb}/auth/v1/authorize?provider=google`
+  );
+  assert.equal(
+    helpers.urlOauthSupabaseAman("https://accounts.google.com/o/oauth2/v2/auth", sb),
+    "https://accounts.google.com/o/oauth2/v2/auth"
+  );
+  assert.equal(helpers.urlOauthSupabaseAman("https://jqdobmeghtqhljfeorfm.supabase.co.evil.com/auth", sb), "");
+  assert.equal(helpers.urlOauthSupabaseAman("https://evil.example/phish", sb), "");
+  assert.equal(helpers.urlOauthSupabaseAman("http://jqdobmeghtqhljfeorfm.supabase.co/auth", sb), "");
+  assert.equal(helpers.urlOauthSupabaseAman("https://user:pass@jqdobmeghtqhljfeorfm.supabase.co/auth", sb), "");
+  assert.equal(helpers.urlOauthSupabaseAman("javascript:alert(1)", sb), "");
+});
+
+test("hrefInternalAtauHttpAman menolak skema berbahaya, protocol-relative, dan kredensial", () => {
+  assert.equal(helpers.hrefInternalAtauHttpAman("berita.html"), "berita.html");
+  assert.equal(helpers.hrefInternalAtauHttpAman("/himpalubi/kontak.html"), "/himpalubi/kontak.html");
+  assert.equal(helpers.hrefInternalAtauHttpAman("https://himpalubi.org/info"), "https://himpalubi.org/info");
+  assert.equal(helpers.hrefInternalAtauHttpAman("javascript:alert(1)"), "");
+  assert.equal(helpers.hrefInternalAtauHttpAman("data:text/html,<script>"), "");
+  assert.equal(helpers.hrefInternalAtauHttpAman("//evil.example"), "");
+  assert.equal(helpers.hrefInternalAtauHttpAman("\\\\evil\\share"), "");
+  assert.equal(helpers.hrefInternalAtauHttpAman("https://u:p@example.com"), "");
+});
+
+
 
 
 

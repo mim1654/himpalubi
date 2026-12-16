@@ -92,6 +92,7 @@
     }
   </style>
   <link rel="stylesheet" href="../css/tailwind.css?v=1.0">
+  <style>input::placeholder,textarea::placeholder{color:#5C5E66;opacity:1;}</style>
 <style>
   @media (prefers-reduced-motion: reduce) {
     html:focus-within { scroll-behavior: auto !important; }
@@ -171,7 +172,7 @@
                 required 
                 autocomplete="username" 
                 placeholder="admin@himpalubi.or.id"
-                class="w-full pl-11 pr-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface placeholder:text-secondary/60 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all">
+                class="w-full pl-11 pr-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface min-h-[44px] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all">
             </div>
           </div>
 
@@ -190,11 +191,11 @@
                 required 
                 autocomplete="current-password" 
                 placeholder="Masukkan kata sandi"
-                class="w-full pl-11 pr-24 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface placeholder:text-secondary/60 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all">
+                class="w-full pl-11 pr-24 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface min-h-[44px] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all">
               <button 
                 type="button" 
                 id="toggle-password-login" 
-                class="absolute right-2.5 top-1/2 -translate-y-1/2 px-2.5 py-1 text-xs font-semibold text-secondary hover:text-primary rounded-lg transition-colors flex items-center gap-1"
+                class="absolute right-2 top-1/2 -translate-y-1/2 px-2.5 py-1 text-xs font-semibold text-secondary hover:text-primary rounded-lg transition-colors flex items-center justify-center gap-1 min-h-[44px] min-w-[44px] cursor-pointer"
                 aria-label="Tampilkan atau sembunyikan kata sandi">
                 Lihat
               </button>
@@ -244,8 +245,8 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js" integrity="sha384-BWcjm9OdFth9TbhCxZPdm+gAOUMAzQy9nmTs12ioXdCcbVnJaPMn+fMUoQCLt60R" crossorigin="anonymous"></script>
   <script src="../js/supabaseClient.js?v=5.3"></script>
-  <script src="../js/himpalubi-helpers.js?v=1.2"></script>
-  <script src="../js/admin.js?v=6.8"></script>
+  <script src="../js/himpalubi-helpers.js?v=1.8"></script>
+  <script src="../js/admin.js?v=7.5"></script>
   <script>
     pasangFormLogin("form-login");
     pasangTogglePassword("password", "toggle-password-login");

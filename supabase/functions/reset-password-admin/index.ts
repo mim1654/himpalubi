@@ -1,7 +1,7 @@
 // Edge Function: reset-password-admin
 // Hanya admin dengan peran 'utama' yang boleh memanggil ini untuk
-// mereset sandi admin lain. Kunci rahasia (service_role) HANYA dipakai
-// di sini, di server Supabase — tidak pernah dikirim ke frontend.
+// mereset sandi admin lain. Kunci rahasia (service_role) hanya dipakai
+// di server Supabase dan tidak pernah dikirim ke frontend.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.117.3";
 
@@ -72,16 +72,22 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: "Tidak memiliki akses." }, 403, origin);
     }
 
-    const body = await req.json();
-    const target_user_id = typeof body?.target_user_id === "string" ? body.target_user_id.trim() : "";
-    const password_baru = typeof body?.password_baru === "string" ? body.password_baru : "";
+    let body: Record<string, unknown>;
+    try {
+      const parsed = await req.json();
+      body = parsed && typeof parsed === "object" ? parsed as Record<string, unknown> : {};
+    } catch {
+      return jsonResponse({ error: "Format permintaan tidak valid." }, 400, origin);
+    }
+    const target_user_id = typeof body.target_user_id === "string" ? body.target_user_id.trim() : "";
+    const password_baru = typeof body.password_baru === "string" ? body.password_baru : "";
 
     if (!UUID_RE.test(target_user_id)) {
       return jsonResponse({ error: "ID akun tujuan tidak valid." }, 400, origin);
     }
 
-    if (password_baru.length < 8) {
-      return jsonResponse({ error: "Sandi kurang dari 8 karakter." }, 400, origin);
+    if (password_baru.length < 8 || password_baru.length > 128) {
+      return jsonResponse({ error: "Sandi harus terdiri dari 8 sampai 128 karakter." }, 400, origin);
     }
 
     if (target_user_id.toLowerCase() === userData.user.id.toLowerCase()) {
@@ -103,10 +109,12 @@ Deno.serve(async (req) => {
       { password: password_baru }
     );
 
-    if (updateError) return jsonResponse({ error: updateError.message }, 400, origin);
+    if (updateError) {
+      console.error("reset-password-admin updateUserById error:", updateError.message);
+      return jsonResponse({ error: "Gagal memperbarui sandi. Pastikan sandi memenuhi kebijakan keamanan." }, 400, origin);
+    }
 
-    // Catat ke log aktivitas — tidak pernah mencatat sandi baru itu sendiri
-
+    // Catat ke log aktivitas tanpa pernah menyimpan sandi baru.
     await supabaseAdmin.from("admin_activity_log").insert({
       dilakukan_oleh: userData.user.id,
       dilakukan_oleh_email: userData.user.email,
@@ -117,6 +125,7 @@ Deno.serve(async (req) => {
 
     return jsonResponse({ success: true }, 200, origin);
   } catch (e) {
-    return jsonResponse({ error: e?.message || "Terjadi kesalahan di server." }, 500, origin);
+    console.error("reset-password-admin unexpected error:", e instanceof Error ? e.message : "unknown");
+    return jsonResponse({ error: "Terjadi kesalahan di server." }, 500, origin);
   }
 });

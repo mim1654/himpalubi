@@ -1,5 +1,5 @@
 // =========================================================
-// HIMPALUBI — Komponen Header & Footer Bersama
+// HIMPALUBI: Komponen Header & Footer Bersama
 // Memuat partials/header.html dan partials/footer.html ke slot
 // serta menangani interaktivitas navbar, dropdown, dan aksesibilitas.
 // =========================================================
@@ -24,7 +24,7 @@ async function muatKomponen() {
 
   if (headerSlot) {
     try {
-      const res = await fetch(BASE + "partials/header.html?v=6.1");
+      const res = await fetch(BASE + "partials/header.html?v=6.2");
       if (res.ok) {
         headerSlot.innerHTML = await res.text();
         perbaikiJalurRelatif(headerSlot);
@@ -42,7 +42,7 @@ async function muatKomponen() {
 
   if (footerSlot) {
     try {
-      const res = await fetch(BASE + "partials/footer.html?v=6.1");
+      const res = await fetch(BASE + "partials/footer.html?v=6.2");
       if (res.ok) {
         footerSlot.innerHTML = await res.text();
         perbaikiJalurRelatif(footerSlot);
