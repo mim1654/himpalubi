@@ -1,0 +1,1924 @@
+// =========================================================
+// HIMPALUBI: Modul Terpisah Manajemen Pendaftaran Admin
+// 1. Manajemen Anggota Baru (`pendaftaran`)
+// 2. Manajemen OPREC Pengurus (`oprec_pengurus`)
+// 3. Manajemen Pendaftaran Kepanitiaan (`pendaftaran_kepanitiaan`)
+//
+// Setiap jenis memiliki tabel, filter, detail, riwayat status,
+// audit log, dan ekspor mandiri (Excel, CSV, PDF, Dokumen ZIP).
+// =========================================================
+
+(function (global) {
+  "use strict";
+
+  const KOLOM_ANGGOTA_EKSPOR = [
+    "No", "ID Pendaftar", "Nama", "NIM", "Program Studi", "Angkatan", "Periode",
+    "No. WhatsApp", "Email", "Tempat Lahir", "Tanggal Lahir", "Alasan Bergabung",
+    "Status", "Verifikasi Admin", "Catatan Admin", "Pas Foto", "Waktu Daftar (WIB)",
+  ];
+
+  const KOLOM_OPREC_EKSPOR = [
+    "No", "Kode Referensi", "Nama", "NIM", "Program Studi", "Angkatan", "Periode",
+    "No. WhatsApp", "Email", "Bidang Utama", "Bidang Cadangan", "Pengalaman",
+    "Rencana Kontribusi", "Portofolio", "Tahapan Seleksi", "Status Administrasi",
+    "Status Wawancara", "Nilai Seleksi", "Status Seleksi", "Catatan Tim Seleksi", "Waktu Daftar (WIB)",
+  ];
+
+  const KOLOM_PANITIA_EKSPOR = [
+    "No", "Kode Referensi", "Kegiatan", "Periode", "Nama", "NIM", "Program Studi",
+    "Angkatan", "No. WhatsApp", "Email", "Divisi Utama", "Divisi Cadangan",
+    "Pengalaman", "Ketersediaan", "Catatan Aksesibilitas", "Motivasi",
+    "Status Penerimaan", "Catatan Koordinator", "Waktu Daftar (WIB)",
+  ];
+
+  const STATUS_OPREC_LIST = [
+    "Menunggu",
+    "Lolos Administrasi",
+    "Wawancara",
+    "Diterima",
+    "Ditolak",
+  ];
+
+  const STATUS_VERIFIKASI_ANGGOTA = [
+    "Belum Diverifikasi",
+    "Lengkap",
+    "Perlu Perbaikan",
+    "Tidak Memenuhi Syarat",
+  ];
+
+  const STATUS_PANITIA_LIST = [
+    "Menunggu",
+    "Dipertimbangkan",
+    "Diterima",
+    "Ditolak",
+  ];
+
+  const TAHAPAN_OPREC_LIST = [
+    "Administrasi",
+    "Wawancara",
+    "Penilaian Akhir",
+    "Selesai",
+  ];
+
+  const STATUS_WAWANCARA_LIST = [
+    "Belum Dijadwalkan",
+    "Terjadwal",
+    "Selesai Hadir",
+    "Tidak Hadir",
+  ];
+
+  // ================= FUNGSI MURNI (DAPAT DIUJI DI NODE) =================
+
+  function teksKecil(v) {
+    return String(v === null || v === undefined ? "" : v).trim().toLowerCase();
+  }
+
+  function periodeBaris(row) {
+    const p = String(row?.periode || "").trim();
+    if (p) return p;
+    const ang = String(row?.angkatan || "").trim();
+    if (ang) return ang;
+    const tgl = String(row?.created_at || "").slice(0, 4);
+    return tgl || "Tanpa Periode";
+  }
+
+  function cocokKata(row, kata, fields) {
+    const q = teksKecil(kata);
+    if (!q) return true;
+    return fields.some((f) => teksKecil(row?.[f]).includes(q));
+  }
+
+  function ekstrakNilaiUnik(rows, getter) {
+    const set = new Set();
+    for (const r of rows || []) {
+      const val = String(getter(r) || "").trim();
+      if (val) set.add(val);
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b, "id", { numeric: true }));
+  }
+
+  function filterPendaftarAnggota(rows, { status = "semua", verifikasi = "semua", angkatan = "semua", kata = "" } = {}) {
+    const st = teksKecil(status);
+    const vf = teksKecil(verifikasi);
+    const ang = String(angkatan || "").trim().replace(/^angkatan\s+/i, "").trim();
+    const semuaAng = !ang || /^semua(?:\s+angkatan)?$/i.test(ang);
+
+    return (Array.isArray(rows) ? rows : []).filter((r) => {
+      if (st && st !== "semua" && teksKecil(r?.status || "Menunggu") !== st) return false;
+      if (vf && vf !== "semua" && teksKecil(r?.verifikasi_admin || "Belum Diverifikasi") !== vf) return false;
+      if (!semuaAng) {
+        const nilaiAng = String(r?.angkatan || "").trim() || "Tanpa angkatan";
+        if (teksKecil(nilaiAng) !== teksKecil(ang) && teksKecil(periodeBaris(r)) !== teksKecil(ang)) return false;
+      }
+      return cocokKata(r, kata, ["nama", "nim", "program_studi", "email", "no_wa", "angkatan", "periode", "status"]);
+    });
+  }
+
+  function filterPendaftarOprec(rows, { bidang = "semua", periode = "semua", status = "semua", kata = "" } = {}) {
+    const bd = teksKecil(bidang);
+    const pr = teksKecil(periode);
+    const st = teksKecil(status);
+
+    return (Array.isArray(rows) ? rows : []).filter((r) => {
+      if (bd && bd !== "semua") {
+        const utama = teksKecil(r?.bidang_utama);
+        const cad = teksKecil(r?.bidang_cadangan);
+        if (utama !== bd && cad !== bd) return false;
+      }
+      if (pr && pr !== "semua" && teksKecil(periodeBaris(r)) !== pr) return false;
+      if (st && st !== "semua" && teksKecil(r?.status || "Menunggu") !== st) return false;
+      return cocokKata(r, kata, ["kode_referensi", "nama", "nim", "program_studi", "bidang_utama", "bidang_cadangan", "email", "no_wa", "status"]);
+    });
+  }
+
+  function filterPendaftarKepanitiaan(rows, { kegiatan = "semua", divisi = "semua", periode = "semua", status = "semua", kata = "" } = {}) {
+    const kg = teksKecil(kegiatan);
+    const dv = teksKecil(divisi);
+    const pr = teksKecil(periode);
+    const st = teksKecil(status);
+
+    return (Array.isArray(rows) ? rows : []).filter((r) => {
+      if (kg && kg !== "semua" && teksKecil(r?.kegiatan) !== kg) return false;
+      if (dv && dv !== "semua") {
+        const utama = teksKecil(r?.divisi_utama);
+        const cad = teksKecil(r?.divisi_cadangan);
+        if (utama !== dv && cad !== dv) return false;
+      }
+      if (pr && pr !== "semua" && teksKecil(periodeBaris(r)) !== pr) return false;
+      if (st && st !== "semua" && teksKecil(r?.status || "Menunggu") !== st) return false;
+      return cocokKata(r, kata, ["kode_referensi", "kegiatan", "nama", "nim", "program_studi", "divisi_utama", "divisi_cadangan", "email", "no_wa", "status"]);
+    });
+  }
+
+  function kelompokkanKepanitiaanPerKegiatan(rows) {
+    const peta = new Map();
+    for (const r of Array.isArray(rows) ? rows : []) {
+      const nama = String(r?.kegiatan || "Tanpa Kegiatan").trim() || "Tanpa Kegiatan";
+      if (!peta.has(nama)) {
+        peta.set(nama, { kegiatan: nama, total: 0, menunggu: 0, diterima: 0, ditolak: 0, items: [] });
+      }
+      const g = peta.get(nama);
+      g.total += 1;
+      const st = teksKecil(r?.status);
+      if (st === "diterima") g.diterima += 1;
+      else if (st === "ditolak") g.ditolak += 1;
+      else g.menunggu += 1;
+      g.items.push(r);
+    }
+    return Array.from(peta.values()).sort((a, b) => b.total - a.total || a.kegiatan.localeCompare(b.kegiatan, "id"));
+  }
+
+  function susunRiwayatStatus(riwayatLama, { dari, ke, oleh, catatan, waktu }) {
+    const arr = Array.isArray(riwayatLama) ? [...riwayatLama] : [];
+    arr.push({
+      dari: String(dari || "-"),
+      ke: String(ke || "-"),
+      oleh: String(oleh || "Administrator"),
+      catatan: String(catatan || "").trim(),
+      waktu: waktu || new Date().toISOString(),
+    });
+    return arr;
+  }
+
+  function hitungRingkasanPendaftaranGabungan({ anggota = [], oprec = [], kepanitiaan = [] } = {}) {
+    const hitungStatus = (list) => {
+      let menunggu = 0;
+      let diterima = 0;
+      let ditolak = 0;
+      for (const r of Array.isArray(list) ? list : []) {
+        const s = teksKecil(r?.status);
+        if (s === "diterima") diterima += 1;
+        else if (s === "ditolak") ditolak += 1;
+        else menunggu += 1;
+      }
+      return { total: Array.isArray(list) ? list.length : 0, menunggu, diterima, ditolak };
+    };
+    const a = hitungStatus(anggota);
+    const o = hitungStatus(oprec);
+    const k = hitungStatus(kepanitiaan);
+    return {
+      totalAnggotaBaru: a.total,
+      totalOprec: o.total,
+      totalKepanitiaan: k.total,
+      menungguAnggotaBaru: a.menunggu,
+      menungguOprec: o.menunggu,
+      menungguKepanitiaan: k.menunggu,
+      totalMenunggu: a.menunggu + o.menunggu + k.menunggu,
+      totalDiterima: a.diterima + o.diterima + k.diterima,
+      totalDitolak: a.ditolak + o.ditolak + k.ditolak,
+      totalKeseluruhan: a.total + o.total + k.total,
+    };
+  }
+
+  function formatWaktuWibSafe(iso) {
+    if (!iso) return "";
+    if (typeof tanggalWib === "function") return tanggalWib(iso);
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return String(iso);
+    return d.toISOString().slice(0, 16).replace("T", " ");
+  }
+
+  function susunBarisEksporAnggota(rows) {
+    return (Array.isArray(rows) ? rows : []).map((p, idx) => ({
+      No: idx + 1,
+      "ID Pendaftar": p.id || "",
+      Nama: p.nama || "",
+      NIM: p.nim || "",
+      "Program Studi": p.program_studi || "",
+      Angkatan: String(p.angkatan || "").trim(),
+      Periode: periodeBaris(p),
+      "No. WhatsApp": p.no_wa || "",
+      Email: p.email || "",
+      "Tempat Lahir": p.tempat_lahir || "",
+      "Tanggal Lahir": p.tanggal_lahir || "",
+      "Alasan Bergabung": p.alasan || "",
+      Status: p.status || "Menunggu",
+      "Verifikasi Admin": p.verifikasi_admin || "Belum Diverifikasi",
+      "Catatan Admin": p.catatan_admin || "",
+      "Pas Foto": p.foto_path ? "Ada" : "Tidak Ada",
+      "Waktu Daftar (WIB)": formatWaktuWibSafe(p.created_at),
+    }));
+  }
+
+  function susunBarisEksporOprec(rows) {
+    return (Array.isArray(rows) ? rows : []).map((p, idx) => ({
+      No: idx + 1,
+      "Kode Referensi": p.kode_referensi || p.id || "",
+      Nama: p.nama || "",
+      NIM: p.nim || "",
+      "Program Studi": p.program_studi || "",
+      Angkatan: String(p.angkatan || "").trim(),
+      Periode: periodeBaris(p),
+      "No. WhatsApp": p.no_wa || "",
+      Email: p.email || "",
+      "Bidang Utama": p.bidang_utama || "",
+      "Bidang Cadangan": p.bidang_cadangan || "",
+      Pengalaman: p.pengalaman || "",
+      "Rencana Kontribusi": p.rencana_kontribusi || "",
+      Portofolio: p.tautan_portofolio || "",
+      "Tahapan Seleksi": p.tahapan_seleksi || "Administrasi",
+      "Status Administrasi": p.status_administrasi || "Menunggu",
+      "Status Wawancara": p.status_wawancara || "Belum Dijadwalkan",
+      "Nilai Seleksi": p.nilai_seleksi !== null && p.nilai_seleksi !== undefined ? String(p.nilai_seleksi) : "",
+      "Status Seleksi": p.status || "Menunggu",
+      "Catatan Tim Seleksi": p.catatan_admin || "",
+      "Waktu Daftar (WIB)": formatWaktuWibSafe(p.created_at),
+    }));
+  }
+
+  function susunBarisEksporKepanitiaan(rows) {
+    return (Array.isArray(rows) ? rows : []).map((p, idx) => ({
+      No: idx + 1,
+      "Kode Referensi": p.kode_referensi || p.id || "",
+      Kegiatan: p.kegiatan || "",
+      Periode: periodeBaris(p),
+      Nama: p.nama || "",
+      NIM: p.nim || "",
+      "Program Studi": p.program_studi || "",
+      Angkatan: String(p.angkatan || "").trim(),
+      "No. WhatsApp": p.no_wa || "",
+      Email: p.email || "",
+      "Divisi Utama": p.divisi_utama || "",
+      "Divisi Cadangan": p.divisi_cadangan || "",
+      Pengalaman: p.pengalaman || "",
+      Ketersediaan: p.ketersediaan || "",
+      "Catatan Aksesibilitas": p.catatan_aksesibilitas || "",
+      Motivasi: p.motivasi || "",
+      "Status Penerimaan": p.status || "Menunggu",
+      "Catatan Koordinator": p.catatan_admin || "",
+      "Waktu Daftar (WIB)": formatWaktuWibSafe(p.created_at),
+    }));
+  }
+
+  const pureApi = {
+    KOLOM_ANGGOTA_EKSPOR,
+    KOLOM_OPREC_EKSPOR,
+    KOLOM_PANITIA_EKSPOR,
+    STATUS_OPREC_LIST,
+    STATUS_VERIFIKASI_ANGGOTA,
+    STATUS_PANITIA_LIST,
+    TAHAPAN_OPREC_LIST,
+    STATUS_WAWANCARA_LIST,
+    periodeBaris,
+    ekstrakNilaiUnik,
+    filterPendaftarAnggota,
+    filterPendaftarOprec,
+    filterPendaftarKepanitiaan,
+    kelompokkanKepanitiaanPerKegiatan,
+    susunRiwayatStatus,
+    hitungRingkasanPendaftaranGabungan,
+    susunBarisEksporAnggota,
+    susunBarisEksporOprec,
+    susunBarisEksporKepanitiaan,
+  };
+
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = pureApi;
+  }
+  global.HimpalubiRekrutmenAdmin = pureApi;
+
+  // Hentikan bagian DOM bila dijalankan di lingkungan pengujian Node
+  if (typeof document === "undefined" || typeof window === "undefined") return;
+
+  // ================= STATE & UTILITAS BROWSER =================
+
+  const state = {
+    anggota: [],
+    oprec: [],
+    kepanitiaan: [],
+    oprecTersedia: true,
+    kepanitiaanTersedia: true,
+    halamanAnggota: 1,
+    halamanOprec: 1,
+    halamanKepanitiaan: 1,
+    filterAnggota: { status: "semua", verifikasi: "semua", angkatan: "semua", kata: "" },
+    filterOprec: { bidang: "semua", periode: "semua", status: "semua", kata: "" },
+    filterKepanitiaan: { kegiatan: "semua", divisi: "semua", periode: "semua", status: "semua", kata: "" },
+    perHalaman: 10,
+  };
+
+  function esc(v) {
+    if (typeof escapeHtml === "function") return escapeHtml(v);
+    return String(v === null || v === undefined ? "" : v)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+
+  function toast(msg, tipe) {
+    if (typeof tampilkanToast === "function") tampilkanToast(msg, tipe || "info");
+  }
+
+  function fmtTgl(iso) {
+    if (typeof formatTanggal === "function") return formatTanggal(iso);
+    return iso ? String(iso).slice(0, 10) : "-";
+  }
+
+  function urlAmanHttp(raw) {
+    const s = String(raw || "").trim();
+    if (!s) return "";
+    try {
+      const u = new URL(s);
+      if (u.protocol !== "https:" && u.protocol !== "http:") return "";
+      if (u.username || u.password) return "";
+      return u.href;
+    } catch (_) {
+      return "";
+    }
+  }
+
+  function badgeStatusRekrutmen(status) {
+    const s = String(status || "Menunggu").trim();
+    const sl = s.toLowerCase();
+    let cls = "bg-amber-50 text-amber-800 border-amber-200";
+    let ikon = "schedule";
+    if (sl === "diterima") {
+      cls = "bg-emerald-50 text-emerald-700 border-emerald-200";
+      ikon = "check_circle";
+    } else if (sl === "ditolak") {
+      cls = "bg-rose-50 text-rose-700 border-rose-200";
+      ikon = "cancel";
+    } else if (sl === "lolos administrasi" || sl === "lengkap") {
+      cls = "bg-emerald-50 text-emerald-700 border-emerald-200";
+      ikon = "verified";
+    } else if (sl === "wawancara" || sl === "dipertimbangkan") {
+      cls = "bg-surface-container text-primary border-surface-container-high";
+      ikon = "record_voice_over";
+    }
+    return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold border whitespace-nowrap ${cls}"><span class="material-symbols-outlined text-[13px]" aria-hidden="true">${ikon}</span>${esc(s)}</span>`;
+  }
+
+  async function ambilEmailAdminSaatIni() {
+    try {
+      const { data } = await supabaseClient.auth.getSession();
+      return {
+        id: data?.session?.user?.id || null,
+        email: data?.session?.user?.email || "Administrator",
+      };
+    } catch (_) {
+      return { id: null, email: "Administrator" };
+    }
+  }
+
+  async function catatLogPendaftaran({ jenis, pendaftarId = null, namaPendaftar = "", aksi, ringkasan }) {
+    try {
+      const admin = await ambilEmailAdminSaatIni();
+      const { error } = await supabaseClient.from("pendaftaran_audit_log").insert([{
+        jenis_pendaftaran: jenis,
+        pendaftar_id: pendaftarId ? String(pendaftarId) : null,
+        nama_pendaftar: String(namaPendaftar || "").slice(0, 120),
+        aksi: String(aksi || "aktivitas").slice(0, 80),
+        ringkasan: String(ringkasan || "").slice(0, 500),
+        admin_id: admin.id,
+        admin_email: admin.email,
+      }]);
+      if (error && !/does not exist|schema cache|42P01/i.test(error.message || "")) {
+        console.warn("Audit log pendaftaran:", error.message);
+      }
+    } catch (_) {}
+  }
+
+  async function muatAuditLogUntukPendaftar(jenis, pendaftarId) {
+    try {
+      const { data, error } = await supabaseClient
+        .from("pendaftaran_audit_log")
+        .select("*")
+        .eq("jenis_pendaftaran", jenis)
+        .eq("pendaftar_id", String(pendaftarId))
+        .order("waktu", { ascending: false })
+        .limit(10);
+      if (error) return [];
+      return Array.isArray(data) ? data : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function ekstensiDariPath(pathStr, fallback = "bin") {
+    const clean = String(pathStr || "").split("?")[0];
+    const dot = clean.lastIndexOf(".");
+    if (dot < 0 || dot === clean.length - 1) return fallback;
+    const ext = clean.slice(dot + 1).toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 8);
+    return ext || fallback;
+  }
+
+  async function downloadBlobDariStorage(bucket, pathFile) {
+    if (!bucket || !pathFile) return null;
+    try {
+      const { data, error } = await supabaseClient.storage.from(bucket).download(pathFile);
+      if (error || !data) return null;
+      return data;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function unduhDokumenTunggal(bucket, pathFile, namaLabel, jenisLog, pendaftarId, namaPendaftar) {
+    if (!pathFile) { toast("Tidak ada berkas dokumen untuk diunduh.", "gagal"); return; }
+    const blob = await downloadBlobDariStorage(bucket, pathFile);
+    if (!blob) { toast("Gagal mengambil berkas asli dari penyimpanan privat.", "gagal"); return; }
+    const ext = ekstensiDariPath(pathFile, "jpg");
+    const safeName = `${HimpalubiExport.sanitasiNamaFile(namaLabel, "dokumen")}.${ext}`;
+    HimpalubiExport.unduhBlob(blob, safeName, blob.type || "application/octet-stream");
+    await catatLogPendaftaran({
+      jenis: jenisLog,
+      pendaftarId,
+      namaPendaftar,
+      aksi: "unduh_dokumen",
+      ringkasan: `Mengunduh berkas ${safeName}`,
+    });
+    toast(`Berkas ${safeName} diunduh.`, "sukses");
+  }
+
+  function apakahTabelBelumAda(error) {
+    if (!error) return false;
+    const msg = `${error.code || ""} ${error.message || ""}`;
+    return /42P01|PGRST205|does not exist|schema cache|Could not find the table/i.test(msg);
+  }
+
+  function apakahKolomBelumAda(error) {
+    if (!error) return false;
+    const msg = `${error.code || ""} ${error.message || ""}`;
+    return /42703|PGRST204|column .* does not exist|Could not find the '.*' column/i.test(msg);
+  }
+
+  function isiSelectOpsi(selectEl, opsi, labelSemua, nilaiAktif) {
+    if (!selectEl) return;
+    const prev = nilaiAktif !== undefined ? nilaiAktif : selectEl.value;
+    selectEl.replaceChildren();
+    const optSemua = document.createElement("option");
+    optSemua.value = "semua";
+    optSemua.textContent = labelSemua;
+    selectEl.appendChild(optSemua);
+    opsi.forEach((val) => {
+      const o = document.createElement("option");
+      o.value = val;
+      o.textContent = val;
+      selectEl.appendChild(o);
+    });
+    selectEl.value = opsi.includes(prev) ? prev : "semua";
+  }
+
+  function renderKontrolPaginasi(containerId, total, halamanAktif, onGanti) {
+    const el = document.getElementById(containerId);
+    if (!el) return;
+    const totalHal = Math.max(1, Math.ceil(total / state.perHalaman));
+    if (total === 0) { el.innerHTML = ""; return; }
+    const mulai = (halamanAktif - 1) * state.perHalaman + 1;
+    const akhir = Math.min(total, halamanAktif * state.perHalaman);
+    el.innerHTML = `
+      <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-t border-surface-container bg-surface-container-low/50 text-xs text-secondary">
+        <span>Menampilkan <strong class="text-on-surface">${mulai}&ndash;${akhir}</strong> dari <strong class="text-on-surface">${total}</strong> data</span>
+        <div class="inline-flex items-center gap-1.5">
+          <button type="button" data-page-nav="prev" ${halamanAktif <= 1 ? "disabled" : ""} class="min-h-[44px] px-3 rounded-xl border border-surface-container bg-surface-container-lowest text-on-surface font-semibold disabled:opacity-40 hover:border-primary cursor-pointer disabled:cursor-not-allowed">Sebelumnya</button>
+          <span class="px-2 font-semibold text-on-surface">${halamanAktif} / ${totalHal}</span>
+          <button type="button" data-page-nav="next" ${halamanAktif >= totalHal ? "disabled" : ""} class="min-h-[44px] px-3 rounded-xl border border-surface-container bg-surface-container-lowest text-on-surface font-semibold disabled:opacity-40 hover:border-primary cursor-pointer disabled:cursor-not-allowed">Berikutnya</button>
+        </div>
+      </div>`;
+    el.querySelector('[data-page-nav="prev"]')?.addEventListener("click", () => {
+      if (halamanAktif > 1) onGanti(halamanAktif - 1);
+    });
+    el.querySelector('[data-page-nav="next"]')?.addEventListener("click", () => {
+      if (halamanAktif < totalHal) onGanti(halamanAktif + 1);
+    });
+  }
+
+  function renderRiwayatHtml(riwayat, auditLogs) {
+    const items = [];
+    (Array.isArray(riwayat) ? riwayat : []).forEach((r) => {
+      items.push({
+        judul: `${r.dari || "-"} → ${r.ke || "-"}`,
+        sub: `${r.oleh || "Admin"}${r.catatan ? " • " + r.catatan : ""}`,
+        waktu: r.waktu || "",
+      });
+    });
+    (Array.isArray(auditLogs) ? auditLogs : []).forEach((a) => {
+      items.push({
+        judul: a.aksi || "Aktivitas",
+        sub: `${a.admin_email || "Admin"} • ${a.ringkasan || ""}`,
+        waktu: a.waktu || "",
+      });
+    });
+    items.sort((a, b) => new Date(b.waktu || 0) - new Date(a.waktu || 0));
+
+    if (!items.length) {
+      return `<p class="text-xs text-secondary italic">Belum ada riwayat perubahan status atau aktivitas.</p>`;
+    }
+    return `<ul class="space-y-2 max-h-44 overflow-y-auto pr-1">
+      ${items.map((it) => `
+        <li class="p-2.5 rounded-xl bg-surface border border-surface-container text-xs">
+          <div class="flex items-center justify-between gap-2">
+            <strong class="text-on-surface">${esc(it.judul)}</strong>
+            <span class="text-[11px] text-secondary whitespace-nowrap">${esc(formatWaktuWibSafe(it.waktu))}</span>
+          </div>
+          <p class="text-secondary mt-0.5 leading-relaxed">${esc(it.sub)}</p>
+        </li>`).join("")}
+    </ul>`;
+  }
+
+  function tanggalStamp() {
+    if (typeof tanggalHariIni === "function") return tanggalHariIni();
+    return new Date().toISOString().slice(0, 10);
+  }
+
+  function eksporKeExcel(namaFile, namaSheet, kolom, baris) {
+    if (typeof XLSX === "undefined") { toast("Pustaka Excel belum termuat.", "gagal"); return false; }
+    const wb = XLSX.utils.book_new();
+    const safeRows = baris.map((r) => {
+      const obj = {};
+      kolom.forEach((k) => { obj[k] = HimpalubiExport.netralisasiFormula(r[k] ?? ""); });
+      return obj;
+    });
+    const ws = XLSX.utils.json_to_sheet(safeRows, { header: kolom });
+    const safeSheet = HimpalubiExport.sanitasiNamaFile(namaSheet, "Data").slice(0, 31);
+    XLSX.utils.book_append_sheet(wb, ws, safeSheet);
+    XLSX.writeFile(wb, namaFile);
+    return true;
+  }
+
+  function pasangModalTutup(overlay, onClose) {
+    const close = () => {
+      overlay.remove();
+      document.removeEventListener("keydown", escHandler);
+      if (onClose) onClose();
+    };
+    const escHandler = (e) => { if (e.key === "Escape") close(); };
+    document.addEventListener("keydown", escHandler);
+    overlay.addEventListener("click", (e) => { if (e.target === overlay) close(); });
+    return close;
+  }
+
+  // ================= RINGKASAN GABUNGAN & BADGE SIDEBAR =================
+
+  function perbaruiBadgeDanRingkasan() {
+    const r = hitungRingkasanPendaftaranGabungan({
+      anggota: state.anggota,
+      oprec: state.oprec,
+      kepanitiaan: state.kepanitiaan,
+    });
+
+    const setText = (id, val) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = String(val);
+    };
+
+    // Ringkasan gabungan (monitoring saja di dashboard utama)
+    setText("ringkasan-total-anggota-baru", r.totalAnggotaBaru);
+    setText("ringkasan-total-oprec", state.oprecTersedia ? r.totalOprec : "-");
+    setText("ringkasan-total-kepanitiaan", state.kepanitiaanTersedia ? r.totalKepanitiaan : "-");
+    setText("ringkasan-gabungan-menunggu", r.totalMenunggu);
+    setText("ringkasan-gabungan-diterima", r.totalDiterima);
+    setText("ringkasan-gabungan-ditolak", r.totalDitolak);
+
+    // Badge sidebar per menu terpisah
+    const setBadge = (id, jml) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const n = Number(jml) || 0;
+      el.textContent = n > 99 ? "99+" : String(n);
+      el.hidden = n <= 0;
+    };
+    setBadge("badge-pendaftar", r.menungguAnggotaBaru);
+    setBadge("badge-oprec", state.oprecTersedia ? r.menungguOprec : 0);
+    setBadge("badge-kepanitiaan", state.kepanitiaanTersedia ? r.menungguKepanitiaan : 0);
+
+    const aspirasiText = document.getElementById("badge-aspirasi")?.textContent || "0";
+    const aspirasiN = Number(aspirasiText.replace(/[^\d]/g, "")) || 0;
+    const badgeAspHidden = document.getElementById("badge-aspirasi")?.hidden;
+    const totalGrup = r.totalMenunggu + (badgeAspHidden ? 0 : aspirasiN);
+    setBadge("badge-grup-pendaftaran", totalGrup);
+  }
+
+  async function muatRingkasanPendaftaranGabungan() {
+    const [resA, resO, resK] = await Promise.all([
+      supabaseClient.from("pendaftaran").select("*").order("created_at", { ascending: false }),
+      supabaseClient.from("oprec_pengurus").select("*").order("created_at", { ascending: false }),
+      supabaseClient.from("pendaftaran_kepanitiaan").select("*").order("created_at", { ascending: false }),
+    ]);
+
+    if (!resA.error) state.anggota = resA.data || [];
+    if (resO.error && apakahTabelBelumAda(resO.error)) {
+      state.oprecTersedia = false;
+      state.oprec = [];
+    } else if (!resO.error) {
+      state.oprecTersedia = true;
+      state.oprec = resO.data || [];
+    }
+    if (resK.error && apakahTabelBelumAda(resK.error)) {
+      state.kepanitiaanTersedia = false;
+      state.kepanitiaan = [];
+    } else if (!resK.error) {
+      state.kepanitiaanTersedia = true;
+      state.kepanitiaan = resK.data || [];
+    }
+
+    perbaruiBadgeDanRingkasan();
+  }
+
+  // ================= 1. PENINGKATAN MANAJEMEN ANGGOTA BARU =================
+
+  function ambilDataAnggotaTersaring() {
+    const rows = filterPendaftarAnggota(state.anggota, state.filterAnggota);
+    return rows.sort((a, b) => {
+      const aM = a.status === "Menunggu" ? 0 : 1;
+      const bM = b.status === "Menunggu" ? 0 : 1;
+      if (aM !== bM) return aM - bM;
+      return new Date(b.created_at || 0) - new Date(a.created_at || 0);
+    });
+  }
+
+  async function muatDataAnggotaLengkap() {
+    const { data, error } = await supabaseClient.from("pendaftaran").select("*").order("created_at", { ascending: false });
+    if (!error) {
+      state.anggota = data || [];
+      if (typeof _cachePendaftar !== "undefined") {
+        state.anggota.forEach((r) => { _cachePendaftar[r.id] = r; });
+      }
+      perbaruiBadgeDanRingkasan();
+    }
+    return state.anggota;
+  }
+
+  async function unduhAnggotaCsv() {
+    await muatDataAnggotaLengkap();
+    const filtered = ambilDataAnggotaTersaring();
+    if (!filtered.length) { toast("Tidak ada data anggota baru sesuai filter.", "gagal"); return; }
+    const rows = susunBarisEksporAnggota(filtered);
+    const csv = HimpalubiExport.buatCsvString(KOLOM_ANGGOTA_EKSPOR, rows);
+    const nama = `pendaftaran-anggota-baru-${tanggalStamp()}.csv`;
+    HimpalubiExport.unduhBlob(csv, nama, "text/csv;charset=utf-8");
+    await catatLogPendaftaran({
+      jenis: "anggota_baru",
+      aksi: "ekspor_csv",
+      ringkasan: `Mengunduh ${rows.length} data pendaftar anggota baru (CSV)`,
+    });
+    toast(`${rows.length} data anggota baru diunduh (CSV).`, "sukses");
+  }
+
+  async function unduhAnggotaPdf() {
+    await muatDataAnggotaLengkap();
+    const filtered = ambilDataAnggotaTersaring();
+    if (!filtered.length) { toast("Tidak ada data anggota baru sesuai filter.", "gagal"); return; }
+    const rows = susunBarisEksporAnggota(filtered);
+    const kolomPdf = ["No", "Nama", "NIM", "Program Studi", "Angkatan", "No. WhatsApp", "Status", "Verifikasi Admin", "Waktu Daftar (WIB)"];
+    const pdfBytes = HimpalubiExport.buatPdfBytes({
+      judul: "Laporan Pendaftaran Anggota Baru",
+      subjudul: "HIMPALUBI UNIPAR - Arsip Khusus Administrator",
+      meta: [
+        `Total: ${rows.length} pendaftar`,
+        `Status: ${state.filterAnggota.status}`,
+        `Angkatan: ${state.filterAnggota.angkatan}`,
+        `Dicetak: ${tanggalStamp()}`,
+      ],
+      kolom: kolomPdf,
+      baris: rows,
+    });
+    const nama = `laporan-pendaftaran-anggota-baru-${tanggalStamp()}.pdf`;
+    HimpalubiExport.unduhBlob(pdfBytes, nama, "application/pdf");
+    await catatLogPendaftaran({
+      jenis: "anggota_baru",
+      aksi: "ekspor_pdf",
+      ringkasan: `Mengunduh ${rows.length} data pendaftar anggota baru (PDF)`,
+    });
+    toast(`${rows.length} data anggota baru diunduh (PDF).`, "sukses");
+  }
+
+  async function unduhDokumenAnggotaZip() {
+    const tombol = document.getElementById("tombol-unduh-dokumen-pendaftar");
+    if (tombol) tombol.disabled = true;
+    try {
+      await muatDataAnggotaLengkap();
+      const filtered = ambilDataAnggotaTersaring().filter((p) => p.foto_path);
+      if (!filtered.length) {
+        toast("Tidak ada pas foto/dokumen terlampir pada data yang dipilih.", "gagal");
+        return;
+      }
+      const entries = [];
+      const manifest = ["ARSIP DOKUMEN PENDAFTARAN ANGGOTA BARU HIMPALUBI", `Tanggal Unduh: ${tanggalStamp()}`, ""];
+      let berhasil = 0;
+
+      for (const p of filtered) {
+        const blob = await downloadBlobDariStorage("foto_pendaftar", p.foto_path);
+        if (blob) {
+          const buf = new Uint8Array(await blob.arrayBuffer());
+          const ext = ekstensiDariPath(p.foto_path, "jpg");
+          const folder = `anggota-baru/${HimpalubiExport.sanitasiNamaFile(p.angkatan || "tanpa-angkatan")}`;
+          const fileName = `${HimpalubiExport.sanitasiNamaFile(p.nama)}-${HimpalubiExport.sanitasiNamaFile(p.nim || p.id)}.${ext}`;
+          entries.push({ name: `${folder}/${fileName}`, data: buf });
+          manifest.push(`[OK] ${p.nama} (${p.nim || "-"}) -> ${folder}/${fileName}`);
+          berhasil += 1;
+        } else {
+          manifest.push(`[GAGAL] ${p.nama} (${p.nim || "-"}) -> ${p.foto_path}`);
+        }
+      }
+
+      if (!berhasil) {
+        toast("Gagal mengambil berkas asli dari Storage privat.", "gagal");
+        return;
+      }
+      entries.push({ name: "anggota-baru/RINGKASAN_BERKAS.txt", data: manifest.join("\r\n") });
+      const zipBytes = HimpalubiExport.buatZipBytes(entries);
+      HimpalubiExport.unduhBlob(zipBytes, `dokumen-anggota-baru-${tanggalStamp()}.zip`, "application/zip");
+      await catatLogPendaftaran({
+        jenis: "anggota_baru",
+        aksi: "unduh_dokumen_zip",
+        ringkasan: `Mengunduh arsip ZIP berisi ${berhasil} berkas pas foto anggota baru`,
+      });
+      toast(`${berhasil} dokumen asli anggota baru berhasil diunduh (.zip).`, "sukses");
+    } finally {
+      if (tombol) tombol.disabled = false;
+    }
+  }
+
+  async function renderDetailAnggotaTambahan(id) {
+    // Disematkan ke dalam modal detail anggota baru agar catatan admin, verifikasi,
+    // unduh foto asli, dan riwayat status tersedia tanpa merusak alur lama.
+    const modal = document.getElementById("modal-detail-pendaftar");
+    if (!modal) return;
+    const panel = modal.querySelector(".overflow-y-auto");
+    if (!panel || panel.querySelector("#panel-verifikasi-anggota-baru")) return;
+
+    const p = state.anggota.find((r) => String(r.id) === String(id)) || (typeof _cachePendaftar !== "undefined" ? _cachePendaftar[id] : null);
+    if (!p) return;
+
+    const logs = await muatAuditLogUntukPendaftar("anggota_baru", id);
+    if (!document.body.contains(modal)) return;
+
+    const box = document.createElement("div");
+    box.id = "panel-verifikasi-anggota-baru";
+    box.className = "mt-5 pt-5 border-t border-surface-container space-y-4";
+    box.innerHTML = `
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <h4 class="text-xs font-bold text-on-surface uppercase tracking-wider">Verifikasi Administrasi &amp; Catatan</h4>
+        ${p.foto_path ? `<button type="button" id="btn-unduh-foto-asli-anggota" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-surface-container-low hover:bg-primary-fixed text-xs font-semibold text-primary border border-surface-container cursor-pointer min-h-[44px]"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">download</span><span>Unduh Berkas Asli</span></button>` : ""}
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label for="anggota_verifikasi_admin" class="block text-[11px] font-semibold text-secondary uppercase mb-1">Verifikasi Administrasi</label>
+          <select id="anggota_verifikasi_admin" class="w-full px-3 py-2.5 bg-surface rounded-xl border border-surface-container text-xs text-on-surface min-h-[44px]">
+            ${STATUS_VERIFIKASI_ANGGOTA.map((v) => `<option value="${esc(v)}" ${(p.verifikasi_admin || "Belum Diverifikasi") === v ? "selected" : ""}>${esc(v)}</option>`).join("")}
+          </select>
+        </div>
+        <div>
+          <label for="anggota_status_cepat" class="block text-[11px] font-semibold text-secondary uppercase mb-1">Status Pendaftaran</label>
+          <select id="anggota_status_cepat" class="w-full px-3 py-2.5 bg-surface rounded-xl border border-surface-container text-xs text-on-surface min-h-[44px]">
+            ${["Menunggu", "Diterima", "Ditolak"].map((v) => `<option value="${esc(v)}" ${(p.status || "Menunggu") === v ? "selected" : ""}>${esc(v)}</option>`).join("")}
+          </select>
+        </div>
+      </div>
+      <div>
+        <label for="anggota_catatan_admin" class="block text-[11px] font-semibold text-secondary uppercase mb-1">Catatan Administrator</label>
+        <textarea id="anggota_catatan_admin" rows="2" maxlength="1000" placeholder="Catat hasil pengecekan berkas atau alasan keputusan..." class="w-full px-3 py-2 bg-surface rounded-xl border border-surface-container text-xs text-on-surface">${esc(p.catatan_admin || "")}</textarea>
+      </div>
+      <div class="flex items-center justify-end gap-2">
+        <button type="button" id="btn-simpan-verifikasi-anggota" class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-primary hover:bg-primary-container text-on-primary text-xs font-semibold cursor-pointer min-h-[44px]">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">save</span>
+          <span>Simpan Verifikasi</span>
+        </button>
+      </div>
+      <div>
+        <p class="text-[11px] font-bold text-secondary uppercase tracking-wider mb-2">Riwayat Status &amp; Aktivitas</p>
+        ${renderRiwayatHtml(p.riwayat_status, logs)}
+      </div>`;
+
+    const footer = panel.querySelector(".mt-6.pt-4.border-t");
+    if (footer) panel.insertBefore(box, footer);
+    else panel.appendChild(box);
+
+    box.querySelector("#btn-unduh-foto-asli-anggota")?.addEventListener("click", () => {
+      unduhDokumenTunggal("foto_pendaftar", p.foto_path, `pasfoto-${p.nama}-${p.nim || p.id}`, "anggota_baru", p.id, p.nama);
+    });
+
+    box.querySelector("#btn-simpan-verifikasi-anggota")?.addEventListener("click", async (ev) => {
+      const btn = ev.currentTarget;
+      const verifikasiBaru = box.querySelector("#anggota_verifikasi_admin").value;
+      const statusBaru = box.querySelector("#anggota_status_cepat").value;
+      const catatanBaru = box.querySelector("#anggota_catatan_admin").value.trim();
+      const admin = await ambilEmailAdminSaatIni();
+      const riwayatBaru = susunRiwayatStatus(p.riwayat_status, {
+        dari: `${p.status || "Menunggu"} (${p.verifikasi_admin || "Belum Diverifikasi"})`,
+        ke: `${statusBaru} (${verifikasiBaru})`,
+        oleh: admin.email,
+        catatan: catatanBaru,
+      });
+
+      btn.disabled = true;
+      let { error } = await supabaseClient.from("pendaftaran").update({
+        status: statusBaru,
+        verifikasi_admin: verifikasiBaru,
+        catatan_admin: catatanBaru,
+        riwayat_status: riwayatBaru,
+      }).eq("id", p.id);
+
+      if (error && apakahKolomBelumAda(error)) {
+        const resFallback = await supabaseClient.from("pendaftaran").update({ status: statusBaru }).eq("id", p.id);
+        error = resFallback.error;
+        if (!error) {
+          toast("Status utama tersimpan. Jalankan migrasi tahap 30 untuk menyimpan kolom verifikasi & catatan.", "info");
+        }
+      }
+
+      btn.disabled = false;
+      if (error) { toast("Gagal menyimpan verifikasi anggota baru.", "gagal"); return; }
+
+      await catatLogPendaftaran({
+        jenis: "anggota_baru",
+        pendaftarId: p.id,
+        namaPendaftar: p.nama,
+        aksi: "ubah_status",
+        ringkasan: `Status: ${statusBaru}, Verifikasi: ${verifikasiBaru}`,
+      });
+      toast("Verifikasi dan catatan anggota baru disimpan.", "sukses");
+      await muatDataAnggotaLengkap();
+      renderFilterClientTabelAnggota();
+      if (typeof muatRingkasan === "function") muatRingkasan();
+      modal.remove();
+    });
+  }
+
+  function pasangEnhancementAnggotaBaru() {
+    document.getElementById("tombol-unduh-csv-pendaftar")?.addEventListener("click", unduhAnggotaCsv);
+    document.getElementById("tombol-unduh-pdf-pendaftar")?.addEventListener("click", unduhAnggotaPdf);
+    document.getElementById("tombol-unduh-dokumen-pendaftar")?.addEventListener("click", unduhDokumenAnggotaZip);
+
+    // Filter reaktif pada tabel Anggota Baru
+    const syncAnggota = () => {
+      state.filterAnggota.status = document.getElementById("pilih-status-unduh-pendaftar")?.value || "semua";
+      state.filterAnggota.verifikasi = document.getElementById("pilih-verifikasi-pendaftar")?.value || "semua";
+      state.filterAnggota.angkatan = document.getElementById("pilih-angkatan-unduh-pendaftar")?.value || "semua";
+      state.filterAnggota.kata = document.querySelector('input[data-cari-tabel="tabel-pendaftaran"]')?.value || "";
+    };
+    ["pilih-status-unduh-pendaftar", "pilih-verifikasi-pendaftar", "pilih-angkatan-unduh-pendaftar"].forEach((id) => {
+      document.getElementById(id)?.addEventListener("change", () => {
+        syncAnggota();
+        state.halamanAnggota = 1;
+        renderFilterClientTabelAnggota();
+      });
+      document.getElementById(id)?.addEventListener("input", () => {
+        syncAnggota();
+        state.halamanAnggota = 1;
+        renderFilterClientTabelAnggota();
+      });
+    });
+
+    const inputCariAnggota = document.querySelector('input[data-cari-tabel="tabel-pendaftaran"]');
+    if (inputCariAnggota && !inputCariAnggota._rekrutmenBound) {
+      inputCariAnggota._rekrutmenBound = true;
+      inputCariAnggota.addEventListener("input", () => {
+        syncAnggota();
+        state.halamanAnggota = 1;
+        renderFilterClientTabelAnggota();
+      });
+    }
+
+    // Bungkus bukaModalDetailPendaftar asli agar panel verifikasi otomatis muncul
+    if (typeof window.bukaModalDetailPendaftar === "function" && !window._detailAnggotaWrapped) {
+      window._detailAnggotaWrapped = true;
+      const asli = window.bukaModalDetailPendaftar;
+      window.bukaModalDetailPendaftar = async function (id) {
+        await asli(id);
+        await muatDataAnggotaLengkap();
+        await renderDetailAnggotaTambahan(id);
+      };
+    }
+  }
+
+  function renderFilterClientTabelAnggota() {
+    const tbody = document.getElementById("tabel-pendaftaran");
+    if (!tbody) return;
+    document.getElementById("paginasi-tabel-pendaftaran")?.remove();
+    if (!state.anggota.length) return;
+    const filtered = ambilDataAnggotaTersaring();
+    const total = filtered.length;
+    const hal = Math.min(Math.max(1, state.halamanAnggota), Math.max(1, Math.ceil(total / state.perHalaman)));
+    state.halamanAnggota = hal;
+
+    if (!total) {
+      tbody.innerHTML = `<tr><td colspan="6" class="py-8 px-4 text-center text-secondary text-xs">Tidak ada pendaftar anggota baru yang sesuai dengan filter.</td></tr>`;
+      renderKontrolPaginasi("paginasi-anggota-baru", 0, 1, () => {});
+      return;
+    }
+
+    const slice = filtered.slice((hal - 1) * state.perHalaman, hal * state.perHalaman);
+    tbody.innerHTML = slice.map((p) => {
+      const idAman = typeof idJsAman === "function" ? idJsAman(p.id) : esc(p.id);
+      const isMenunggu = p.status === "Menunggu";
+      return `
+        <tr class="hover:bg-surface-container-low/70 transition-colors border-b border-surface-container/60 last:border-b-0">
+          <td class="py-3.5 px-4 font-semibold text-on-surface" data-label="Nama">
+            <div>${esc(p.nama)}</div>
+            <div class="flex flex-wrap items-center gap-1.5 mt-0.5 text-[11px] font-medium text-secondary">
+              ${p.angkatan ? `<span>Angkatan ${esc(p.angkatan)}</span>` : ""}
+              ${p.angkatan && p.foto_path ? `<span aria-hidden="true">&bull;</span>` : ""}
+              ${p.foto_path ? `<span class="inline-flex items-center gap-0.5 text-primary"><span class="material-symbols-outlined text-[13px] leading-none" aria-hidden="true">photo_camera</span><span>Foto</span></span>` : ""}
+            </div>
+          </td>
+          <td class="py-3.5 px-4 text-secondary text-xs" data-label="NIM">${esc(p.nim || "-")}</td>
+          <td class="py-3.5 px-4 text-secondary text-xs" data-label="WhatsApp">${esc(p.no_wa || "-")}</td>
+          <td class="py-3.5 px-4 text-secondary text-xs whitespace-nowrap" data-label="Tanggal">${fmtTgl(p.created_at)}</td>
+          <td class="py-3.5 px-4" data-label="Status">
+            <div class="flex flex-col gap-1 items-start">
+              ${badgeStatusRekrutmen(p.status || "Menunggu")}
+              ${p.verifikasi_admin ? `<span class="text-[11px] text-secondary">${esc(p.verifikasi_admin)}</span>` : ""}
+            </div>
+          </td>
+          <td class="py-3.5 px-4 text-right" data-label="Aksi">
+            <div class="inline-flex items-center gap-1 justify-end">
+              <button type="button" onclick="bukaModalDetailPendaftar('${idAman}')" title="Lihat Detail & Verifikasi" aria-label="Detail ${esc(p.nama)}" class="w-11 h-11 rounded-lg flex items-center justify-center text-on-surface bg-surface-container-low hover:bg-surface-container hover:text-primary cursor-pointer"><span class="material-symbols-outlined text-[18px]">visibility</span></button>
+              <button type="button" onclick="bukaModalEditPendaftar('${idAman}')" title="Ubah Data" aria-label="Ubah ${esc(p.nama)}" class="w-11 h-11 rounded-lg flex items-center justify-center text-on-surface bg-surface-container-low hover:bg-surface-container hover:text-primary cursor-pointer"><span class="material-symbols-outlined text-[18px]">edit</span></button>
+              ${isMenunggu ? `
+                <button type="button" onclick="konfirmasiStatusPendaftaran('${idAman}','Diterima')" title="Terima" aria-label="Terima ${esc(p.nama)}" class="w-11 h-11 rounded-lg flex items-center justify-center text-emerald-700 bg-emerald-50 hover:bg-emerald-100 cursor-pointer"><span class="material-symbols-outlined text-[18px]">check</span></button>
+                <button type="button" onclick="konfirmasiStatusPendaftaran('${idAman}','Ditolak')" title="Tolak" aria-label="Tolak ${esc(p.nama)}" class="w-11 h-11 rounded-lg flex items-center justify-center text-rose-700 bg-rose-50 hover:bg-rose-100 cursor-pointer"><span class="material-symbols-outlined text-[18px]">close</span></button>
+              ` : ""}
+              <button type="button" onclick="hapusPendaftar('${idAman}')" title="Hapus Data" aria-label="Hapus ${esc(p.nama)}" class="w-11 h-11 rounded-lg flex items-center justify-center text-error bg-rose-50 hover:bg-rose-100 cursor-pointer"><span class="material-symbols-outlined text-[18px]">delete</span></button>
+            </div>
+          </td>
+        </tr>`;
+    }).join("");
+
+    renderKontrolPaginasi("paginasi-anggota-baru", total, hal, (nextHal) => {
+      state.halamanAnggota = nextHal;
+      renderFilterClientTabelAnggota();
+    });
+  }
+
+  // ================= 2. MANAJEMEN OPREC PENGURUS =================
+
+  async function muatTabelOprec(page) {
+    const tbody = document.getElementById("tabel-oprec-pengurus");
+    if (!tbody) return;
+    if (page) state.halamanOprec = page;
+
+    const infoSql = document.getElementById("oprec-tabel-info-sql");
+    tbody.innerHTML = `<tr><td colspan="6" class="py-6 px-4 text-center text-secondary text-xs">Memuat data pendaftar OPREC Pengurus...</td></tr>`;
+
+    const { data, error } = await supabaseClient
+      .from("oprec_pengurus")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      if (apakahTabelBelumAda(error)) {
+        state.oprecTersedia = false;
+        state.oprec = [];
+        infoSql?.classList.remove("hidden");
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 px-4 text-center text-secondary text-xs">Tabel <code>oprec_pengurus</code> belum aktif di Supabase. Jalankan berkas <code>sql/migrasi_tahap30_pemisahan_pendaftaran_admin.sql</code> di SQL Editor Supabase untuk mulai menerima &amp; mengelola data calon pengurus.</td></tr>`;
+        renderKontrolPaginasi("paginasi-oprec", 0, 1, () => {});
+        perbaruiBadgeDanRingkasan();
+        return;
+      }
+      tbody.innerHTML = `<tr><td colspan="6" class="py-6 px-4 text-center text-error text-xs">Gagal memuat data OPREC Pengurus.</td></tr>`;
+      return;
+    }
+
+    state.oprecTersedia = true;
+    infoSql?.classList.add("hidden");
+    state.oprec = data || [];
+
+    isiSelectOpsi(document.getElementById("filter-oprec-bidang"), ekstrakNilaiUnik(state.oprec, (r) => r.bidang_utama), "Semua bidang", state.filterOprec.bidang);
+    isiSelectOpsi(document.getElementById("filter-oprec-periode"), ekstrakNilaiUnik(state.oprec, (r) => periodeBaris(r)), "Semua periode", state.filterOprec.periode);
+
+    renderBarisOprec();
+    perbaruiBadgeDanRingkasan();
+  }
+
+  function renderBarisOprec() {
+    const tbody = document.getElementById("tabel-oprec-pengurus");
+    if (!tbody) return;
+    const filtered = filterPendaftarOprec(state.oprec, state.filterOprec);
+    const total = filtered.length;
+    const statEl = document.getElementById("stat-oprec-ringkas");
+    if (statEl) {
+      const m = filtered.filter((x) => ["menunggu", "lolos administrasi", "wawancara"].includes(teksKecil(x.status || "Menunggu"))).length;
+      const d = filtered.filter((x) => teksKecil(x.status) === "diterima").length;
+      statEl.textContent = `${total} pendaftar ditampilkan (${m} diproses, ${d} diterima)`;
+    }
+
+    if (!total) {
+      tbody.innerHTML = `<tr><td colspan="6" class="py-8 px-4 text-center text-secondary text-xs">${state.oprec.length ? "Tidak ada pendaftar OPREC yang cocok dengan filter." : "Belum ada pendaftar OPREC Pengurus yang masuk."}</td></tr>`;
+      renderKontrolPaginasi("paginasi-oprec", 0, 1, () => {});
+      return;
+    }
+
+    const totalHal = Math.max(1, Math.ceil(total / state.perHalaman));
+    const hal = Math.min(Math.max(1, state.halamanOprec), totalHal);
+    state.halamanOprec = hal;
+    const slice = filtered.slice((hal - 1) * state.perHalaman, hal * state.perHalaman);
+
+    tbody.innerHTML = slice.map((p) => {
+      const idEsc = esc(p.id);
+      return `
+        <tr class="hover:bg-surface-container-low/70 transition-colors border-b border-surface-container/60 last:border-b-0">
+          <td class="py-3.5 px-4 font-semibold text-on-surface" data-label="Nama">
+            <div>${esc(p.nama)}</div>
+            <div class="text-[11px] font-normal text-secondary">${esc(p.kode_referensi || "")} ${p.nim ? "• " + esc(p.nim) : ""}</div>
+          </td>
+          <td class="py-3.5 px-4 text-xs text-on-surface" data-label="Bidang">
+            <div class="font-semibold">${esc(p.bidang_utama || "-")}</div>
+            ${p.bidang_cadangan ? `<div class="text-[11px] text-secondary">Cad: ${esc(p.bidang_cadangan)}</div>` : ""}
+          </td>
+          <td class="py-3.5 px-4 text-xs text-secondary" data-label="Periode">${esc(periodeBaris(p))}</td>
+          <td class="py-3.5 px-4 text-xs text-secondary" data-label="Tahapan">
+            <div>${esc(p.tahapan_seleksi || "Administrasi")}</div>
+            ${p.nilai_seleksi !== null && p.nilai_seleksi !== undefined && p.nilai_seleksi !== "" ? `<span class="text-[11px] font-semibold text-primary">Nilai: ${esc(p.nilai_seleksi)}</span>` : ""}
+          </td>
+          <td class="py-3.5 px-4" data-label="Status">${badgeStatusRekrutmen(p.status || "Menunggu")}</td>
+          <td class="py-3.5 px-4 text-right" data-label="Aksi">
+            <div class="inline-flex items-center gap-1 justify-end">
+              <button type="button" data-oprec-detail="${idEsc}" title="Detail & Seleksi" aria-label="Detail ${esc(p.nama)}" class="w-11 h-11 rounded-lg flex items-center justify-center text-on-surface bg-surface-container-low hover:bg-surface-container hover:text-primary cursor-pointer"><span class="material-symbols-outlined text-[18px]">visibility</span></button>
+              <button type="button" data-oprec-hapus="${idEsc}" title="Hapus Data" aria-label="Hapus ${esc(p.nama)}" class="w-11 h-11 rounded-lg flex items-center justify-center text-error bg-rose-50 hover:bg-rose-100 cursor-pointer"><span class="material-symbols-outlined text-[18px]">delete</span></button>
+            </div>
+          </td>
+        </tr>`;
+    }).join("");
+
+    tbody.querySelectorAll("[data-oprec-detail]").forEach((btn) => {
+      btn.addEventListener("click", () => bukaModalDetailOprec(btn.getAttribute("data-oprec-detail")));
+    });
+    tbody.querySelectorAll("[data-oprec-hapus]").forEach((btn) => {
+      btn.addEventListener("click", () => hapusOprec(btn.getAttribute("data-oprec-hapus")));
+    });
+
+    renderKontrolPaginasi("paginasi-oprec", total, hal, (nextHal) => {
+      state.halamanOprec = nextHal;
+      renderBarisOprec();
+    });
+  }
+
+  async function bukaModalDetailOprec(id) {
+    const p = state.oprec.find((r) => String(r.id) === String(id));
+    if (!p) { toast("Data pendaftar OPREC tidak ditemukan.", "gagal"); return; }
+    const logs = await muatAuditLogUntukPendaftar("oprec_pengurus", p.id);
+    const portofolioAman = urlAmanHttp(p.tautan_portofolio);
+
+    const overlay = document.createElement("div");
+    overlay.id = "modal-detail-oprec";
+    overlay.className = "fixed inset-0 z-50 flex items-center justify-center p-4 bg-on-surface/50 backdrop-blur-xs";
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-modal", "true");
+    overlay.innerHTML = `
+      <div class="w-full max-w-2xl bg-surface-container-lowest rounded-2xl p-6 sm:p-8 shadow-2xl border border-surface-container max-h-[92vh] overflow-y-auto">
+        <div class="flex items-start justify-between gap-3 pb-4 mb-5 border-b border-surface-container">
+          <div>
+            <p class="text-[11px] font-bold text-primary uppercase tracking-wider">OPREC Pengurus &bull; ${esc(p.kode_referensi || p.id)}</p>
+            <h3 class="text-xl font-bold text-on-surface mt-0.5">${esc(p.nama)}</h3>
+            <p class="text-xs text-secondary mt-0.5">${esc(p.program_studi || "-")} &bull; Angkatan ${esc(p.angkatan || "-")} &bull; Daftar ${fmtTgl(p.created_at)}</p>
+          </div>
+          <button type="button" data-close-modal class="w-11 h-11 rounded-xl hover:bg-surface-container-low text-secondary flex items-center justify-center cursor-pointer" aria-label="Tutup"><span class="material-symbols-outlined">close</span></button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs mb-5">
+          <div class="p-3 rounded-xl bg-surface border border-surface-container"><span class="text-secondary block">NIM</span><strong class="text-on-surface">${esc(p.nim || "-")}</strong></div>
+          <div class="p-3 rounded-xl bg-surface border border-surface-container"><span class="text-secondary block">Kontak</span><strong class="text-on-surface">${esc(p.no_wa || "-")} &bull; ${esc(p.email || "-")}</strong></div>
+          <div class="p-3 rounded-xl bg-surface border border-surface-container"><span class="text-secondary block">Bidang Utama</span><strong class="text-on-surface">${esc(p.bidang_utama || "-")}</strong></div>
+          <div class="p-3 rounded-xl bg-surface border border-surface-container"><span class="text-secondary block">Bidang Cadangan</span><strong class="text-on-surface">${esc(p.bidang_cadangan || "-")}</strong></div>
+        </div>
+
+        <div class="space-y-3 mb-5 text-xs">
+          <div class="p-3.5 rounded-xl bg-surface-container-low border border-surface-container">
+            <p class="font-bold text-secondary uppercase tracking-wider mb-1">Pengalaman Organisasi / Kepanitiaan</p>
+            <p class="text-on-surface whitespace-pre-line leading-relaxed">${esc(p.pengalaman || "-")}</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-surface-container-low border border-surface-container">
+            <p class="font-bold text-secondary uppercase tracking-wider mb-1">Rencana Kontribusi</p>
+            <p class="text-on-surface whitespace-pre-line leading-relaxed">${esc(p.rencana_kontribusi || "-")}</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-surface border border-surface-container flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p class="font-bold text-secondary uppercase tracking-wider">Dokumen &amp; Portofolio</p>
+              <p class="text-secondary mt-0.5">${p.dokumen_path ? "Berkas persyaratan privat tersedia." : (portofolioAman ? "Tautan portofolio terlampir." : "Tidak ada berkas atau tautan.")}</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              ${p.dokumen_path ? `<button type="button" id="btn-unduh-dok-oprec" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-primary-fixed text-on-primary-fixed text-xs font-semibold cursor-pointer min-h-[44px]"><span class="material-symbols-outlined text-[16px]">download</span>Unduh Berkas</button>` : ""}
+              ${portofolioAman ? `<a href="${esc(portofolioAman)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-surface-container-low border border-surface-container text-xs font-semibold text-on-surface min-h-[44px]"><span class="material-symbols-outlined text-[16px] text-primary">open_in_new</span>Buka Portofolio</a>` : ""}
+            </div>
+          </div>
+        </div>
+
+        <form id="form-seleksi-oprec" class="space-y-4 pt-4 border-t border-surface-container">
+          <h4 class="text-xs font-bold text-on-surface uppercase tracking-wider">Proses Seleksi &amp; Penilaian</h4>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div>
+              <label for="oprec_sel_status" class="block text-[11px] font-semibold text-secondary uppercase mb-1">Hasil / Status Seleksi</label>
+              <select id="oprec_sel_status" class="w-full px-3 py-2.5 bg-surface rounded-xl border border-surface-container text-xs text-on-surface min-h-[44px]">
+                ${STATUS_OPREC_LIST.map((v) => `<option value="${esc(v)}" ${(p.status || "Menunggu") === v ? "selected" : ""}>${esc(v)}</option>`).join("")}
+              </select>
+            </div>
+            <div>
+              <label for="oprec_sel_admin" class="block text-[11px] font-semibold text-secondary uppercase mb-1">Status Administrasi</label>
+              <select id="oprec_sel_admin" class="w-full px-3 py-2.5 bg-surface rounded-xl border border-surface-container text-xs text-on-surface min-h-[44px]">
+                ${["Menunggu", "Lengkap", "Perlu Perbaikan", "Tidak Lolos"].map((v) => `<option value="${esc(v)}" ${(p.status_administrasi || "Menunggu") === v ? "selected" : ""}>${esc(v)}</option>`).join("")}
+              </select>
+            </div>
+            <div>
+              <label for="oprec_sel_wawancara" class="block text-[11px] font-semibold text-secondary uppercase mb-1">Status Wawancara</label>
+              <select id="oprec_sel_wawancara" class="w-full px-3 py-2.5 bg-surface rounded-xl border border-surface-container text-xs text-on-surface min-h-[44px]">
+                ${STATUS_WAWANCARA_LIST.map((v) => `<option value="${esc(v)}" ${(p.status_wawancara || "Belum Dijadwalkan") === v ? "selected" : ""}>${esc(v)}</option>`).join("")}
+              </select>
+            </div>
+            <div>
+              <label for="oprec_sel_tahapan" class="block text-[11px] font-semibold text-secondary uppercase mb-1">Tahapan Aktif</label>
+              <select id="oprec_sel_tahapan" class="w-full px-3 py-2.5 bg-surface rounded-xl border border-surface-container text-xs text-on-surface min-h-[44px]">
+                ${TAHAPAN_OPREC_LIST.map((v) => `<option value="${esc(v)}" ${(p.tahapan_seleksi || "Administrasi") === v ? "selected" : ""}>${esc(v)}</option>`).join("")}
+              </select>
+            </div>
+            <div>
+              <label for="oprec_sel_nilai" class="block text-[11px] font-semibold text-secondary uppercase mb-1">Nilai Seleksi (0-100)</label>
+              <input type="number" id="oprec_sel_nilai" min="0" max="100" step="0.5" value="${p.nilai_seleksi !== null && p.nilai_seleksi !== undefined ? esc(p.nilai_seleksi) : ""}" placeholder="Mis. 85" class="w-full px-3 py-2.5 bg-surface rounded-xl border border-surface-container text-xs text-on-surface min-h-[44px]">
+            </div>
+            <div>
+              <label for="oprec_sel_periode" class="block text-[11px] font-semibold text-secondary uppercase mb-1">Periode</label>
+              <input type="text" id="oprec_sel_periode" maxlength="40" value="${esc(p.periode || "")}" placeholder="Mis. 2026/2027" class="w-full px-3 py-2.5 bg-surface rounded-xl border border-surface-container text-xs text-on-surface min-h-[44px]">
+            </div>
+          </div>
+          <div>
+            <label for="oprec_sel_catatan" class="block text-[11px] font-semibold text-secondary uppercase mb-1">Catatan &amp; Evaluasi Tim Seleksi</label>
+            <textarea id="oprec_sel_catatan" rows="2" maxlength="1000" placeholder="Catatan wawancara, rekomendasi divisi, atau alasan keputusan..." class="w-full px-3 py-2 bg-surface rounded-xl border border-surface-container text-xs text-on-surface">${esc(p.catatan_admin || "")}</textarea>
+          </div>
+          <div class="pt-2">
+            <p class="text-[11px] font-bold text-secondary uppercase tracking-wider mb-2">Riwayat Perubahan Status &amp; Audit</p>
+            ${renderRiwayatHtml(p.riwayat_status, logs)}
+          </div>
+          <div class="flex items-center justify-end gap-2 pt-4 border-t border-surface-container">
+            <button type="button" data-close-modal class="px-5 py-2.5 rounded-full bg-surface-container text-xs font-semibold text-on-surface cursor-pointer min-h-[44px]">Tutup</button>
+            <button type="submit" class="px-5 py-2.5 rounded-full bg-primary hover:bg-primary-container text-on-primary text-xs font-semibold cursor-pointer min-h-[44px]">Simpan Hasil Seleksi</button>
+          </div>
+        </form>
+      </div>`;
+
+    document.body.appendChild(overlay);
+    const close = pasangModalTutup(overlay);
+    overlay.querySelectorAll("[data-close-modal]").forEach((b) => b.addEventListener("click", close));
+    overlay.querySelector("#btn-unduh-dok-oprec")?.addEventListener("click", () => {
+      unduhDokumenTunggal("dokumen_rekrutmen", p.dokumen_path, `oprec-${p.bidang_utama}-${p.nama}-${p.nim || p.kode_referensi}`, "oprec_pengurus", p.id, p.nama);
+    });
+
+    overlay.querySelector("#form-seleksi-oprec")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const statusBaru = overlay.querySelector("#oprec_sel_status").value;
+      const adminSt = overlay.querySelector("#oprec_sel_admin").value;
+      const wawanSt = overlay.querySelector("#oprec_sel_wawancara").value;
+      const tahapan = overlay.querySelector("#oprec_sel_tahapan").value;
+      const nilaiRaw = overlay.querySelector("#oprec_sel_nilai").value;
+      const nilai = nilaiRaw === "" ? null : Math.max(0, Math.min(100, Number(nilaiRaw)));
+      const periode = overlay.querySelector("#oprec_sel_periode").value.trim() || null;
+      const catatan = overlay.querySelector("#oprec_sel_catatan").value.trim();
+
+      const admin = await ambilEmailAdminSaatIni();
+      const riwayatBaru = susunRiwayatStatus(p.riwayat_status, {
+        dari: p.status || "Menunggu",
+        ke: statusBaru,
+        oleh: admin.email,
+        catatan: catatan || `Tahap: ${tahapan}`,
+      });
+
+      let { error } = await supabaseClient.from("oprec_pengurus").update({
+        status: statusBaru,
+        status_administrasi: adminSt,
+        status_wawancara: wawanSt,
+        tahapan_seleksi: tahapan,
+        nilai_seleksi: nilai,
+        periode,
+        catatan_admin: catatan,
+        riwayat_status: riwayatBaru,
+      }).eq("id", p.id);
+
+      if (error && apakahKolomBelumAda(error)) {
+        const resFallback = await supabaseClient.from("oprec_pengurus").update({ status: statusBaru }).eq("id", p.id);
+        error = resFallback.error;
+        if (!error) toast("Status utama tersimpan. Jalankan migrasi tahap 30 untuk fitur penilaian lengkap.", "info");
+      }
+
+      if (error) { toast("Gagal menyimpan seleksi OPREC.", "gagal"); return; }
+      await catatLogPendaftaran({
+        jenis: "oprec_pengurus",
+        pendaftarId: p.id,
+        namaPendaftar: p.nama,
+        aksi: "ubah_seleksi",
+        ringkasan: `Status: ${statusBaru}, Tahap: ${tahapan}${nilai !== null ? ", Nilai: " + nilai : ""}`,
+      });
+      toast(`Seleksi OPREC ${p.nama} diperbarui.`, "sukses");
+      close();
+      await muatTabelOprec();
+    });
+  }
+
+  function hapusOprec(id) {
+    const p = state.oprec.find((r) => String(r.id) === String(id));
+    if (!p) return;
+    const lakukanHapus = async () => {
+      const { error } = await supabaseClient.from("oprec_pengurus").delete().eq("id", p.id);
+      if (error) { toast("Gagal menghapus data pendaftar OPREC.", "gagal"); return; }
+      if (p.dokumen_path) {
+        try { await supabaseClient.storage.from("dokumen_rekrutmen").remove([p.dokumen_path]); } catch (_) {}
+      }
+      await catatLogPendaftaran({
+        jenis: "oprec_pengurus",
+        pendaftarId: p.id,
+        namaPendaftar: p.nama,
+        aksi: "hapus_pendaftar",
+        ringkasan: `Menghapus data OPREC ${p.nama} (${p.kode_referensi || p.nim || ""})`,
+      });
+      toast(`Data OPREC ${p.nama} dihapus.`, "sukses");
+      await muatTabelOprec();
+    };
+    if (typeof tampilkanModalKonfirmasi === "function") {
+      tampilkanModalKonfirmasi({
+        judul: "Hapus Pendaftar OPREC?",
+        pesan: `Data calon pengurus "${p.nama}" (${p.bidang_utama || "-"}) akan dihapus permanen. Pastikan Anda sudah mengekspor arsip bila diperlukan.`,
+        teksKonfirmasi: "Ya, Hapus Permanen",
+        teksBatal: "Batal",
+        tipe: "danger",
+        ikon: "delete_forever",
+        onKonfirmasi: lakukanHapus,
+      });
+    } else {
+      lakukanHapus();
+    }
+  }
+
+  async function eksporOprec(format) {
+    const filtered = filterPendaftarOprec(state.oprec, state.filterOprec);
+    if (!filtered.length) { toast("Tidak ada data OPREC untuk diunduh sesuai filter.", "gagal"); return; }
+    const rows = susunBarisEksporOprec(filtered);
+    const suffix = [
+      state.filterOprec.bidang !== "semua" ? HimpalubiExport.sanitasiNamaFile(state.filterOprec.bidang) : null,
+      state.filterOprec.periode !== "semua" ? HimpalubiExport.sanitasiNamaFile(state.filterOprec.periode) : null,
+      state.filterOprec.status !== "semua" ? HimpalubiExport.sanitasiNamaFile(state.filterOprec.status) : null,
+    ].filter(Boolean).join("-");
+    const baseName = `oprec-pengurus${suffix ? "-" + suffix : ""}-${tanggalStamp()}`;
+
+    if (format === "xlsx") {
+      eksporKeExcel(`${baseName}.xlsx`, "OPREC Pengurus", KOLOM_OPREC_EKSPOR, rows);
+    } else if (format === "csv") {
+      HimpalubiExport.unduhBlob(HimpalubiExport.buatCsvString(KOLOM_OPREC_EKSPOR, rows), `${baseName}.csv`, "text/csv;charset=utf-8");
+    } else if (format === "pdf") {
+      const kolomPdf = ["No", "Kode Referensi", "Nama", "NIM", "Bidang Utama", "Periode", "Tahapan Seleksi", "Nilai Seleksi", "Status Seleksi"];
+      const pdf = HimpalubiExport.buatPdfBytes({
+        judul: "Laporan Open Recruitment (OPREC) Pengurus",
+        subjudul: "HIMPALUBI UNIPAR - Seleksi Calon Pengurus",
+        meta: [
+          `Total: ${rows.length} pendaftar`,
+          `Bidang: ${state.filterOprec.bidang}`,
+          `Periode: ${state.filterOprec.periode}`,
+          `Status: ${state.filterOprec.status}`,
+        ],
+        kolom: kolomPdf,
+        baris: rows,
+      });
+      HimpalubiExport.unduhBlob(pdf, `${baseName}.pdf`, "application/pdf");
+    } else if (format === "zip") {
+      const entries = [];
+      const manifest = ["ARSIP DOKUMEN OPREC PENGURUS HIMPALUBI", `Tanggal: ${tanggalStamp()}`, ""];
+      let jmlFile = 0;
+      for (const p of filtered) {
+        const folder = `oprec-pengurus/${HimpalubiExport.sanitasiNamaFile(p.bidang_utama || "umum")}/${HimpalubiExport.sanitasiNamaFile(p.nama)}-${HimpalubiExport.sanitasiNamaFile(p.nim || p.kode_referensi || p.id)}`;
+        if (p.dokumen_path) {
+          const blob = await downloadBlobDariStorage("dokumen_rekrutmen", p.dokumen_path);
+          if (blob) {
+            const buf = new Uint8Array(await blob.arrayBuffer());
+            const ext = ekstensiDariPath(p.dokumen_path, "pdf");
+            entries.push({ name: `${folder}/berkas-persyaratan.${ext}`, data: buf });
+            manifest.push(`[BERKAS] ${p.nama} (${p.bidang_utama}) -> ${folder}/berkas-persyaratan.${ext}`);
+            jmlFile += 1;
+          }
+        } else {
+          manifest.push(`[INFO] ${p.nama} (${p.bidang_utama}) - Belum ada file unggahan${p.tautan_portofolio ? " | Portofolio: " + p.tautan_portofolio : ""}`);
+        }
+      }
+      if (!jmlFile) {
+        toast("Belum ada file dokumen fisik terunggah pada pendaftar OPREC yang dipilih.", "info");
+        return;
+      }
+      entries.push({ name: "oprec-pengurus/RINGKASAN_BERKAS.txt", data: manifest.join("\r\n") });
+      HimpalubiExport.unduhBlob(HimpalubiExport.buatZipBytes(entries), `dokumen-${baseName}.zip`, "application/zip");
+    }
+
+    await catatLogPendaftaran({
+      jenis: "oprec_pengurus",
+      aksi: `ekspor_${format}`,
+      ringkasan: `Mengunduh ${rows.length} data OPREC (${format.toUpperCase()})`,
+    });
+    toast(`${rows.length} data OPREC diunduh (${format.toUpperCase()}).`, "sukses");
+  }
+
+  function pasangEventOprec() {
+    const bind = (id, key) => {
+      document.getElementById(id)?.addEventListener("change", (e) => {
+        state.filterOprec[key] = e.target.value;
+        state.halamanOprec = 1;
+        renderBarisOprec();
+      });
+    };
+    bind("filter-oprec-bidang", "bidang");
+    bind("filter-oprec-periode", "periode");
+    bind("filter-oprec-status", "status");
+    document.getElementById("cari-oprec")?.addEventListener("input", (e) => {
+      state.filterOprec.kata = e.target.value;
+      state.halamanOprec = 1;
+      renderBarisOprec();
+    });
+    document.getElementById("btn-oprec-xlsx")?.addEventListener("click", () => eksporOprec("xlsx"));
+    document.getElementById("btn-oprec-csv")?.addEventListener("click", () => eksporOprec("csv"));
+    document.getElementById("btn-oprec-pdf")?.addEventListener("click", () => eksporOprec("pdf"));
+    document.getElementById("btn-oprec-zip")?.addEventListener("click", () => eksporOprec("zip"));
+  }
+
+  // ================= 3. MANAJEMEN PENDAFTARAN KEPANITIAAN =================
+
+  async function muatTabelKepanitiaan(page) {
+    const tbody = document.getElementById("tabel-kepanitiaan");
+    if (!tbody) return;
+    if (page) state.halamanKepanitiaan = page;
+
+    const infoSql = document.getElementById("kepanitiaan-tabel-info-sql");
+    tbody.innerHTML = `<tr><td colspan="6" class="py-6 px-4 text-center text-secondary text-xs">Memuat data pendaftaran kepanitiaan...</td></tr>`;
+
+    const { data, error } = await supabaseClient
+      .from("pendaftaran_kepanitiaan")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      if (apakahTabelBelumAda(error)) {
+        state.kepanitiaanTersedia = false;
+        state.kepanitiaan = [];
+        infoSql?.classList.remove("hidden");
+        renderGrupKegiatanKepanitiaan();
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 px-4 text-center text-secondary text-xs">Tabel <code>pendaftaran_kepanitiaan</code> belum aktif di Supabase. Jalankan berkas <code>sql/migrasi_tahap30_pemisahan_pendaftaran_admin.sql</code> di SQL Editor Supabase untuk mengelola pendaftar panitia per kegiatan.</td></tr>`;
+        renderKontrolPaginasi("paginasi-kepanitiaan", 0, 1, () => {});
+        perbaruiBadgeDanRingkasan();
+        return;
+      }
+      tbody.innerHTML = `<tr><td colspan="6" class="py-6 px-4 text-center text-error text-xs">Gagal memuat data kepanitiaan.</td></tr>`;
+      return;
+    }
+
+    state.kepanitiaanTersedia = true;
+    infoSql?.classList.add("hidden");
+    state.kepanitiaan = data || [];
+
+    isiSelectOpsi(document.getElementById("filter-panitia-kegiatan"), ekstrakNilaiUnik(state.kepanitiaan, (r) => r.kegiatan), "Semua kegiatan", state.filterKepanitiaan.kegiatan);
+    isiSelectOpsi(document.getElementById("filter-panitia-divisi"), ekstrakNilaiUnik(state.kepanitiaan, (r) => r.divisi_utama), "Semua divisi", state.filterKepanitiaan.divisi);
+    isiSelectOpsi(document.getElementById("filter-panitia-periode"), ekstrakNilaiUnik(state.kepanitiaan, (r) => periodeBaris(r)), "Semua periode", state.filterKepanitiaan.periode);
+
+    renderGrupKegiatanKepanitiaan();
+    renderBarisKepanitiaan();
+    perbaruiBadgeDanRingkasan();
+  }
+
+  function renderGrupKegiatanKepanitiaan() {
+    const box = document.getElementById("grup-kegiatan-kepanitiaan");
+    if (!box) return;
+    const groups = kelompokkanKepanitiaanPerKegiatan(state.kepanitiaan);
+    if (!groups.length) {
+      box.innerHTML = `<p class="text-xs text-secondary">Pengelompokan otomatis akan muncul setelah ada pendaftar kepanitiaan pada tiap kegiatan.</p>`;
+      return;
+    }
+
+    const aktif = teksKecil(state.filterKepanitiaan.kegiatan);
+    box.innerHTML = `
+      <button type="button" data-pilih-grup-kegiatan="semua" class="admin-event-chip ${aktif === "semua" ? "is-active" : ""}">
+        <span>Semua Kegiatan</span>
+        <strong>${state.kepanitiaan.length}</strong>
+      </button>
+      ${groups.map((g) => `
+        <button type="button" data-pilih-grup-kegiatan="${esc(g.kegiatan)}" class="admin-event-chip ${aktif === teksKecil(g.kegiatan) ? "is-active" : ""}">
+          <span class="truncate max-w-[14rem]">${esc(g.kegiatan)}</span>
+          <strong>${g.total}</strong>
+        </button>`).join("")}`;
+
+    box.querySelectorAll("[data-pilih-grup-kegiatan]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const val = btn.getAttribute("data-pilih-grup-kegiatan") || "semua";
+        state.filterKepanitiaan.kegiatan = val;
+        const sel = document.getElementById("filter-panitia-kegiatan");
+        if (sel) sel.value = val;
+        state.halamanKepanitiaan = 1;
+        renderGrupKegiatanKepanitiaan();
+        renderBarisKepanitiaan();
+      });
+    });
+  }
+
+  function renderBarisKepanitiaan() {
+    const tbody = document.getElementById("tabel-kepanitiaan");
+    if (!tbody) return;
+    const filtered = filterPendaftarKepanitiaan(state.kepanitiaan, state.filterKepanitiaan);
+    const total = filtered.length;
+    const statEl = document.getElementById("stat-kepanitiaan-ringkas");
+    if (statEl) {
+      const m = filtered.filter((x) => !["diterima", "ditolak"].includes(teksKecil(x.status))).length;
+      const d = filtered.filter((x) => teksKecil(x.status) === "diterima").length;
+      statEl.textContent = `${total} pendaftar ditampilkan (${m} menunggu/proses, ${d} diterima)`;
+    }
+
+    if (!total) {
+      tbody.innerHTML = `<tr><td colspan="6" class="py-8 px-4 text-center text-secondary text-xs">${state.kepanitiaan.length ? "Tidak ada pendaftar kepanitiaan sesuai filter." : "Belum ada pendaftar kepanitiaan yang masuk."}</td></tr>`;
+      renderKontrolPaginasi("paginasi-kepanitiaan", 0, 1, () => {});
+      return;
+    }
+
+    const totalHal = Math.max(1, Math.ceil(total / state.perHalaman));
+    const hal = Math.min(Math.max(1, state.halamanKepanitiaan), totalHal);
+    state.halamanKepanitiaan = hal;
+    const slice = filtered.slice((hal - 1) * state.perHalaman, hal * state.perHalaman);
+
+    tbody.innerHTML = slice.map((p) => {
+      const idEsc = esc(p.id);
+      return `
+        <tr class="hover:bg-surface-container-low/70 transition-colors border-b border-surface-container/60 last:border-b-0">
+          <td class="py-3.5 px-4 font-semibold text-on-surface" data-label="Nama">
+            <div>${esc(p.nama)}</div>
+            <div class="text-[11px] font-normal text-secondary">${esc(p.kode_referensi || "")} ${p.nim ? "• " + esc(p.nim) : ""}</div>
+          </td>
+          <td class="py-3.5 px-4 text-xs text-on-surface" data-label="Kegiatan">
+            <div class="font-semibold">${esc(p.kegiatan || "-")}</div>
+            <div class="text-[11px] text-secondary">${esc(periodeBaris(p))}</div>
+          </td>
+          <td class="py-3.5 px-4 text-xs text-on-surface" data-label="Divisi">
+            <div class="font-medium">${esc(p.divisi_utama || "-")}</div>
+            ${p.divisi_cadangan ? `<div class="text-[11px] text-secondary">Cad: ${esc(p.divisi_cadangan)}</div>` : ""}
+          </td>
+          <td class="py-3.5 px-4 text-xs text-secondary whitespace-nowrap" data-label="Tanggal">${fmtTgl(p.created_at)}</td>
+          <td class="py-3.5 px-4" data-label="Status">${badgeStatusRekrutmen(p.status || "Menunggu")}</td>
+          <td class="py-3.5 px-4 text-right" data-label="Aksi">
+            <div class="inline-flex items-center gap-1 justify-end">
+              <button type="button" data-panitia-detail="${idEsc}" title="Detail & Penerimaan" aria-label="Detail ${esc(p.nama)}" class="w-11 h-11 rounded-lg flex items-center justify-center text-on-surface bg-surface-container-low hover:bg-surface-container hover:text-primary cursor-pointer"><span class="material-symbols-outlined text-[18px]">visibility</span></button>
+              <button type="button" data-panitia-hapus="${idEsc}" title="Hapus Data" aria-label="Hapus ${esc(p.nama)}" class="w-11 h-11 rounded-lg flex items-center justify-center text-error bg-rose-50 hover:bg-rose-100 cursor-pointer"><span class="material-symbols-outlined text-[18px]">delete</span></button>
+            </div>
+          </td>
+        </tr>`;
+    }).join("");
+
+    tbody.querySelectorAll("[data-panitia-detail]").forEach((btn) => {
+      btn.addEventListener("click", () => bukaModalDetailKepanitiaan(btn.getAttribute("data-panitia-detail")));
+    });
+    tbody.querySelectorAll("[data-panitia-hapus]").forEach((btn) => {
+      btn.addEventListener("click", () => hapusKepanitiaan(btn.getAttribute("data-panitia-hapus")));
+    });
+
+    renderKontrolPaginasi("paginasi-kepanitiaan", total, hal, (nextHal) => {
+      state.halamanKepanitiaan = nextHal;
+      renderBarisKepanitiaan();
+    });
+  }
+
+  async function bukaModalDetailKepanitiaan(id) {
+    const p = state.kepanitiaan.find((r) => String(r.id) === String(id));
+    if (!p) { toast("Data pendaftar kepanitiaan tidak ditemukan.", "gagal"); return; }
+    const logs = await muatAuditLogUntukPendaftar("kepanitiaan", p.id);
+
+    const overlay = document.createElement("div");
+    overlay.id = "modal-detail-kepanitiaan";
+    overlay.className = "fixed inset-0 z-50 flex items-center justify-center p-4 bg-on-surface/50 backdrop-blur-xs";
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-modal", "true");
+    overlay.innerHTML = `
+      <div class="w-full max-w-2xl bg-surface-container-lowest rounded-2xl p-6 sm:p-8 shadow-2xl border border-surface-container max-h-[92vh] overflow-y-auto">
+        <div class="flex items-start justify-between gap-3 pb-4 mb-5 border-b border-surface-container">
+          <div>
+            <p class="text-[11px] font-bold text-primary uppercase tracking-wider">Kepanitiaan &bull; ${esc(p.kode_referensi || p.id)}</p>
+            <h3 class="text-xl font-bold text-on-surface mt-0.5">${esc(p.nama)}</h3>
+            <p class="text-xs text-secondary mt-0.5">${esc(p.kegiatan || "-")} &bull; Daftar ${fmtTgl(p.created_at)}</p>
+          </div>
+          <button type="button" data-close-modal class="w-11 h-11 rounded-xl hover:bg-surface-container-low text-secondary flex items-center justify-center cursor-pointer" aria-label="Tutup"><span class="material-symbols-outlined">close</span></button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs mb-5">
+          <div class="p-3 rounded-xl bg-surface border border-surface-container"><span class="text-secondary block">NIM / Prodi</span><strong class="text-on-surface">${esc(p.nim || "-")} &bull; ${esc(p.program_studi || "-")} (${esc(p.angkatan || "-")})</strong></div>
+          <div class="p-3 rounded-xl bg-surface border border-surface-container"><span class="text-secondary block">Kontak</span><strong class="text-on-surface">${esc(p.no_wa || "-")} &bull; ${esc(p.email || "-")}</strong></div>
+          <div class="p-3 rounded-xl bg-surface border border-surface-container"><span class="text-secondary block">Divisi Utama</span><strong class="text-on-surface">${esc(p.divisi_utama || "-")}</strong></div>
+          <div class="p-3 rounded-xl bg-surface border border-surface-container"><span class="text-secondary block">Divisi Cadangan</span><strong class="text-on-surface">${esc(p.divisi_cadangan || "-")}</strong></div>
+        </div>
+
+        <div class="space-y-3 mb-5 text-xs">
+          <div class="p-3.5 rounded-xl bg-surface-container-low border border-surface-container">
+            <p class="font-bold text-secondary uppercase tracking-wider mb-1">Motivasi &amp; Kontribusi</p>
+            <p class="text-on-surface whitespace-pre-line leading-relaxed">${esc(p.motivasi || "-")}</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="p-3.5 rounded-xl bg-surface border border-surface-container">
+              <p class="font-bold text-secondary uppercase tracking-wider mb-1">Pengalaman</p>
+              <p class="text-on-surface whitespace-pre-line">${esc(p.pengalaman || "-")}</p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-surface border border-surface-container">
+              <p class="font-bold text-secondary uppercase tracking-wider mb-1">Ketersediaan &amp; Aksesibilitas</p>
+              <p class="text-on-surface">${esc(p.ketersediaan || "-")}</p>
+              ${p.catatan_aksesibilitas ? `<p class="text-secondary mt-1">Catatan: ${esc(p.catatan_aksesibilitas)}</p>` : ""}
+            </div>
+          </div>
+          ${p.dokumen_path ? `
+            <div class="p-3.5 rounded-xl bg-surface border border-surface-container flex items-center justify-between gap-2 flex-wrap">
+              <div><p class="font-bold text-secondary uppercase tracking-wider">Dokumen Persyaratan</p><p class="text-secondary">Berkas privat tersedia untuk diunduh.</p></div>
+              <button type="button" id="btn-unduh-dok-panitia" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-primary-fixed text-on-primary-fixed text-xs font-semibold cursor-pointer min-h-[44px]"><span class="material-symbols-outlined text-[16px]">download</span>Unduh Berkas</button>
+            </div>` : ""}
+        </div>
+
+        <form id="form-status-panitia" class="space-y-4 pt-4 border-t border-surface-container">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="panitia_sel_status" class="block text-[11px] font-semibold text-secondary uppercase mb-1">Status Penerimaan</label>
+              <select id="panitia_sel_status" class="w-full px-3 py-2.5 bg-surface rounded-xl border border-surface-container text-xs text-on-surface min-h-[44px]">
+                ${STATUS_PANITIA_LIST.map((v) => `<option value="${esc(v)}" ${(p.status || "Menunggu") === v ? "selected" : ""}>${esc(v)}</option>`).join("")}
+              </select>
+            </div>
+            <div>
+              <label for="panitia_sel_periode" class="block text-[11px] font-semibold text-secondary uppercase mb-1">Periode</label>
+              <input type="text" id="panitia_sel_periode" maxlength="40" value="${esc(p.periode || "")}" placeholder="Mis. 2026/2027" class="w-full px-3 py-2.5 bg-surface rounded-xl border border-surface-container text-xs text-on-surface min-h-[44px]">
+            </div>
+          </div>
+          <div>
+            <label for="panitia_sel_catatan" class="block text-[11px] font-semibold text-secondary uppercase mb-1">Catatan Koordinator Kegiatan</label>
+            <textarea id="panitia_sel_catatan" rows="2" maxlength="1000" placeholder="Catatan penempatan divisi atau instruksi rapat perdana..." class="w-full px-3 py-2 bg-surface rounded-xl border border-surface-container text-xs text-on-surface">${esc(p.catatan_admin || "")}</textarea>
+          </div>
+          <div>
+            <p class="text-[11px] font-bold text-secondary uppercase tracking-wider mb-2">Riwayat Status &amp; Audit</p>
+            ${renderRiwayatHtml(p.riwayat_status, logs)}
+          </div>
+          <div class="flex items-center justify-end gap-2 pt-4 border-t border-surface-container">
+            <button type="button" data-close-modal class="px-5 py-2.5 rounded-full bg-surface-container text-xs font-semibold text-on-surface cursor-pointer min-h-[44px]">Tutup</button>
+            <button type="submit" class="px-5 py-2.5 rounded-full bg-primary hover:bg-primary-container text-on-primary text-xs font-semibold cursor-pointer min-h-[44px]">Simpan Status Panitia</button>
+          </div>
+        </form>
+      </div>`;
+
+    document.body.appendChild(overlay);
+    const close = pasangModalTutup(overlay);
+    overlay.querySelectorAll("[data-close-modal]").forEach((b) => b.addEventListener("click", close));
+    overlay.querySelector("#btn-unduh-dok-panitia")?.addEventListener("click", () => {
+      unduhDokumenTunggal("dokumen_rekrutmen", p.dokumen_path, `panitia-${p.kegiatan}-${p.nama}-${p.nim || p.kode_referensi}`, "kepanitiaan", p.id, p.nama);
+    });
+
+    overlay.querySelector("#form-status-panitia")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const statusBaru = overlay.querySelector("#panitia_sel_status").value;
+      const periode = overlay.querySelector("#panitia_sel_periode").value.trim() || null;
+      const catatan = overlay.querySelector("#panitia_sel_catatan").value.trim();
+
+      const admin = await ambilEmailAdminSaatIni();
+      const riwayatBaru = susunRiwayatStatus(p.riwayat_status, {
+        dari: p.status || "Menunggu",
+        ke: statusBaru,
+        oleh: admin.email,
+        catatan,
+      });
+
+      let { error } = await supabaseClient.from("pendaftaran_kepanitiaan").update({
+        status: statusBaru,
+        periode,
+        catatan_admin: catatan,
+        riwayat_status: riwayatBaru,
+      }).eq("id", p.id);
+
+      if (error && apakahKolomBelumAda(error)) {
+        const resFallback = await supabaseClient.from("pendaftaran_kepanitiaan").update({ status: statusBaru }).eq("id", p.id);
+        error = resFallback.error;
+        if (!error) toast("Status utama tersimpan. Jalankan migrasi tahap 30 untuk menyimpan catatan & riwayat.", "info");
+      }
+
+      if (error) { toast("Gagal menyimpan status kepanitiaan.", "gagal"); return; }
+      await catatLogPendaftaran({
+        jenis: "kepanitiaan",
+        pendaftarId: p.id,
+        namaPendaftar: p.nama,
+        aksi: "ubah_status",
+        ringkasan: `${p.kegiatan}: ${statusBaru}`,
+      });
+      toast(`Status kepanitiaan ${p.nama} diperbarui.`, "sukses");
+      close();
+      await muatTabelKepanitiaan();
+    });
+  }
+
+  function hapusKepanitiaan(id) {
+    const p = state.kepanitiaan.find((r) => String(r.id) === String(id));
+    if (!p) return;
+    const lakukanHapus = async () => {
+      const { error } = await supabaseClient.from("pendaftaran_kepanitiaan").delete().eq("id", p.id);
+      if (error) { toast("Gagal menghapus data pendaftar kepanitiaan.", "gagal"); return; }
+      if (p.dokumen_path) {
+        try { await supabaseClient.storage.from("dokumen_rekrutmen").remove([p.dokumen_path]); } catch (_) {}
+      }
+      await catatLogPendaftaran({
+        jenis: "kepanitiaan",
+        pendaftarId: p.id,
+        namaPendaftar: p.nama,
+        aksi: "hapus_pendaftar",
+        ringkasan: `Menghapus pendaftar panitia ${p.nama} (${p.kegiatan})`,
+      });
+      toast(`Data kepanitiaan ${p.nama} dihapus.`, "sukses");
+      await muatTabelKepanitiaan();
+    };
+    if (typeof tampilkanModalKonfirmasi === "function") {
+      tampilkanModalKonfirmasi({
+        judul: "Hapus Pendaftar Kepanitiaan?",
+        pesan: `Data "${p.nama}" pada kegiatan "${p.kegiatan || "-"}" akan dihapus permanen. Pastikan arsip sudah diunduh bila diperlukan.`,
+        teksKonfirmasi: "Ya, Hapus Permanen",
+        teksBatal: "Batal",
+        tipe: "danger",
+        ikon: "delete_forever",
+        onKonfirmasi: lakukanHapus,
+      });
+    } else {
+      lakukanHapus();
+    }
+  }
+
+  async function eksporKepanitiaan(format) {
+    const filtered = filterPendaftarKepanitiaan(state.kepanitiaan, state.filterKepanitiaan);
+    if (!filtered.length) { toast("Tidak ada data kepanitiaan untuk diunduh sesuai filter.", "gagal"); return; }
+    const rows = susunBarisEksporKepanitiaan(filtered);
+    const suffix = [
+      state.filterKepanitiaan.kegiatan !== "semua" ? HimpalubiExport.sanitasiNamaFile(state.filterKepanitiaan.kegiatan).slice(0, 32) : null,
+      state.filterKepanitiaan.divisi !== "semua" ? HimpalubiExport.sanitasiNamaFile(state.filterKepanitiaan.divisi) : null,
+      state.filterKepanitiaan.status !== "semua" ? HimpalubiExport.sanitasiNamaFile(state.filterKepanitiaan.status) : null,
+    ].filter(Boolean).join("-");
+    const baseName = `pendaftaran-kepanitiaan${suffix ? "-" + suffix : ""}-${tanggalStamp()}`;
+
+    if (format === "xlsx") {
+      eksporKeExcel(`${baseName}.xlsx`, "Kepanitiaan", KOLOM_PANITIA_EKSPOR, rows);
+    } else if (format === "csv") {
+      HimpalubiExport.unduhBlob(HimpalubiExport.buatCsvString(KOLOM_PANITIA_EKSPOR, rows), `${baseName}.csv`, "text/csv;charset=utf-8");
+    } else if (format === "pdf") {
+      const kolomPdf = ["No", "Kode Referensi", "Kegiatan", "Nama", "NIM", "Divisi Utama", "Status Penerimaan", "Waktu Daftar (WIB)"];
+      const pdf = HimpalubiExport.buatPdfBytes({
+        judul: "Laporan Pendaftaran Kepanitiaan",
+        subjudul: "HIMPALUBI UNIPAR - Rekap Per Kegiatan & Divisi",
+        meta: [
+          `Total: ${rows.length} pendaftar`,
+          `Kegiatan: ${state.filterKepanitiaan.kegiatan}`,
+          `Divisi: ${state.filterKepanitiaan.divisi}`,
+          `Status: ${state.filterKepanitiaan.status}`,
+        ],
+        kolom: kolomPdf,
+        baris: rows,
+      });
+      HimpalubiExport.unduhBlob(pdf, `${baseName}.pdf`, "application/pdf");
+    } else if (format === "zip") {
+      const entries = [];
+      const manifest = ["ARSIP DOKUMEN PENDAFTARAN KEPANITIAAN HIMPALUBI", `Tanggal: ${tanggalStamp()}`, ""];
+      let jmlFile = 0;
+      for (const p of filtered) {
+        if (!p.dokumen_path) continue;
+        const blob = await downloadBlobDariStorage("dokumen_rekrutmen", p.dokumen_path);
+        if (blob) {
+          const buf = new Uint8Array(await blob.arrayBuffer());
+          const ext = ekstensiDariPath(p.dokumen_path, "pdf");
+          const folder = `kepanitiaan/${HimpalubiExport.sanitasiNamaFile(p.kegiatan || "umum")}/${HimpalubiExport.sanitasiNamaFile(p.divisi_utama || "umum")}/${HimpalubiExport.sanitasiNamaFile(p.nama)}-${HimpalubiExport.sanitasiNamaFile(p.nim || p.kode_referensi || p.id)}`;
+          entries.push({ name: `${folder}/berkas-persyaratan.${ext}`, data: buf });
+          manifest.push(`[OK] ${p.kegiatan} | ${p.nama} -> ${folder}/berkas-persyaratan.${ext}`);
+          jmlFile += 1;
+        }
+      }
+      if (!jmlFile) {
+        toast("Belum ada berkas dokumen fisik yang diunggah pada data kepanitiaan terpilih.", "info");
+        return;
+      }
+      entries.push({ name: "kepanitiaan/RINGKASAN_BERKAS.txt", data: manifest.join("\r\n") });
+      HimpalubiExport.unduhBlob(HimpalubiExport.buatZipBytes(entries), `dokumen-${baseName}.zip`, "application/zip");
+    }
+
+    await catatLogPendaftaran({
+      jenis: "kepanitiaan",
+      aksi: `ekspor_${format}`,
+      ringkasan: `Mengunduh ${rows.length} data kepanitiaan (${format.toUpperCase()})`,
+    });
+    toast(`${rows.length} data kepanitiaan diunduh (${format.toUpperCase()}).`, "sukses");
+  }
+
+  function pasangEventKepanitiaan() {
+    const bind = (id, key) => {
+      document.getElementById(id)?.addEventListener("change", (e) => {
+        state.filterKepanitiaan[key] = e.target.value;
+        state.halamanKepanitiaan = 1;
+        if (key === "kegiatan") renderGrupKegiatanKepanitiaan();
+        renderBarisKepanitiaan();
+      });
+    };
+    bind("filter-panitia-kegiatan", "kegiatan");
+    bind("filter-panitia-divisi", "divisi");
+    bind("filter-panitia-periode", "periode");
+    bind("filter-panitia-status", "status");
+    document.getElementById("cari-kepanitiaan")?.addEventListener("input", (e) => {
+      state.filterKepanitiaan.kata = e.target.value;
+      state.halamanKepanitiaan = 1;
+      renderBarisKepanitiaan();
+    });
+    document.getElementById("btn-panitia-xlsx")?.addEventListener("click", () => eksporKepanitiaan("xlsx"));
+    document.getElementById("btn-panitia-csv")?.addEventListener("click", () => eksporKepanitiaan("csv"));
+    document.getElementById("btn-panitia-pdf")?.addEventListener("click", () => eksporKepanitiaan("pdf"));
+    document.getElementById("btn-panitia-zip")?.addEventListener("click", () => eksporKepanitiaan("zip"));
+  }
+
+  // ================= 4. FORM KETENTUAN SEMENTARA OPREC & KEPANITIAAN =================
+
+  function renderEditorBidangOprec(daftarBidang) {
+    const wrap = document.getElementById("editor-bidang-oprec-list");
+    if (!wrap) return;
+    wrap.innerHTML = (daftarBidang || []).map((b, idx) => `
+      <details class="rounded-xl border border-surface-container bg-surface/70 overflow-hidden" ${idx === 0 ? "open" : ""} data-bidang-idx="${idx}">
+        <summary class="px-4 py-3 flex items-center justify-between gap-2 cursor-pointer text-sm font-semibold text-on-surface hover:bg-surface-container-low/70 min-h-[44px]">
+          <span class="flex items-center gap-2">
+            <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-primary/10 text-primary text-xs font-bold">${idx + 1}</span>
+            <span>${esc(b.nama || b.kelompok)}</span>
+          </span>
+          <span class="text-[11px] font-medium text-secondary">${esc(b.peran || "")}</span>
+        </summary>
+        <div class="p-4 pt-2 border-t border-surface-container grid grid-cols-1 md:grid-cols-2 gap-3 bg-surface-container-lowest">
+          <input type="hidden" data-bidang-field="id" value="${esc(b.id || `bidang-${idx + 1}`)}">
+          <input type="hidden" data-bidang-field="ikon" value="${esc(b.ikon || "groups")}">
+          <div>
+            <label class="block text-[11px] font-semibold text-secondary uppercase mb-1">Label Singkat (Filter)</label>
+            <input type="text" data-bidang-field="kelompok" value="${esc(b.kelompok || "")}" maxlength="40" class="w-full px-3 py-2 bg-surface rounded-xl border border-surface-container text-xs text-on-surface">
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-secondary uppercase mb-1">Nama Lengkap Bidang</label>
+            <input type="text" data-bidang-field="nama" value="${esc(b.nama || "")}" maxlength="90" class="w-full px-3 py-2 bg-surface rounded-xl border border-surface-container text-xs text-on-surface">
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-[11px] font-semibold text-secondary uppercase mb-1">Subjudul / Cakupan Peran</label>
+            <input type="text" data-bidang-field="peran" value="${esc(b.peran || "")}" maxlength="120" class="w-full px-3 py-2 bg-surface rounded-xl border border-surface-container text-xs text-on-surface">
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-[11px] font-semibold text-secondary uppercase mb-1">Deskripsi Bidang</label>
+            <textarea rows="2" data-bidang-field="deskripsi" maxlength="600" class="w-full px-3 py-2 bg-surface rounded-xl border border-surface-container text-xs text-on-surface">${esc(b.deskripsi || "")}</textarea>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-secondary uppercase mb-1">Tugas Utama (1 baris per poin)</label>
+            <textarea rows="3" data-bidang-field="tugas" maxlength="1000" class="w-full px-3 py-2 bg-surface rounded-xl border border-surface-container text-xs text-on-surface">${esc((b.tugas || []).join("\n"))}</textarea>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-secondary uppercase mb-1">Kualifikasi (1 baris per poin)</label>
+            <textarea rows="3" data-bidang-field="kualifikasi" maxlength="1000" class="w-full px-3 py-2 bg-surface rounded-xl border border-surface-container text-xs text-on-surface">${esc((b.kualifikasi || []).join("\n"))}</textarea>
+          </div>
+        </div>
+      </details>
+    `).join("");
+  }
+
+  function inisialisasiFormKetentuanOprec() {
+    const form = document.getElementById("form-ketentuan-oprec");
+    if (!form || typeof HimpalubiRekrutmen === "undefined") return;
+
+    const isiForm = (cfg) => {
+      document.getElementById("ket_oprec_judul").value = cfg.judul || "";
+      document.getElementById("ket_oprec_periode").value = cfg.periode || "";
+      document.getElementById("ket_oprec_deskripsi").value = cfg.deskripsi || "";
+      document.getElementById("ket_oprec_jadwal").value = cfg.jadwalRingkas || "";
+      document.getElementById("ket_oprec_dokumen").value = cfg.ketentuanDokumen || "";
+      document.getElementById("ket_oprec_persyaratan").value = (cfg.persyaratan || []).join("\n");
+      document.getElementById("ket_oprec_pengumuman").value = cfg.infoPengumuman || "";
+      renderEditorBidangOprec(cfg.daftarBidang || HimpalubiRekrutmen.BIDANG_OPREC);
+
+      const badge = document.getElementById("badge-draf-ketentuan-oprec");
+      if (badge) {
+        badge.textContent = cfg.diperbaruiPada ? "Draf Tersimpan" : "Bawaan 7 Bidang";
+      }
+    };
+
+    isiForm(HimpalubiRekrutmen.bacaKonfigOprecAktif());
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const detailsEls = Array.from(form.querySelectorAll("#editor-bidang-oprec-list details[data-bidang-idx]"));
+      const daftarBidang = detailsEls.map((det) => {
+        const val = (f) => (det.querySelector(`[data-bidang-field="${f}"]`)?.value || "").trim();
+        return {
+          id: val("id") || "bidang",
+          ikon: val("ikon") || "groups",
+          kelompok: val("kelompok") || val("nama") || "Bidang",
+          nama: val("nama") || val("kelompok") || "Bidang",
+          peran: val("peran"),
+          deskripsi: val("deskripsi"),
+          tugas: HimpalubiRekrutmen.pecahBarisBersih(val("tugas")),
+          kualifikasi: HimpalubiRekrutmen.pecahBarisBersih(val("kualifikasi")),
+        };
+      });
+
+      const cfgLama = HimpalubiRekrutmen.bacaKonfigOprecAktif();
+      const payload = {
+        ...cfgLama,
+        judul: document.getElementById("ket_oprec_judul").value.trim() || HimpalubiRekrutmen.KONFIG_OPREC_BAWAAN.judul,
+        periode: document.getElementById("ket_oprec_periode").value.trim(),
+        deskripsi: document.getElementById("ket_oprec_deskripsi").value.trim(),
+        jadwalRingkas: document.getElementById("ket_oprec_jadwal").value.trim(),
+        ketentuanDokumen: document.getElementById("ket_oprec_dokumen").value.trim(),
+        persyaratan: HimpalubiRekrutmen.pecahBarisBersih(document.getElementById("ket_oprec_persyaratan").value),
+        infoPengumuman: document.getElementById("ket_oprec_pengumuman").value.trim(),
+        daftarBidang,
+      };
+      HimpalubiRekrutmen.simpanKonfigDraf(HimpalubiRekrutmen.STORAGE_KEY_KONFIG_OPREC, payload);
+      isiForm(HimpalubiRekrutmen.bacaKonfigOprecAktif());
+      toast("Draf ketentuan dan 7 bidang OPREC disimpan. Buka Pratinjau OPREC untuk melihat hasilnya.", "sukses");
+    });
+
+    document.getElementById("btn-reset-ketentuan-oprec")?.addEventListener("click", () => {
+      HimpalubiRekrutmen.hapusKonfigDraf(HimpalubiRekrutmen.STORAGE_KEY_KONFIG_OPREC);
+      isiForm(HimpalubiRekrutmen.bacaKonfigOprecAktif());
+      toast("Ketentuan OPREC dipulihkan ke bawaan 7 bidang resmi HIMPALUBI.", "info");
+    });
+  }
+
+  function inisialisasiFormKetentuanKepanitiaan() {
+    const form = document.getElementById("form-ketentuan-kepanitiaan");
+    if (!form || typeof HimpalubiRekrutmen === "undefined") return;
+
+    const isiForm = (cfg) => {
+      document.getElementById("ket_panitia_judul").value = cfg.judul || "";
+      document.getElementById("ket_panitia_periode").value = cfg.periode || "";
+      document.getElementById("ket_panitia_deskripsi").value = cfg.deskripsi || "";
+      document.getElementById("ket_panitia_kegiatan").value = cfg.kegiatanText || "";
+      document.getElementById("ket_panitia_divisi").value = cfg.divisiText || "";
+      document.getElementById("ket_panitia_persyaratan").value = (cfg.persyaratan || []).join("\n");
+      document.getElementById("ket_panitia_pengumuman").value = cfg.infoPengumuman || "";
+
+      const badge = document.getElementById("badge-draf-ketentuan-panitia");
+      if (badge) {
+        badge.textContent = cfg.diperbaruiPada ? "Draf Tersimpan" : "Bawaan Sistem";
+      }
+    };
+
+    isiForm(HimpalubiRekrutmen.bacaKonfigPanitiaAktif());
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const cfgLama = HimpalubiRekrutmen.bacaKonfigPanitiaAktif();
+      const payload = {
+        ...cfgLama,
+        judul: document.getElementById("ket_panitia_judul").value.trim() || HimpalubiRekrutmen.KONFIG_PANITIA_BAWAAN.judul,
+        periode: document.getElementById("ket_panitia_periode").value.trim(),
+        deskripsi: document.getElementById("ket_panitia_deskripsi").value.trim(),
+        kegiatanText: document.getElementById("ket_panitia_kegiatan").value.trim(),
+        divisiText: document.getElementById("ket_panitia_divisi").value.trim(),
+        persyaratan: HimpalubiRekrutmen.pecahBarisBersih(document.getElementById("ket_panitia_persyaratan").value),
+        infoPengumuman: document.getElementById("ket_panitia_pengumuman").value.trim(),
+      };
+      HimpalubiRekrutmen.simpanKonfigDraf(HimpalubiRekrutmen.STORAGE_KEY_KONFIG_PANITIA, payload);
+      isiForm(HimpalubiRekrutmen.bacaKonfigPanitiaAktif());
+      toast("Draf ketentuan kepanitiaan disimpan. Buka Pratinjau Kepanitiaan untuk melihat hasilnya.", "sukses");
+    });
+
+    document.getElementById("btn-reset-ketentuan-panitia")?.addEventListener("click", () => {
+      HimpalubiRekrutmen.hapusKonfigDraf(HimpalubiRekrutmen.STORAGE_KEY_KONFIG_PANITIA);
+      isiForm(HimpalubiRekrutmen.bacaKonfigPanitiaAktif());
+      toast("Ketentuan kepanitiaan dipulihkan ke bawaan.", "info");
+    });
+  }
+
+  function inisialisasiManajemenPendaftaranTerpisah() {
+    pasangEnhancementAnggotaBaru();
+    pasangEventOprec();
+    pasangEventKepanitiaan();
+    inisialisasiFormKetentuanOprec();
+    inisialisasiFormKetentuanKepanitiaan();
+    void muatDataAnggotaLengkap().then(() => renderFilterClientTabelAnggota());
+    void muatTabelOprec(1);
+    void muatTabelKepanitiaan(1);
+    void muatRingkasanPendaftaranGabungan();
+  }
+
+  global.inisialisasiManajemenPendaftaranTerpisah = inisialisasiManajemenPendaftaranTerpisah;
+  global.muatTabelOprec = muatTabelOprec;
+  global.muatTabelKepanitiaan = muatTabelKepanitiaan;
+  global.muatRingkasanPendaftaranGabungan = muatRingkasanPendaftaranGabungan;
+})(typeof globalThis !== "undefined" ? globalThis : window);

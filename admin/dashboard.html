@@ -126,14 +126,14 @@
       border: 1px solid #BA1A1A;
     }
     .form-message.success {
-      background-color: #E0F2FE;
-      color: #0369A1;
-      border: 1px solid #38BDF8;
+      background-color: #ECFDF5;
+      color: #047857;
+      border: 1px solid #A7F3D0;
     }
     .form-message.info {
       background-color: #EEF4FF;
-      color: #1E40AF;
-      border: 1px solid #C7D2FE;
+      color: #121C28;
+      border: 1px solid #DFE9FA;
     }
 
     /* Custom subtle scrollbar */
@@ -238,7 +238,7 @@
     }
   </style>
   <link rel="stylesheet" href="../css/tailwind.css?v=1.0">
-  <link rel="stylesheet" href="../css/admin.css?v=1.5">
+  <link rel="stylesheet" href="../css/admin.css?v=2.2">
   <link rel="stylesheet" href="../css/accessibility.css?v=1.0">
   <script src="../js/accessibility/settings.js?v=1.0"></script>
 </head>
@@ -285,14 +285,14 @@
                 <span id="admin-tanggal-hari-ini">Panel Administrasi</span>
               </div>
               <h1 class="admin-overview-hero__title">Ringkasan Organisasi</h1>
-              <p class="admin-overview-hero__sub">Pantau statistik keanggotaan, publikasi kegiatan, serta verifikasi pendaftaran calon anggota HIMPALUBI UNIPAR.</p>
+              <p class="admin-overview-hero__sub">Gambaran cepat keanggotaan, pendaftaran, publikasi konten, dan status layanan HIMPALUBI UNIPAR.</p>
             </div>
             <div class="admin-overview-hero__actions">
-              <a href="#kelola-pendaftaran" data-section="kelola-pendaftaran" class="admin-hero-btn-primary">
+              <a href="#kelola-pendaftaran" data-section="kelola-pendaftaran" data-open-tab="tab-daftar-pendaftar" class="admin-hero-btn-primary">
                 <span class="material-symbols-outlined text-[18px]" aria-hidden="true">how_to_reg</span>
-                <span>Periksa Pendaftar</span>
+                <span>Verifikasi Pendaftar</span>
               </a>
-              <a href="#kelola-konten" data-section="kelola-konten" class="admin-hero-btn-ghost">
+              <a href="#kelola-konten" data-section="kelola-konten" data-open-tab="tab-berita" class="admin-hero-btn-ghost">
                 <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit_note</span>
                 <span>Tulis Berita</span>
               </a>
@@ -300,12 +300,12 @@
           </div>
         </div>
 
-        <!-- Grid Kartu Statistik -->
+        <!-- 6 Kartu Statistik Proporsional -->
         <div class="admin-stat-grid">
 
           <a href="#kelola-anggota" data-section="kelola-anggota" class="admin-stat-card">
             <div class="admin-stat-card__icon">
-              <span class="material-symbols-outlined text-[24px]" aria-hidden="true">groups</span>
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">groups</span>
             </div>
             <div>
               <span id="jumlah-anggota" class="admin-stat-card__value">&ndash;</span>
@@ -315,7 +315,7 @@
 
           <a href="#kelola-struktur" data-section="kelola-struktur" class="admin-stat-card">
             <div class="admin-stat-card__icon">
-              <span class="material-symbols-outlined text-[24px]" aria-hidden="true">account_tree</span>
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">account_tree</span>
             </div>
             <div>
               <span id="jumlah-pengurus" class="admin-stat-card__value">&ndash;</span>
@@ -323,29 +323,9 @@
             </div>
           </a>
 
-          <a href="#kelola-konten" data-section="kelola-konten" class="admin-stat-card">
+          <a href="#kelola-pendaftaran" data-section="kelola-pendaftaran" data-open-tab="tab-daftar-pendaftar" class="admin-stat-card admin-stat-card--accent">
             <div class="admin-stat-card__icon">
-              <span class="material-symbols-outlined text-[24px]" aria-hidden="true">article</span>
-            </div>
-            <div>
-              <span id="jumlah-berita" class="admin-stat-card__value">&ndash;</span>
-              <span class="admin-stat-card__label">Berita Terbit</span>
-            </div>
-          </a>
-
-          <a href="#kelola-konten" data-section="kelola-konten" class="admin-stat-card">
-            <div class="admin-stat-card__icon">
-              <span class="material-symbols-outlined text-[24px]" aria-hidden="true">event</span>
-            </div>
-            <div>
-              <span id="jumlah-kegiatan" class="admin-stat-card__value">&ndash;</span>
-              <span class="admin-stat-card__label">Kegiatan</span>
-            </div>
-          </a>
-
-          <a href="#kelola-pendaftaran" data-section="kelola-pendaftaran" class="admin-stat-card admin-stat-card--accent">
-            <div class="admin-stat-card__icon">
-              <span class="material-symbols-outlined text-[24px]" aria-hidden="true">how_to_reg</span>
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">how_to_reg</span>
             </div>
             <div>
               <span id="jumlah-pendaftar" class="admin-stat-card__value">&ndash;</span>
@@ -353,64 +333,200 @@
             </div>
           </a>
 
-        </div>
-
-        <!-- Pintasan tugas yang paling sering dilakukan -->
-        <div class="mb-7">
-          <div class="flex items-center justify-between gap-2 mb-3">
-            <h2 class="text-sm font-bold text-on-surface tracking-tight">Pintasan Cepat</h2>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-            <a href="#kelola-konten" class="quick-link" data-section="kelola-konten">
-              <span class="quick-link__ico"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">edit_note</span></span>
-              <span>Tulis berita<small>Berita, kegiatan, proker</small></span>
-            </a>
-            <a href="#kelola-galeri" class="quick-link" data-section="kelola-galeri">
-              <span class="quick-link__ico"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">add_photo_alternate</span></span>
-              <span>Unggah foto<small>Dokumentasi galeri</small></span>
-            </a>
-            <a href="#kelola-pendaftaran" class="quick-link" data-section="kelola-pendaftaran">
-              <span class="quick-link__ico"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">how_to_reg</span></span>
-              <span>Periksa pendaftar<small>Verifikasi calon anggota</small></span>
-            </a>
-            <a href="#kelola-pengaturan" class="quick-link" data-section="kelola-pengaturan">
-              <span class="quick-link__ico"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">settings</span></span>
-              <span>Ubah pengaturan<small>Kontak, visi misi, beranda</small></span>
-            </a>
-            <a href="#kelola-mitra" class="quick-link" data-section="kelola-mitra">
-              <span class="quick-link__ico"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">hub</span></span>
-              <span>Kelola direktori<small>HMPS &amp; HMP, UKM &amp; UKK</small></span>
-            </a>
-          </div>
-        </div>
-
-        <!-- Tabel Pendaftar Terbaru -->
-        <div class="bg-surface-container-lowest rounded-2xl p-5 sm:p-6 border border-surface-container shadow-sm">
-          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-            <div>
-              <h2 class="text-lg font-bold text-on-surface tracking-tight">Pendaftar Terbaru</h2>
-              <p class="text-xs text-secondary mt-0.5">5 pendaftaran calon anggota terbaru yang masuk ke sistem.</p>
+          <a href="#kelola-konten" data-section="kelola-konten" data-open-tab="tab-berita" class="admin-stat-card">
+            <div class="admin-stat-card__icon">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">article</span>
             </div>
-            <a href="#kelola-pendaftaran" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-surface-container-low hover:bg-primary-fixed text-xs font-semibold text-primary transition-colors min-h-[44px]" data-section="kelola-pendaftaran">
-              <span>Lihat Semua</span>
-              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">arrow_forward</span>
+            <div>
+              <span id="jumlah-berita" class="admin-stat-card__value">&ndash;</span>
+              <span class="admin-stat-card__label">Berita Terbit</span>
+            </div>
+          </a>
+
+          <a href="#kelola-konten" data-section="kelola-konten" data-open-tab="tab-kegiatan" class="admin-stat-card">
+            <div class="admin-stat-card__icon">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">event</span>
+            </div>
+            <div>
+              <span id="jumlah-kegiatan" class="admin-stat-card__value">&ndash;</span>
+              <span class="admin-stat-card__label">Kegiatan</span>
+            </div>
+          </a>
+
+          <a href="#kelola-aspirasi" data-section="kelola-aspirasi" class="admin-stat-card">
+            <div class="admin-stat-card__icon">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">forum</span>
+            </div>
+            <div>
+              <span id="jumlah-aspirasi-baru" class="admin-stat-card__value">&ndash;</span>
+              <span class="admin-stat-card__label">Aspirasi Baru</span>
+            </div>
+          </a>
+
+        </div>
+
+        <!-- Strip Status Layanan & Konten Tambahan -->
+        <div class="admin-status-strip" aria-label="Status layanan dan ringkasan tambahan">
+          <a href="#kelola-pendaftaran" data-section="kelola-pendaftaran" data-open-tab="tab-pengaturan-pendaftaran" class="admin-status-pill">
+            <span class="admin-status-pill__meta">
+              <span class="admin-status-pill__label">Pendaftaran Anggota</span>
+              <span id="ringkasan-label-pendaftaran" class="admin-status-pill__value">Memeriksa...</span>
+            </span>
+            <span id="ringkasan-status-pendaftaran" class="admin-status-chip">Status</span>
+          </a>
+
+          <a href="#kelola-oprec" data-section="kelola-oprec" data-open-tab="tab-oprec-pengurus" class="admin-status-pill">
+            <span class="admin-status-pill__meta">
+              <span class="admin-status-pill__label">OPREC Pengurus</span>
+              <span id="ringkasan-label-oprec" class="admin-status-pill__value">Memeriksa...</span>
+            </span>
+            <span id="ringkasan-status-oprec" class="admin-status-chip">Status</span>
+          </a>
+
+          <a href="#kelola-konten" data-section="kelola-konten" data-open-tab="tab-program" class="admin-status-pill">
+            <span class="admin-status-pill__meta">
+              <span class="admin-status-pill__label">Program Kerja</span>
+              <span id="jumlah-proker" class="admin-status-pill__value">&ndash;</span>
+            </span>
+            <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">checklist</span>
+          </a>
+
+          <a href="#kelola-galeri" data-section="kelola-galeri" class="admin-status-pill">
+            <span class="admin-status-pill__meta">
+              <span class="admin-status-pill__label">Galeri Dokumentasi</span>
+              <span id="jumlah-galeri" class="admin-status-pill__value">&ndash;</span>
+            </span>
+            <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">photo_library</span>
+          </a>
+        </div>
+
+        <!-- Ringkasan Monitoring Pendaftaran & Rekrutmen (Pengelolaan Tetap Terpisah) -->
+        <div class="admin-panel mb-6" aria-labelledby="judul-ringkasan-pendaftaran-gabungan">
+          <div class="admin-panel__head">
+            <div>
+              <h2 id="judul-ringkasan-pendaftaran-gabungan" class="admin-panel__title">Ringkasan Pendaftaran &amp; Rekrutmen</h2>
+              <p class="admin-panel__sub">Pemantauan gabungan saja. Pengelolaan data, seleksi, dan ekspor dilakukan pada masing-masing menu terpisah.</p>
+            </div>
+          </div>
+          <div class="admin-reg-summary-grid">
+            <a href="#kelola-pendaftaran" data-section="kelola-pendaftaran" class="admin-reg-kpi">
+              <span class="admin-reg-kpi__label">Total Anggota Baru</span>
+              <strong id="ringkasan-total-anggota-baru" class="admin-reg-kpi__value">&ndash;</strong>
             </a>
+            <a href="#kelola-oprec" data-section="kelola-oprec" class="admin-reg-kpi">
+              <span class="admin-reg-kpi__label">Total OPREC Pengurus</span>
+              <strong id="ringkasan-total-oprec" class="admin-reg-kpi__value">&ndash;</strong>
+            </a>
+            <a href="#kelola-kepanitiaan" data-section="kelola-kepanitiaan" class="admin-reg-kpi">
+              <span class="admin-reg-kpi__label">Total Kepanitiaan</span>
+              <strong id="ringkasan-total-kepanitiaan" class="admin-reg-kpi__value">&ndash;</strong>
+            </a>
+            <div class="admin-reg-kpi admin-reg-kpi--menunggu">
+              <span class="admin-reg-kpi__label">Menunggu Verifikasi</span>
+              <strong id="ringkasan-gabungan-menunggu" class="admin-reg-kpi__value">&ndash;</strong>
+            </div>
+            <div class="admin-reg-kpi admin-reg-kpi--diterima">
+              <span class="admin-reg-kpi__label">Total Diterima</span>
+              <strong id="ringkasan-gabungan-diterima" class="admin-reg-kpi__value">&ndash;</strong>
+            </div>
+            <div class="admin-reg-kpi admin-reg-kpi--ditolak">
+              <span class="admin-reg-kpi__label">Total Ditolak</span>
+              <strong id="ringkasan-gabungan-ditolak" class="admin-reg-kpi__value">&ndash;</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ringkasan 2 Kolom -->
+        <div class="admin-overview-grid">
+
+          <!-- Kolom Kiri: Distribusi & Pendaftar Terbaru -->
+          <div class="admin-panel">
+            <div class="admin-panel__head">
+              <div>
+                <h2 class="admin-panel__title">Pendaftar Terbaru</h2>
+                <p class="admin-panel__sub">Prioritas pendaftar menunggu verifikasi beserta ringkasan status.</p>
+              </div>
+              <a href="#kelola-pendaftaran" data-section="kelola-pendaftaran" data-open-tab="tab-daftar-pendaftar" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-surface-container-low hover:bg-primary-fixed text-xs font-semibold text-primary transition-colors min-h-[44px]">
+                <span>Lihat Semua</span>
+                <span class="material-symbols-outlined text-[15px]" aria-hidden="true">arrow_forward</span>
+              </a>
+            </div>
+
+            <div class="admin-dist-box" id="ringkasan-distribusi-pendaftar">
+              <div class="admin-dist-bar" role="img" aria-label="Proporsi status pendaftaran anggota">
+                <span id="dist-bar-diterima" class="admin-dist-bar__seg admin-dist-bar__seg--diterima" style="width:0%"></span>
+                <span id="dist-bar-menunggu" class="admin-dist-bar__seg admin-dist-bar__seg--menunggu" style="width:0%"></span>
+                <span id="dist-bar-ditolak" class="admin-dist-bar__seg admin-dist-bar__seg--ditolak" style="width:0%"></span>
+              </div>
+              <div class="admin-dist-legend">
+                <span><i class="admin-dist-dot admin-dist-dot--diterima" aria-hidden="true"></i>Diterima: <strong id="dist-jml-diterima">0</strong></span>
+                <span><i class="admin-dist-dot admin-dist-dot--menunggu" aria-hidden="true"></i>Menunggu: <strong id="dist-jml-menunggu">0</strong></span>
+                <span><i class="admin-dist-dot admin-dist-dot--ditolak" aria-hidden="true"></i>Ditolak: <strong id="dist-jml-ditolak">0</strong></span>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto rounded-xl border border-surface-container" tabindex="0" role="region" aria-label="Tabel ringkasan">
+              <table class="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr class="bg-surface-container-low border-b border-surface-container text-[11px] font-semibold text-secondary uppercase tracking-wider">
+                    <th scope="col" class="py-3 px-4">Nama Lengkap</th>
+                    <th scope="col" class="py-3 px-4">Tanggal Daftar</th>
+                    <th scope="col" class="py-3 px-4">Status</th>
+                  </tr>
+                </thead>
+                <tbody id="pendaftar-terbaru" class="divide-y divide-surface-container text-on-surface" aria-live="polite">
+                  <tr><td colspan="3" class="py-4 px-4 text-center text-secondary text-xs">Memuat data...</td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
 
-          <div class="overflow-x-auto rounded-xl border border-surface-container" tabindex="0" role="region" aria-label="Tabel ringkasan">
-            <table class="w-full text-left border-collapse text-sm">
-              <thead>
-                <tr class="bg-surface-container-low border-b border-surface-container text-[11px] font-semibold text-secondary uppercase tracking-wider">
-                  <th scope="col" class="py-3 px-4">Nama Lengkap</th>
-                  <th scope="col" class="py-3 px-4">Tanggal Daftar</th>
-                  <th scope="col" class="py-3 px-4">Status</th>
-                </tr>
-              </thead>
-              <tbody id="pendaftar-terbaru" class="divide-y divide-surface-container text-on-surface" aria-live="polite">
-                <tr><td colspan="3" class="py-4 px-4 text-center text-secondary text-xs">Memuat data...</td></tr>
-              </tbody>
-            </table>
+          <!-- Kolom Kanan: Publikasi Terbaru & Aksi Cepat -->
+          <div class="space-y-5">
+            <div class="admin-panel">
+              <div class="admin-panel__head">
+                <div>
+                  <h2 class="admin-panel__title">Publikasi Terbaru</h2>
+                  <p class="admin-panel__sub">Berita dan kegiatan terakhir di website.</p>
+                </div>
+                <a href="#kelola-konten" data-section="kelola-konten" data-open-tab="tab-berita" class="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline min-h-[44px] px-1">
+                  <span>Kelola</span>
+                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">arrow_forward</span>
+                </a>
+              </div>
+              <ul id="publikasi-terbaru" class="admin-recent-list" aria-live="polite">
+                <li class="admin-recent-item"><p class="admin-recent-item__meta m-0">Memuat publikasi terbaru...</p></li>
+              </ul>
+            </div>
+
+            <div class="admin-panel">
+              <div class="admin-panel__head">
+                <div>
+                  <h2 class="admin-panel__title">Aksi Cepat</h2>
+                  <p class="admin-panel__sub">Tugas harian administrator.</p>
+                </div>
+              </div>
+              <div class="admin-quick-grid">
+                <a href="#kelola-anggota" class="quick-link" data-section="kelola-anggota">
+                  <span class="quick-link__ico"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">person_add</span></span>
+                  <span>Data anggota<small>Tambah &amp; ekspor Excel</small></span>
+                </a>
+                <a href="#kelola-galeri" class="quick-link" data-section="kelola-galeri">
+                  <span class="quick-link__ico"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">add_photo_alternate</span></span>
+                  <span>Unggah foto<small>Galeri dokumentasi</small></span>
+                </a>
+                <a href="#kelola-oprec" class="quick-link" data-section="kelola-oprec">
+                  <span class="quick-link__ico"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">badge</span></span>
+                  <span>OPREC pengurus<small>Seleksi &amp; aktivasi</small></span>
+                </a>
+                <a href="#kelola-pengaturan" class="quick-link" data-section="kelola-pengaturan">
+                  <span class="quick-link__ico"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">settings</span></span>
+                  <span>Pengaturan<small>Identitas, visi, kontak</small></span>
+                </a>
+              </div>
+            </div>
           </div>
+
         </div>
 
       </section>
@@ -488,12 +604,18 @@
             </form>
           </div>
 
-          <div class="flex items-center justify-between gap-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
             <h3 class="text-base font-bold text-on-surface">Daftar Berita</h3>
-            <button type="button" id="tombol-unduh-word-berita" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-surface-container-lowest hover:bg-surface-container border border-surface-container text-xs font-semibold text-on-surface shadow-xs transition-colors min-h-[44px]">
-              <span class="material-symbols-outlined text-[16px]">download</span>
-              <span>Unduh Word (.docx)</span>
-            </button>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="admin-table-search">
+                <span class="material-symbols-outlined" aria-hidden="true">search</span>
+                <input type="search" data-cari-tabel="tabel-berita" placeholder="Cari berita..." aria-label="Cari di tabel berita">
+              </div>
+              <button type="button" id="tombol-unduh-word-berita" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-surface-container-lowest hover:bg-surface-container border border-surface-container text-xs font-semibold text-on-surface shadow-xs transition-colors min-h-[44px]">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">download</span>
+                <span>Unduh Word (.docx)</span>
+              </button>
+            </div>
           </div>
 
           <div class="bg-surface-container-lowest rounded-2xl border border-surface-container overflow-hidden shadow-sm">
@@ -574,12 +696,18 @@
             </form>
           </div>
 
-          <div class="flex items-center justify-between gap-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
             <h3 class="text-base font-bold text-on-surface">Daftar Kegiatan</h3>
-            <button type="button" id="tombol-unduh-word-kegiatan" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-surface-container-lowest hover:bg-surface-container border border-surface-container text-xs font-semibold text-on-surface shadow-xs transition-colors min-h-[44px]">
-              <span class="material-symbols-outlined text-[16px]">download</span>
-              <span>Unduh Word (.docx)</span>
-            </button>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="admin-table-search">
+                <span class="material-symbols-outlined" aria-hidden="true">search</span>
+                <input type="search" data-cari-tabel="tabel-kegiatan" placeholder="Cari kegiatan..." aria-label="Cari di tabel kegiatan">
+              </div>
+              <button type="button" id="tombol-unduh-word-kegiatan" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-surface-container-lowest hover:bg-surface-container border border-surface-container text-xs font-semibold text-on-surface shadow-xs transition-colors min-h-[44px]">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">download</span>
+                <span>Unduh Word (.docx)</span>
+              </button>
+            </div>
           </div>
 
           <div class="bg-surface-container-lowest rounded-2xl border border-surface-container overflow-hidden shadow-sm">
@@ -825,9 +953,13 @@
 
         <!-- Tabel Anggota -->
         <div class="bg-surface-container-lowest rounded-2xl border border-surface-container overflow-hidden shadow-sm">
-          <div class="p-4 bg-surface-container-low border-b border-surface-container flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="p-4 bg-surface-container-low border-b border-surface-container flex flex-col md:flex-row md:items-center justify-between gap-3">
             <h3 class="text-sm font-bold text-on-surface">Daftar Anggota Terdaftar</h3>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="admin-table-search">
+                <span class="material-symbols-outlined" aria-hidden="true">search</span>
+                <input type="search" data-cari-tabel="tabel-anggota" placeholder="Cari nama / NIM..." aria-label="Cari di tabel anggota">
+              </div>
               <label for="filter-kepengurusan" class="text-xs font-semibold text-secondary">Kepengurusan</label>
               <select id="filter-kepengurusan" class="px-3 py-2 bg-surface-container-lowest rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary min-h-[44px]">
                 <option value="semua">Semua anggota</option>
@@ -1001,58 +1133,82 @@
 
       </section>
 
-      <!-- ================= 6. PENDAFTARAN ================= -->
+      <!-- ================= 6. MANAJEMEN ANGGOTA BARU ================= -->
       <section id="kelola-pendaftaran" class="admin-section">
         
         <div class="mb-6">
           <div class="flex items-center gap-2 text-xs font-semibold text-primary uppercase tracking-wider mb-1">
-            <span class="material-symbols-outlined text-[16px]">how_to_reg</span>
-            <span>Verifikasi &amp; Pengaturan Pendaftaran</span>
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">group_add</span>
+            <span>Pendaftaran &amp; Rekrutmen &bull; Jalur 1 dari 3</span>
           </div>
-          <h1 class="text-2xl sm:text-3xl font-bold text-on-surface tracking-tight">Kelola Pendaftaran</h1>
-          <p class="text-sm text-secondary mt-1">Verifikasi, ubah data, atau hapus pendaftar yang masuk serta atur status buka/tutup, informasi syarat, dan teks halaman pendaftaran anggota.</p>
+          <h1 class="text-2xl sm:text-3xl font-bold text-on-surface tracking-tight">Manajemen Anggota Baru</h1>
+          <p class="text-sm text-secondary mt-1">Khusus mengelola pendaftar calon anggota baru HIMPALUBI beserta verifikasi administrasi, pas foto, catatan admin, riwayat status, dan ekspor data mandiri.</p>
         </div>
 
-        <div class="tab-switch" role="tablist" aria-label="Menu Kelola Pendaftaran">
+        <div class="tab-switch" role="tablist" aria-label="Menu Manajemen Anggota Baru">
           <button type="button" class="tab-btn aktif" data-tab-target="tab-daftar-pendaftar" role="tab" aria-selected="true">
             <span class="material-symbols-outlined text-[18px]" aria-hidden="true">group_add</span>
-            <span>Daftar Pendaftar Masuk</span>
+            <span>Daftar Pendaftar Anggota Baru</span>
           </button>
           <button type="button" class="tab-btn" data-tab-target="tab-pengaturan-pendaftaran" role="tab" aria-selected="false">
             <span class="material-symbols-outlined text-[18px]" aria-hidden="true">tune</span>
             <span>Pengaturan Halaman Pendaftaran</span>
           </button>
-          <button type="button" class="tab-btn" data-tab-target="tab-oprec-pengurus" role="tab" aria-selected="false">
-            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">badge</span>
-            <span>Oprec Pengurus</span>
-          </button>
         </div>
 
         <div class="tab-panel aktif space-y-6" id="tab-daftar-pendaftar" role="tabpanel">
           <div class="bg-surface-container-lowest rounded-2xl border border-surface-container overflow-hidden shadow-sm">
-            <div class="p-4 bg-surface-container-low border-b border-surface-container flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-              <h3 aria-level="2" class="text-sm font-bold text-on-surface">Daftar Pendaftar Masuk</h3>
+            <div class="p-4 bg-surface-container-low border-b border-surface-container space-y-3">
+              <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <h3 aria-level="2" class="text-sm font-bold text-on-surface">Daftar Pendaftar Anggota Baru</h3>
+                <div class="admin-export-bar" aria-label="Ekspor data anggota baru">
+                  <button type="button" id="tombol-unduh-excel-pendaftar" class="admin-export-btn admin-export-btn--primary">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">table_view</span>
+                    <span>Unduh Excel</span>
+                  </button>
+                  <button type="button" id="tombol-unduh-csv-pendaftar" class="admin-export-btn">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">csv</span>
+                    <span>Unduh CSV</span>
+                  </button>
+                  <button type="button" id="tombol-unduh-pdf-pendaftar" class="admin-export-btn">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">picture_as_pdf</span>
+                    <span>Unduh PDF</span>
+                  </button>
+                  <button type="button" id="tombol-unduh-dokumen-pendaftar" class="admin-export-btn">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">folder_zip</span>
+                    <span>Unduh Dokumen Pendaftar</span>
+                  </button>
+                </div>
+              </div>
               <div class="flex items-center gap-2 flex-wrap">
-                <label for="pilih-status-unduh-pendaftar" class="sr-only">Status yang diunduh</label>
+                <div class="admin-table-search">
+                  <span class="material-symbols-outlined" aria-hidden="true">search</span>
+                  <input type="search" data-cari-tabel="tabel-pendaftaran" placeholder="Cari nama, NIM, prodi..." aria-label="Cari di tabel pendaftar anggota baru">
+                </div>
+                <label for="pilih-status-unduh-pendaftar" class="sr-only">Filter status pendaftaran</label>
                 <select id="pilih-status-unduh-pendaftar" class="px-3 py-2 bg-surface-container-lowest rounded-xl border border-surface-container text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary min-h-[44px]">
                   <option value="semua">Semua status</option>
                   <option value="Menunggu">Menunggu</option>
                   <option value="Diterima">Diterima</option>
                   <option value="Ditolak">Ditolak</option>
                 </select>
-                <label for="pilih-angkatan-unduh-pendaftar" class="sr-only">Angkatan yang diunduh</label>
-                <input type="text" id="pilih-angkatan-unduh-pendaftar" list="opsi-angkatan-unduh-pendaftar" value="Semua angkatan" placeholder="Ketik angkatan, mis. 2023" autocomplete="off" class="px-3 py-2 w-52 max-w-full bg-surface-container-lowest rounded-xl border border-surface-container text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary min-h-[44px]" aria-describedby="petunjuk-angkatan-unduh-pendaftar">
+                <label for="pilih-verifikasi-pendaftar" class="sr-only">Filter verifikasi administrasi</label>
+                <select id="pilih-verifikasi-pendaftar" class="px-3 py-2 bg-surface-container-lowest rounded-xl border border-surface-container text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary min-h-[44px]">
+                  <option value="semua">Semua verifikasi</option>
+                  <option value="Belum Diverifikasi">Belum Diverifikasi</option>
+                  <option value="Lengkap">Lengkap</option>
+                  <option value="Perlu Perbaikan">Perlu Perbaikan</option>
+                  <option value="Tidak Memenuhi Syarat">Tidak Memenuhi Syarat</option>
+                </select>
+                <label for="pilih-angkatan-unduh-pendaftar" class="sr-only">Filter angkatan atau periode</label>
+                <input type="text" id="pilih-angkatan-unduh-pendaftar" list="opsi-angkatan-unduh-pendaftar" value="Semua angkatan" placeholder="Angkatan / periode" autocomplete="off" class="px-3 py-2 w-48 max-w-full bg-surface-container-lowest rounded-xl border border-surface-container text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary min-h-[44px]" aria-describedby="petunjuk-angkatan-unduh-pendaftar">
                 <datalist id="opsi-angkatan-unduh-pendaftar">
                   <option value="Semua angkatan"></option>
                 </datalist>
                 <span id="petunjuk-angkatan-unduh-pendaftar" class="sr-only">Pilih saran yang tersedia atau ketik tahun angkatan secara manual.</span>
-                <button type="button" id="tombol-unduh-excel-pendaftar" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary-fixed hover:bg-primary-fixed-dim text-xs font-semibold text-on-primary-fixed transition-colors min-h-[44px]">
-                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">table_view</span>
-                  <span>Unduh Excel (.xlsx)</span>
-                </button>
               </div>
             </div>
-            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Tabel pendaftaran">
+            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Tabel pendaftaran anggota baru">
               <table class="w-full text-left border-collapse text-sm">
                 <thead>
                   <tr class="bg-surface-container-low border-b border-surface-container text-[11px] font-semibold text-secondary uppercase tracking-wider">
@@ -1065,10 +1221,11 @@
                   </tr>
                 </thead>
                 <tbody id="tabel-pendaftaran" class="divide-y divide-surface-container text-on-surface" aria-live="polite">
-                  <tr><td colspan="6" class="py-4 px-4 text-center text-secondary text-xs">Memuat data pendaftaran...</td></tr>
+                  <tr><td colspan="6" class="py-4 px-4 text-center text-secondary text-xs">Memuat data pendaftaran anggota baru...</td></tr>
                 </tbody>
               </table>
             </div>
+            <div id="paginasi-anggota-baru"></div>
           </div>
         </div>
 
@@ -1180,6 +1337,108 @@
           </div>
         </div>
 
+      </section>
+
+      <!-- ================= 6B. MANAJEMEN OPREC PENGURUS ================= -->
+      <section id="kelola-oprec" class="admin-section">
+        <div class="mb-6">
+          <div class="flex items-center gap-2 text-xs font-semibold text-primary uppercase tracking-wider mb-1">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">badge</span>
+            <span>Pendaftaran &amp; Rekrutmen &bull; Jalur 2 dari 3</span>
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-bold text-on-surface tracking-tight">Manajemen OPREC Pengurus</h1>
+          <p class="text-sm text-secondary mt-1">Kelola calon pengurus secara terpisah dari anggota baru, lengkap dengan filter bidang, periode, tahapan seleksi, penilaian wawancara, riwayat status, dan unduh data mandiri.</p>
+        </div>
+
+        <div class="tab-switch" role="tablist" aria-label="Menu Manajemen OPREC Pengurus">
+          <button type="button" class="tab-btn aktif" data-tab-target="tab-daftar-oprec" role="tab" aria-selected="true">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">assignment_ind</span>
+            <span>Daftar Pendaftar OPREC</span>
+          </button>
+          <button type="button" class="tab-btn" data-tab-target="tab-oprec-pengurus" role="tab" aria-selected="false">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">tune</span>
+            <span>Pengaturan &amp; Aktivasi OPREC</span>
+          </button>
+        </div>
+
+        <div class="tab-panel aktif space-y-6" id="tab-daftar-oprec" role="tabpanel">
+          <div id="oprec-tabel-info-sql" class="form-message info hidden" role="status">
+            Tabel <code>oprec_pengurus</code> belum aktif di Supabase. Jalankan berkas <code>sql/migrasi_tahap30_pemisahan_pendaftaran_admin.sql</code> di SQL Editor Supabase untuk menyimpan data seleksi, catatan tim, audit log, dan dokumen privat calon pengurus.
+          </div>
+
+          <div class="bg-surface-container-lowest rounded-2xl border border-surface-container overflow-hidden shadow-sm">
+            <div class="p-4 bg-surface-container-low border-b border-surface-container space-y-3">
+              <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div>
+                  <h2 class="text-sm font-bold text-on-surface">Daftar Calon Pengurus (OPREC)</h2>
+                  <p id="stat-oprec-ringkas" class="text-[11px] text-secondary mt-0.5">Memuat ringkasan...</p>
+                </div>
+                <div class="admin-export-bar" aria-label="Ekspor data OPREC Pengurus">
+                  <button type="button" id="btn-oprec-xlsx" class="admin-export-btn admin-export-btn--primary">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">table_view</span>
+                    <span>Unduh Excel</span>
+                  </button>
+                  <button type="button" id="btn-oprec-csv" class="admin-export-btn">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">csv</span>
+                    <span>Unduh CSV</span>
+                  </button>
+                  <button type="button" id="btn-oprec-pdf" class="admin-export-btn">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">picture_as_pdf</span>
+                    <span>Unduh PDF</span>
+                  </button>
+                  <button type="button" id="btn-oprec-zip" class="admin-export-btn">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">folder_zip</span>
+                    <span>Unduh Dokumen Pendaftar</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2 flex-wrap">
+                <div class="admin-table-search">
+                  <span class="material-symbols-outlined" aria-hidden="true">search</span>
+                  <input type="search" id="cari-oprec" placeholder="Cari nama, NIM, kode OPR..." aria-label="Cari pendaftar OPREC">
+                </div>
+                <label for="filter-oprec-bidang" class="sr-only">Filter bidang</label>
+                <select id="filter-oprec-bidang" class="px-3 py-2 bg-surface-container-lowest rounded-xl border border-surface-container text-xs text-on-surface min-h-[44px]">
+                  <option value="semua">Semua bidang</option>
+                </select>
+                <label for="filter-oprec-periode" class="sr-only">Filter periode</label>
+                <select id="filter-oprec-periode" class="px-3 py-2 bg-surface-container-lowest rounded-xl border border-surface-container text-xs text-on-surface min-h-[44px]">
+                  <option value="semua">Semua periode</option>
+                </select>
+                <label for="filter-oprec-status" class="sr-only">Filter status seleksi</label>
+                <select id="filter-oprec-status" class="px-3 py-2 bg-surface-container-lowest rounded-xl border border-surface-container text-xs text-on-surface min-h-[44px]">
+                  <option value="semua">Semua status</option>
+                  <option value="Menunggu">Menunggu</option>
+                  <option value="Lolos Administrasi">Lolos Administrasi</option>
+                  <option value="Wawancara">Wawancara</option>
+                  <option value="Diterima">Diterima</option>
+                  <option value="Ditolak">Ditolak</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Tabel pendaftar OPREC Pengurus">
+              <table class="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr class="bg-surface-container-low border-b border-surface-container text-[11px] font-semibold text-secondary uppercase tracking-wider">
+                    <th scope="col" class="py-3 px-4">Nama &amp; Referensi</th>
+                    <th scope="col" class="py-3 px-4">Bidang Dilamar</th>
+                    <th scope="col" class="py-3 px-4">Periode</th>
+                    <th scope="col" class="py-3 px-4">Tahapan</th>
+                    <th scope="col" class="py-3 px-4">Status Seleksi</th>
+                    <th scope="col" class="py-3 px-4 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="tabel-oprec-pengurus" class="divide-y divide-surface-container text-on-surface" aria-live="polite">
+                  <tr><td colspan="6" class="py-6 px-4 text-center text-secondary text-xs">Memuat data OPREC Pengurus...</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div id="paginasi-oprec"></div>
+          </div>
+        </div>
+
         <div class="tab-panel space-y-6" id="tab-oprec-pengurus" role="tabpanel" hidden>
           <div id="oprec-info-sql" class="form-message info hidden" role="status">
             Kolom status <code>oprec_aktif</code> belum tersedia di database Supabase. Jalankan berkas <code>sql/migrasi_tahap28_foto_dan_oprec.sql</code> di SQL Editor Supabase agar tombol aktif/nonaktif Oprec Pengurus tersimpan permanen.
@@ -1195,7 +1454,7 @@
                 </div>
                 <p class="text-xs text-secondary mt-1">Fitur Open Recruitment Pengurus hanya tampil di website jika diaktifkan oleh admin dari sini.</p>
               </div>
-              <a href="../pendaftaran.html?jalur=oprec" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-surface-container-low hover:bg-surface-container border border-surface-container text-xs font-semibold text-on-surface transition-colors min-h-[44px] self-start sm:self-auto">
+              <a href="../oprec-pengurus.html" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-surface-container-low hover:bg-surface-container border border-surface-container text-xs font-semibold text-on-surface transition-colors min-h-[44px] self-start sm:self-auto">
                 <span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">open_in_new</span>
                 <span>Lihat Halaman Oprec</span>
               </a>
@@ -1219,35 +1478,289 @@
             </form>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div class="bg-surface-container-lowest rounded-2xl p-6 border border-surface-container shadow-sm">
-              <div class="flex items-center justify-between gap-2 mb-3">
-                <div class="w-10 h-10 rounded-xl bg-primary-fixed text-primary flex items-center justify-center flex-shrink-0">
-                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">tune</span>
+          <div class="bg-surface-container-lowest rounded-2xl p-6 border border-surface-container shadow-sm">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-5 border-b border-surface-container">
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h2 class="text-lg font-bold text-on-surface tracking-tight">Ketentuan &amp; 7 Bidang OPREC Pengurus</h2>
+                  <span id="badge-draf-ketentuan-oprec" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-surface-container text-secondary">Draf Sementara</span>
                 </div>
-                <span class="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-semibold bg-surface-container text-secondary">Segera Hadir</span>
+                <p class="text-xs text-secondary mt-1">Atur deskripsi, jadwal, persyaratan, tahapan seleksi, dan rincian 7 bidang resmi HIMPALUBI. Perubahan disimpan sebagai draf lokal perangkat ini agar bisa langsung ditinjau di halaman OPREC.</p>
               </div>
-              <h3 class="text-sm font-bold text-on-surface">Pengaturan Formulir &amp; Divisi Oprec</h3>
-              <p class="text-xs text-secondary mt-1.5 leading-relaxed">
-                Tempat ini disiapkan untuk pengaturan detail pendaftaran pengurus pada tahap berikutnya, seperti pilihan divisi, persyaratan khusus, jadwal seleksi, dan kolom formulir.
-              </p>
+              <a href="../oprec-pengurus.html" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-surface-container-low hover:bg-surface-container border border-surface-container text-xs font-semibold text-on-surface transition-colors min-h-[44px] shrink-0 whitespace-nowrap self-start sm:self-auto">
+                <span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">visibility</span>
+                <span>Pratinjau OPREC</span>
+              </a>
             </div>
 
-            <div class="bg-surface-container-lowest rounded-2xl p-6 border border-surface-container shadow-sm">
-              <div class="flex items-center justify-between gap-2 mb-3">
-                <div class="w-10 h-10 rounded-xl bg-primary-fixed text-primary flex items-center justify-center flex-shrink-0">
-                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">groups</span>
+            <form id="form-ketentuan-oprec" class="space-y-5">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label for="ket_oprec_judul" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Judul Informasi OPREC</label>
+                  <input type="text" id="ket_oprec_judul" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" maxlength="160">
                 </div>
-                <span class="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-semibold bg-surface-container text-secondary">Segera Hadir</span>
+                <div>
+                  <label for="ket_oprec_periode" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Periode Kepengurusan</label>
+                  <input type="text" id="ket_oprec_periode" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" maxlength="60" placeholder="Contoh: Periode 2026/2027">
+                </div>
               </div>
-              <h3 class="text-sm font-bold text-on-surface">Daftar Pendaftar Oprec Pengurus</h3>
-              <p class="text-xs text-secondary mt-1.5 leading-relaxed">
-                Daftar calon pengurus yang masuk, berkas lamaran, serta tombol verifikasi penerimaan akan ditampilkan di area ini setelah formulir Oprec Pengurus dilengkapi.
-              </p>
+
+              <div>
+                <label for="ket_oprec_deskripsi" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Deskripsi Open Recruitment</label>
+                <textarea id="ket_oprec_deskripsi" rows="3" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" maxlength="1500"></textarea>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label for="ket_oprec_jadwal" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Ringkasan Jadwal Pendaftaran</label>
+                  <textarea id="ket_oprec_jadwal" rows="2" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" maxlength="600"></textarea>
+                </div>
+                <div>
+                  <label for="ket_oprec_dokumen" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Ketentuan Berkas / Formulir</label>
+                  <textarea id="ket_oprec_dokumen" rows="2" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" maxlength="600"></textarea>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label for="ket_oprec_persyaratan" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Persyaratan Calon Pengurus (1 baris per poin)</label>
+                  <textarea id="ket_oprec_persyaratan" rows="5" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" maxlength="2000"></textarea>
+                </div>
+                <div>
+                  <label for="ket_oprec_pengumuman" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Informasi Pengumuman Hasil Seleksi</label>
+                  <textarea id="ket_oprec_pengumuman" rows="5" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" maxlength="1000"></textarea>
+                </div>
+              </div>
+
+              <div class="pt-2 border-t border-surface-container">
+                <div class="mb-3">
+                  <h3 class="text-sm font-bold text-on-surface">Daftar 7 Bidang Resmi Kepengurusan</h3>
+                  <p class="text-xs text-secondary mt-0.5">Ubah deskripsi, tugas utama, atau kualifikasi masing-masing bidang (pisahkan tiap poin tugas dan kualifikasi dengan baris baru).</p>
+                </div>
+                <div id="editor-bidang-oprec-list" class="space-y-3"></div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-3 pt-2">
+                <button type="submit" class="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-full bg-primary hover:bg-primary-container text-on-primary text-sm font-semibold shadow-sm transition-all min-h-[44px] cursor-pointer">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">save</span>
+                  <span>Simpan Draf Ketentuan OPREC</span>
+                </button>
+                <button type="button" id="btn-reset-ketentuan-oprec" class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-surface-container-low hover:bg-surface-container border border-surface-container text-sm font-semibold text-on-surface min-h-[44px] cursor-pointer">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">restart_alt</span>
+                  <span>Pulihkan Bawaan 7 Bidang</span>
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <div class="bg-surface-container-lowest rounded-2xl p-6 border border-surface-container shadow-sm">
+            <h3 class="text-sm font-bold text-on-surface">Tautan 3 Halaman Pendaftaran Publik</h3>
+            <p class="text-xs text-secondary mt-0.5 mb-4">Buka masing-masing halaman pendaftaran website di tab baru untuk meninjau tampilan pengunjung.</p>
+            <div class="admin-jalur-grid">
+              <a href="../pendaftaran.html" target="_blank" rel="noopener noreferrer" class="admin-jalur-link">
+                <div><strong>Anggota Baru</strong><span>pendaftaran.html</span></div>
+                <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">open_in_new</span>
+              </a>
+              <a href="../oprec-pengurus.html" target="_blank" rel="noopener noreferrer" class="admin-jalur-link">
+                <div><strong>OPREC Pengurus</strong><span>oprec-pengurus.html</span></div>
+                <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">open_in_new</span>
+              </a>
+              <a href="../pendaftaran-kepanitiaan.html" target="_blank" rel="noopener noreferrer" class="admin-jalur-link">
+                <div><strong>Pendaftaran Kepanitiaan</strong><span>pendaftaran-kepanitiaan.html</span></div>
+                <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">open_in_new</span>
+              </a>
             </div>
           </div>
         </div>
+      </section>
 
+      <!-- ================= 6C. MANAJEMEN PENDAFTARAN KEPANITIAAN ================= -->
+      <section id="kelola-kepanitiaan" class="admin-section">
+        <div class="mb-6">
+          <div class="flex items-center gap-2 text-xs font-semibold text-primary uppercase tracking-wider mb-1">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">event_available</span>
+            <span>Pendaftaran &amp; Rekrutmen &bull; Jalur 3 dari 3</span>
+          </div>
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div>
+              <h1 class="text-2xl sm:text-3xl font-bold text-on-surface tracking-tight">Manajemen Kepanitiaan</h1>
+              <p class="text-sm text-secondary mt-1">Kelola calon panitia yang dikelompokkan berdasarkan masing-masing kegiatan agar data antar kegiatan tidak bercampur.</p>
+            </div>
+            <a href="../pendaftaran-kepanitiaan.html" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-surface-container-lowest hover:bg-surface-container-low border border-surface-container text-xs font-semibold text-on-surface min-h-[44px] self-start sm:self-auto">
+              <span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">open_in_new</span>
+              <span>Halaman Kepanitiaan</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="tab-switch" role="tablist" aria-label="Menu Manajemen Kepanitiaan">
+          <button type="button" class="tab-btn aktif" data-tab-target="tab-daftar-kepanitiaan" role="tab" aria-selected="true">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">groups</span>
+            <span>Daftar Pendaftar Panitia</span>
+          </button>
+          <button type="button" class="tab-btn" data-tab-target="tab-pengaturan-kepanitiaan" role="tab" aria-selected="false">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">tune</span>
+            <span>Pengaturan &amp; Ketentuan Kepanitiaan</span>
+          </button>
+        </div>
+
+        <div class="tab-panel aktif space-y-5" id="tab-daftar-kepanitiaan" role="tabpanel">
+          <div id="kepanitiaan-tabel-info-sql" class="form-message info hidden" role="status">
+            Tabel <code>pendaftaran_kepanitiaan</code> belum aktif di Supabase. Jalankan berkas <code>sql/migrasi_tahap30_pemisahan_pendaftaran_admin.sql</code> di SQL Editor Supabase untuk menyimpan data panitia per kegiatan, catatan koordinator, audit log, dan dokumen privat.
+          </div>
+
+          <div class="bg-surface-container-lowest rounded-2xl p-4 sm:p-5 border border-surface-container shadow-sm">
+            <p class="text-[11px] font-bold text-secondary uppercase tracking-wider mb-2.5">Pengelompokan Berdasarkan Kegiatan</p>
+            <div id="grup-kegiatan-kepanitiaan" class="admin-event-chips" aria-live="polite">
+              <p class="text-xs text-secondary">Memuat daftar kegiatan...</p>
+            </div>
+          </div>
+
+          <div class="bg-surface-container-lowest rounded-2xl border border-surface-container overflow-hidden shadow-sm">
+            <div class="p-4 bg-surface-container-low border-b border-surface-container space-y-3">
+              <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div>
+                  <h2 class="text-sm font-bold text-on-surface">Daftar Pendaftar Kepanitiaan</h2>
+                  <p id="stat-kepanitiaan-ringkas" class="text-[11px] text-secondary mt-0.5">Memuat ringkasan...</p>
+                </div>
+                <div class="admin-export-bar" aria-label="Ekspor data kepanitiaan">
+                  <button type="button" id="btn-panitia-xlsx" class="admin-export-btn admin-export-btn--primary">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">table_view</span>
+                    <span>Unduh Excel</span>
+                  </button>
+                  <button type="button" id="btn-panitia-csv" class="admin-export-btn">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">csv</span>
+                    <span>Unduh CSV</span>
+                  </button>
+                  <button type="button" id="btn-panitia-pdf" class="admin-export-btn">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">picture_as_pdf</span>
+                    <span>Unduh PDF</span>
+                  </button>
+                  <button type="button" id="btn-panitia-zip" class="admin-export-btn">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">folder_zip</span>
+                    <span>Unduh Dokumen Pendaftar</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2 flex-wrap">
+                <div class="admin-table-search">
+                  <span class="material-symbols-outlined" aria-hidden="true">search</span>
+                  <input type="search" id="cari-kepanitiaan" placeholder="Cari nama, NIM, kegiatan..." aria-label="Cari pendaftar kepanitiaan">
+                </div>
+                <label for="filter-panitia-kegiatan" class="sr-only">Filter kegiatan</label>
+                <select id="filter-panitia-kegiatan" class="px-3 py-2 bg-surface-container-lowest rounded-xl border border-surface-container text-xs text-on-surface min-h-[44px] max-w-[16rem]">
+                  <option value="semua">Semua kegiatan</option>
+                </select>
+                <label for="filter-panitia-divisi" class="sr-only">Filter divisi</label>
+                <select id="filter-panitia-divisi" class="px-3 py-2 bg-surface-container-lowest rounded-xl border border-surface-container text-xs text-on-surface min-h-[44px]">
+                  <option value="semua">Semua divisi</option>
+                </select>
+                <label for="filter-panitia-periode" class="sr-only">Filter periode</label>
+                <select id="filter-panitia-periode" class="px-3 py-2 bg-surface-container-lowest rounded-xl border border-surface-container text-xs text-on-surface min-h-[44px]">
+                  <option value="semua">Semua periode</option>
+                </select>
+                <label for="filter-panitia-status" class="sr-only">Filter status</label>
+                <select id="filter-panitia-status" class="px-3 py-2 bg-surface-container-lowest rounded-xl border border-surface-container text-xs text-on-surface min-h-[44px]">
+                  <option value="semua">Semua status</option>
+                  <option value="Menunggu">Menunggu</option>
+                  <option value="Dipertimbangkan">Dipertimbangkan</option>
+                  <option value="Diterima">Diterima</option>
+                  <option value="Ditolak">Ditolak</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Tabel pendaftar kepanitiaan">
+              <table class="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr class="bg-surface-container-low border-b border-surface-container text-[11px] font-semibold text-secondary uppercase tracking-wider">
+                    <th scope="col" class="py-3 px-4">Nama &amp; Referensi</th>
+                    <th scope="col" class="py-3 px-4">Kegiatan &amp; Periode</th>
+                    <th scope="col" class="py-3 px-4">Divisi Dipilih</th>
+                    <th scope="col" class="py-3 px-4">Tanggal Daftar</th>
+                    <th scope="col" class="py-3 px-4">Status</th>
+                    <th scope="col" class="py-3 px-4 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="tabel-kepanitiaan" class="divide-y divide-surface-container text-on-surface" aria-live="polite">
+                  <tr><td colspan="6" class="py-6 px-4 text-center text-secondary text-xs">Memuat data pendaftaran kepanitiaan...</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div id="paginasi-kepanitiaan"></div>
+          </div>
+        </div>
+
+        <div class="tab-panel space-y-6" id="tab-pengaturan-kepanitiaan" role="tabpanel" hidden>
+          <div class="bg-surface-container-lowest rounded-2xl p-6 border border-surface-container shadow-sm">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-5 border-b border-surface-container">
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h2 class="text-lg font-bold text-on-surface tracking-tight">Ketentuan &amp; Kegiatan Kepanitiaan</h2>
+                  <span id="badge-draf-ketentuan-panitia" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-surface-container text-secondary">Draf Sementara</span>
+                </div>
+                <p class="text-xs text-secondary mt-1">Atur daftar kegiatan yang membuka pendaftaran panitia, divisi/sie, persyaratan, serta mekanisme penerimaan. Disimpan sebagai draf lokal perangkat ini agar bisa langsung dilihat pada halaman Kepanitiaan.</p>
+              </div>
+              <a href="../pendaftaran-kepanitiaan.html" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-surface-container-low hover:bg-surface-container border border-surface-container text-xs font-semibold text-on-surface transition-colors min-h-[44px] shrink-0 whitespace-nowrap self-start sm:self-auto">
+                <span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">visibility</span>
+                <span>Pratinjau Kepanitiaan</span>
+              </a>
+            </div>
+
+            <form id="form-ketentuan-kepanitiaan" class="space-y-5">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label for="ket_panitia_judul" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Judul Bagian Kegiatan</label>
+                  <input type="text" id="ket_panitia_judul" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" maxlength="160">
+                </div>
+                <div>
+                  <label for="ket_panitia_periode" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Periode / Tahun Kegiatan</label>
+                  <input type="text" id="ket_panitia_periode" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" maxlength="60" placeholder="Contoh: Periode Berjalan 2026">
+                </div>
+              </div>
+
+              <div>
+                <label for="ket_panitia_deskripsi" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Deskripsi Umum Kepanitiaan</label>
+                <textarea id="ket_panitia_deskripsi" rows="2" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" maxlength="1000"></textarea>
+              </div>
+
+              <div>
+                <label for="ket_panitia_kegiatan" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Daftar Kegiatan (1 baris per kegiatan)</label>
+                <textarea id="ket_panitia_kegiatan" rows="5" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-xs font-mono text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" maxlength="3000"></textarea>
+                <p class="text-[11px] text-secondary mt-1">Format tiap baris: <code>Nama Kegiatan | dibuka/akan-datang | Kategori | Jadwal | Lokasi | Divisi dibutuhkan</code></p>
+              </div>
+
+              <div>
+                <label for="ket_panitia_divisi" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Daftar Divisi / Sie Kepanitiaan (1 baris per divisi)</label>
+                <textarea id="ket_panitia_divisi" rows="5" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-xs font-mono text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" maxlength="3000"></textarea>
+                <p class="text-[11px] text-secondary mt-1">Format tiap baris: <code>Nama Divisi | Deskripsi singkat tugas</code></p>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label for="ket_panitia_persyaratan" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Persyaratan Calon Panitia (1 baris per poin)</label>
+                  <textarea id="ket_panitia_persyaratan" rows="4" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" maxlength="2000"></textarea>
+                </div>
+                <div>
+                  <label for="ket_panitia_pengumuman" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Informasi Mekanisme &amp; Pengumuman</label>
+                  <textarea id="ket_panitia_pengumuman" rows="4" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" maxlength="1000"></textarea>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-3 pt-2">
+                <button type="submit" class="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-full bg-primary hover:bg-primary-container text-on-primary text-sm font-semibold shadow-sm transition-all min-h-[44px] cursor-pointer">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">save</span>
+                  <span>Simpan Draf Ketentuan Kepanitiaan</span>
+                </button>
+                <button type="button" id="btn-reset-ketentuan-panitia" class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-surface-container-low hover:bg-surface-container border border-surface-container text-sm font-semibold text-on-surface min-h-[44px] cursor-pointer">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">restart_alt</span>
+                  <span>Pulihkan Bawaan</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
       </section>
 
       <!-- ================= 7. FAQ ================= -->
@@ -1264,14 +1777,20 @@
 
         <div class="bg-surface-container-lowest rounded-2xl border border-surface-container overflow-hidden shadow-sm">
           <div class="p-4 bg-surface-container-low border-b border-surface-container flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-2" role="group" aria-label="Filter pesan">
-              <button type="button" data-filter-aspirasi="semua" aria-pressed="true" class="px-4 py-1.5 rounded-full text-xs font-semibold border border-surface-container bg-primary text-on-primary cursor-pointer">Semua</button>
-              <button type="button" data-filter-aspirasi="baru" aria-pressed="false" class="px-4 py-1.5 rounded-full text-xs font-semibold border border-surface-container bg-surface-container-lowest text-secondary cursor-pointer">Belum dibaca</button>
+            <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Filter pesan">
+              <button type="button" data-filter-aspirasi="semua" aria-pressed="true" class="px-4 py-1.5 rounded-full text-xs font-semibold border border-surface-container bg-primary text-on-primary cursor-pointer min-h-[44px]">Semua</button>
+              <button type="button" data-filter-aspirasi="baru" aria-pressed="false" class="px-4 py-1.5 rounded-full text-xs font-semibold border border-surface-container bg-surface-container-lowest text-secondary cursor-pointer min-h-[44px]">Belum dibaca</button>
             </div>
-            <button type="button" id="tombol-unduh-excel-aspirasi" class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-semibold bg-surface-container hover:bg-surface-container-high text-on-surface cursor-pointer">
-              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">download</span>
-              <span>Unduh Excel</span>
-            </button>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="admin-table-search">
+                <span class="material-symbols-outlined" aria-hidden="true">search</span>
+                <input type="search" data-cari-tabel="tabel-aspirasi" placeholder="Cari pengirim / pesan..." aria-label="Cari di tabel aspirasi">
+              </div>
+              <button type="button" id="tombol-unduh-excel-aspirasi" class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-semibold bg-surface-container hover:bg-surface-container-high text-on-surface cursor-pointer min-h-[44px]">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">download</span>
+                <span>Unduh Excel</span>
+              </button>
+            </div>
           </div>
           <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Tabel aspirasi">
             <table class="w-full text-left border-collapse text-sm">
@@ -1447,8 +1966,12 @@
       <!-- ================= 9. PENGATURAN WEBSITE ================= -->
       <section id="kelola-pengaturan" class="admin-section">
 
-        <div class="mb-5">
-          <h1 class="text-2xl sm:text-3xl font-bold text-on-surface tracking-tight">Pengaturan website</h1>
+        <div class="mb-6">
+          <div class="flex items-center gap-2 text-xs font-semibold text-primary uppercase tracking-wider mb-1">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">settings</span>
+            <span>Sistem &amp; Pengaturan</span>
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-bold text-on-surface tracking-tight">Pengaturan Website</h1>
           <p class="text-sm text-secondary mt-1">Isian di sini langsung dipakai di beranda, halaman Tentang, Kegiatan, Kontak, dan footer setelah disimpan.</p>
         </div>
 
@@ -1650,9 +2173,13 @@
 
       <section id="kelola-mitra" class="admin-section">
 
-        <div class="mb-5">
+        <div class="mb-6">
+          <div class="flex items-center gap-2 text-xs font-semibold text-primary uppercase tracking-wider mb-1">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">hub</span>
+            <span>Organisasi</span>
+          </div>
           <h1 class="text-2xl sm:text-3xl font-bold text-on-surface tracking-tight">Direktori &amp; Lokasi</h1>
-          <p class="text-sm text-secondary mt-1">Kelola HMPS & HMP, UKM & UKK, lokasi kampus, dan tautan resmi. Data berstatus Tampil akan muncul di halaman website yang sesuai.</p>
+          <p class="text-sm text-secondary mt-1">Kelola HMPS &amp; HMP, UKM &amp; UKK, lokasi kampus, dan tautan resmi. Data berstatus Tampil akan muncul di halaman website yang sesuai.</p>
         </div>
 
         <div id="mitra-info-sql" class="hidden mb-5 p-4 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-900" role="status">
@@ -1753,7 +2280,11 @@
 
       <section id="kelola-lomba" class="admin-section">
 
-        <div class="mb-5">
+        <div class="mb-6">
+          <div class="flex items-center gap-2 text-xs font-semibold text-primary uppercase tracking-wider mb-1">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">emoji_events</span>
+            <span>Konten Website</span>
+          </div>
           <h1 class="text-2xl sm:text-3xl font-bold text-on-surface tracking-tight">Info Lomba</h1>
           <p class="text-sm text-secondary mt-1">Lomba tampil di halaman Info Lomba. Juknis disimpan di Google Drive dan pendaftaran memakai Google Form; di sini cukup menempel tautannya. Bagikan Drive sebagai &quot;Siapa saja yang memiliki link&quot; agar pengunjung bisa mengunduh.</p>
         </div>
@@ -1939,9 +2470,12 @@
   <script src="../js/vendor/xlsx.full.min.js?v=0.20.3"></script>
   <script src="https://cdn.jsdelivr.net/npm/html-docx-js@0.3.1/dist/html-docx.js" integrity="sha384-TtrQp5nveof/QP1+f/OLiEHL3GuOIRyl3IfsGxu5X45VO2vHeT4HRNmQuTR3Ea3w" crossorigin="anonymous"></script>
   <script src="../js/supabaseClient.js?v=5.3"></script>
-  <script src="../js/himpalubi-helpers.js?v=1.8"></script>
+  <script src="../js/himpalubi-helpers.js?v=2.0"></script>
   <script src="../js/public.js?v=8.0"></script>
-  <script src="../js/admin.js?v=7.6"></script>
+  <script src="../js/admin-export.js?v=1.0"></script>
+  <script src="../js/admin.js?v=9.0"></script>
+  <script src="../js/rekrutmen.js?v=2.0"></script>
+  <script src="../js/admin-rekrutmen.js?v=2.0"></script>
   <script>
     (async () => {
       try { pasangToolbarTebalSemua(); } catch (e) { console.error(e); }
@@ -2015,6 +2549,9 @@
 
       try {
         muatTabelPendaftaran();
+        if (typeof inisialisasiManajemenPendaftaranTerpisah === "function") {
+          inisialisasiManajemenPendaftaranTerpisah();
+        }
       } catch (e) { console.error(e); }
 
       try {

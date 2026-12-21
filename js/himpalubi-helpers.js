@@ -1017,6 +1017,55 @@
     };
   }
 
+  const PETA_GRUP_SIDEBAR_ADMIN = {
+    "ringkasan": null,
+    "kelola-anggota": "organisasi",
+    "kelola-struktur": "organisasi",
+    "kelola-mitra": "organisasi",
+    "kelola-pendaftaran": "pendaftaran",
+    "kelola-oprec": "pendaftaran",
+    "kelola-kepanitiaan": "pendaftaran",
+    "kelola-aspirasi": "pendaftaran",
+    "kelola-konten": "konten",
+    "kelola-galeri": "konten",
+    "kelola-lomba": "konten",
+    "kelola-faq": "konten",
+    "kelola-testimoni": "konten",
+    "kelola-pengaturan": "sistem",
+    "kelola-admin": "sistem",
+  };
+
+  function grupSidebarUntukBagian(idBagian) {
+    const key = String(idBagian || "").trim();
+    return Object.prototype.hasOwnProperty.call(PETA_GRUP_SIDEBAR_ADMIN, key)
+      ? PETA_GRUP_SIDEBAR_ADMIN[key]
+      : null;
+  }
+
+  function hitungDistribusiStatusPendaftaran(baris) {
+    const list = Array.isArray(baris) ? baris : [];
+    let menunggu = 0;
+    let diterima = 0;
+    let ditolak = 0;
+    for (const item of list) {
+      const s = String(item?.status || "").trim().toLowerCase();
+      if (s === "diterima") diterima += 1;
+      else if (s === "ditolak") ditolak += 1;
+      else menunggu += 1;
+    }
+    const total = list.length;
+    const persen = (n) => (total > 0 ? Math.round((n / total) * 100) : 0);
+    return {
+      total,
+      menunggu,
+      diterima,
+      ditolak,
+      persenMenunggu: persen(menunggu),
+      persenDiterima: persen(diterima),
+      persenDitolak: persen(ditolak),
+    };
+  }
+
   return {
     DIVISI_STANDAR,
     KOLOM_PENDAFTAR_EXCEL,
@@ -1055,6 +1104,8 @@
     susunBeritaEditorialBeranda,
     apakahViewportDesktopAdmin,
     hitungStatusSidebarAdmin,
+    grupSidebarUntukBagian,
+    hitungDistribusiStatusPendaftaran,
     formatTeksDenganTebalHtml,
     bersihkanPenandaTebal,
     susunBarisTebalDariToken,

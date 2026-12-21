@@ -4,7 +4,7 @@
   class="admin-sidebar"
   aria-label="Navigasi samping admin">
 
-  <!-- 1. FIXED BRAND HEADER -->
+  <!-- 1. Brand Header -->
   <div class="admin-sidebar__header">
     <a href="#ringkasan" data-section="ringkasan" class="admin-sidebar__brand">
       <picture>
@@ -17,7 +17,6 @@
       </div>
     </a>
 
-    <!-- Tombol Sembunyikan Sidebar (Desktop) & Tutup Drawer (Mobile) -->
     <button
       type="button"
       id="tombol-tutup-sidebar"
@@ -29,116 +28,190 @@
     </button>
   </div>
 
-  <!-- 2. SCROLLABLE NAVIGATION MENU -->
+  <!-- 2. Navigasi Akordion Terstruktur (5 Kelompok Logis) -->
   <nav aria-label="Navigasi admin" class="admin-sidebar__nav custom-scrollbar">
 
-    <!-- Grup 1: Utama -->
-    <div>
-      <p class="admin-nav-group-label">Utama</p>
-      <ul class="space-y-1">
-        <li>
-          <a href="#ringkasan" data-section="ringkasan" class="admin-nav-link" aria-current="page">
-            <span class="material-symbols-outlined nav-icon" aria-hidden="true">dashboard</span>
-            <span>Dashboard</span>
-          </a>
-        </li>
-      </ul>
+    <!-- A. Dashboard -->
+    <div class="admin-nav-primary">
+      <a href="#ringkasan" data-section="ringkasan" class="admin-nav-link" aria-current="page">
+        <span class="material-symbols-outlined nav-icon" aria-hidden="true">dashboard</span>
+        <span>Dashboard</span>
+      </a>
     </div>
 
-    <!-- Grup 2: Konten -->
-    <div>
-      <p class="admin-nav-group-label">Konten</p>
-      <ul class="space-y-1">
+    <!-- B. Organisasi -->
+    <div class="admin-nav-accordion" data-nav-group="organisasi">
+      <button
+        type="button"
+        class="admin-nav-accordion__trigger"
+        aria-expanded="false"
+        aria-controls="nav-sub-organisasi"
+        data-nav-toggle="organisasi">
+        <span class="admin-nav-accordion__title">
+          <span class="material-symbols-outlined nav-group-icon" aria-hidden="true">corporate_fare</span>
+          <span>Organisasi</span>
+        </span>
+        <span class="material-symbols-outlined admin-nav-accordion__caret" aria-hidden="true">expand_more</span>
+      </button>
+      <ul id="nav-sub-organisasi" class="admin-nav-accordion__list" hidden>
         <li>
-          <a href="#kelola-konten" data-section="kelola-konten" class="admin-nav-link">
-            <span class="material-symbols-outlined nav-icon" aria-hidden="true">article</span>
-            <span>Kelola Konten</span>
-          </a>
-        </li>
-        <li>
-          <a href="#kelola-galeri" data-section="kelola-galeri" class="admin-nav-link">
-            <span class="material-symbols-outlined nav-icon" aria-hidden="true">photo_library</span>
-            <span>Galeri</span>
-          </a>
-        </li>
-      </ul>
-    </div>
-
-    <!-- Grup 3: Keanggotaan -->
-    <div>
-      <p class="admin-nav-group-label">Keanggotaan</p>
-      <ul class="space-y-1">
-        <li>
-          <a href="#kelola-anggota" data-section="kelola-anggota" class="admin-nav-link">
+          <a href="#kelola-anggota" data-section="kelola-anggota" class="admin-nav-link admin-nav-link--sub">
             <span class="material-symbols-outlined nav-icon" aria-hidden="true">groups</span>
-            <span>Anggota</span>
+            <span>Data Anggota</span>
           </a>
         </li>
         <li>
-          <a href="#kelola-struktur" data-section="kelola-struktur" class="admin-nav-link">
+          <a href="#kelola-struktur" data-section="kelola-struktur" class="admin-nav-link admin-nav-link--sub">
             <span class="material-symbols-outlined nav-icon" aria-hidden="true">account_tree</span>
             <span>Struktur Pengurus</span>
           </a>
         </li>
         <li>
-          <a href="#kelola-pendaftaran" data-section="kelola-pendaftaran" class="admin-nav-link">
-            <span class="material-symbols-outlined nav-icon" aria-hidden="true">how_to_reg</span>
-            <span>Pendaftaran</span>
-          </a>
-        </li>
-        <li>
-          <a href="#kelola-aspirasi" data-section="kelola-aspirasi" class="admin-nav-link">
-            <span class="material-symbols-outlined nav-icon" aria-hidden="true">forum</span>
-            <span class="flex-1">Aspirasi</span>
-            <span id="badge-aspirasi" hidden class="min-w-[20px] h-5 px-1.5 rounded-full bg-primary text-on-primary text-[11px] font-bold flex items-center justify-center" aria-label="pesan belum dibaca"></span>
+          <a href="#kelola-mitra" data-section="kelola-mitra" class="admin-nav-link admin-nav-link--sub">
+            <span class="material-symbols-outlined nav-icon" aria-hidden="true">hub</span>
+            <span>Direktori &amp; Lokasi</span>
           </a>
         </li>
       </ul>
     </div>
 
-    <!-- Grup 4: Organisasi -->
-    <div>
-      <p class="admin-nav-group-label">Organisasi</p>
-      <ul class="space-y-1">
+    <!-- C. Pendaftaran & Rekrutmen (3 Sistem Manajemen Terpisah) -->
+    <div class="admin-nav-accordion" data-nav-group="pendaftaran">
+      <button
+        type="button"
+        class="admin-nav-accordion__trigger"
+        aria-expanded="false"
+        aria-controls="nav-sub-pendaftaran"
+        data-nav-toggle="pendaftaran">
+        <span class="admin-nav-accordion__title">
+          <span class="material-symbols-outlined nav-group-icon" aria-hidden="true">how_to_reg</span>
+          <span>Pendaftaran &amp; Rekrutmen</span>
+        </span>
+        <span class="admin-nav-accordion__meta">
+          <span id="badge-grup-pendaftaran" hidden class="admin-nav-badge" aria-label="tindak lanjut"></span>
+          <span class="material-symbols-outlined admin-nav-accordion__caret" aria-hidden="true">expand_more</span>
+        </span>
+      </button>
+      <ul id="nav-sub-pendaftaran" class="admin-nav-accordion__list" hidden>
         <li>
-          <a href="#kelola-faq" data-section="kelola-faq" class="admin-nav-link">
-            <span class="material-symbols-outlined nav-icon" aria-hidden="true">quiz</span>
-            <span>FAQ</span>
+          <a href="#kelola-pendaftaran" data-section="kelola-pendaftaran" class="admin-nav-link admin-nav-link--sub">
+            <span class="material-symbols-outlined nav-icon" aria-hidden="true">group_add</span>
+            <span class="flex-1">Manajemen Anggota Baru</span>
+            <span id="badge-pendaftar" hidden class="admin-nav-badge" aria-label="pendaftar anggota baru menunggu"></span>
           </a>
         </li>
         <li>
-          <a href="#kelola-testimoni" data-section="kelola-testimoni" class="admin-nav-link">
-            <span class="material-symbols-outlined nav-icon" aria-hidden="true">format_quote</span>
-            <span>Testimoni</span>
+          <a href="#kelola-oprec" data-section="kelola-oprec" class="admin-nav-link admin-nav-link--sub">
+            <span class="material-symbols-outlined nav-icon" aria-hidden="true">badge</span>
+            <span class="flex-1">Manajemen OPREC Pengurus</span>
+            <span id="badge-oprec" hidden class="admin-nav-badge" aria-label="pendaftar oprec menunggu"></span>
           </a>
         </li>
         <li>
-          <a href="#kelola-mitra" data-section="kelola-mitra" class="admin-nav-link">
-            <span class="material-symbols-outlined nav-icon" aria-hidden="true">handshake</span>
-            <span>Direktori &amp; Lokasi</span>
+          <a href="#kelola-kepanitiaan" data-section="kelola-kepanitiaan" class="admin-nav-link admin-nav-link--sub">
+            <span class="material-symbols-outlined nav-icon" aria-hidden="true">event_available</span>
+            <span class="flex-1">Manajemen Kepanitiaan</span>
+            <span id="badge-kepanitiaan" hidden class="admin-nav-badge" aria-label="pendaftar kepanitiaan menunggu"></span>
           </a>
         </li>
         <li>
-          <a href="#kelola-lomba" data-section="kelola-lomba" class="admin-nav-link">
+          <a href="#kelola-aspirasi" data-section="kelola-aspirasi" class="admin-nav-link admin-nav-link--sub">
+            <span class="material-symbols-outlined nav-icon" aria-hidden="true">forum</span>
+            <span class="flex-1">Aspirasi Masuk</span>
+            <span id="badge-aspirasi" hidden class="admin-nav-badge" aria-label="pesan belum dibaca"></span>
+          </a>
+        </li>
+      </ul>
+    </div>
+
+    <!-- D. Konten Website -->
+    <div class="admin-nav-accordion" data-nav-group="konten">
+      <button
+        type="button"
+        class="admin-nav-accordion__trigger"
+        aria-expanded="false"
+        aria-controls="nav-sub-konten"
+        data-nav-toggle="konten">
+        <span class="admin-nav-accordion__title">
+          <span class="material-symbols-outlined nav-group-icon" aria-hidden="true">article</span>
+          <span>Konten Website</span>
+        </span>
+        <span class="material-symbols-outlined admin-nav-accordion__caret" aria-hidden="true">expand_more</span>
+      </button>
+      <ul id="nav-sub-konten" class="admin-nav-accordion__list" hidden>
+        <li>
+          <a href="#kelola-konten" data-section="kelola-konten" data-open-tab="tab-berita" class="admin-nav-link admin-nav-link--sub">
+            <span class="material-symbols-outlined nav-icon" aria-hidden="true">newspaper</span>
+            <span>Berita &amp; Artikel</span>
+          </a>
+        </li>
+        <li>
+          <a href="#kelola-konten" data-section="kelola-konten" data-open-tab="tab-kegiatan" class="admin-nav-link admin-nav-link--sub">
+            <span class="material-symbols-outlined nav-icon" aria-hidden="true">event</span>
+            <span>Kegiatan</span>
+          </a>
+        </li>
+        <li>
+          <a href="#kelola-konten" data-section="kelola-konten" data-open-tab="tab-program" class="admin-nav-link admin-nav-link--sub">
+            <span class="material-symbols-outlined nav-icon" aria-hidden="true">checklist</span>
+            <span>Program Kerja</span>
+          </a>
+        </li>
+        <li>
+          <a href="#kelola-galeri" data-section="kelola-galeri" class="admin-nav-link admin-nav-link--sub">
+            <span class="material-symbols-outlined nav-icon" aria-hidden="true">photo_library</span>
+            <span>Galeri Dokumentasi</span>
+          </a>
+        </li>
+        <li>
+          <a href="#kelola-lomba" data-section="kelola-lomba" class="admin-nav-link admin-nav-link--sub">
             <span class="material-symbols-outlined nav-icon" aria-hidden="true">emoji_events</span>
             <span>Info Lomba</span>
           </a>
         </li>
         <li>
-          <a href="#kelola-pengaturan" data-section="kelola-pengaturan" class="admin-nav-link">
-            <span class="material-symbols-outlined nav-icon" aria-hidden="true">settings</span>
-            <span>Pengaturan</span>
+          <a href="#kelola-faq" data-section="kelola-faq" class="admin-nav-link admin-nav-link--sub">
+            <span class="material-symbols-outlined nav-icon" aria-hidden="true">quiz</span>
+            <span>Tanya Jawab (FAQ)</span>
+          </a>
+        </li>
+        <li>
+          <a href="#kelola-testimoni" data-section="kelola-testimoni" class="admin-nav-link admin-nav-link--sub">
+            <span class="material-symbols-outlined nav-icon" aria-hidden="true">format_quote</span>
+            <span>Testimoni</span>
           </a>
         </li>
       </ul>
     </div>
 
-    <!-- Dynamic Slot untuk Menu Admin Utama -->
-    <div id="grup-admin-slot"></div>
+    <!-- E. Sistem & Pengaturan -->
+    <div class="admin-nav-accordion" data-nav-group="sistem">
+      <button
+        type="button"
+        class="admin-nav-accordion__trigger"
+        aria-expanded="false"
+        aria-controls="nav-sub-sistem"
+        data-nav-toggle="sistem">
+        <span class="admin-nav-accordion__title">
+          <span class="material-symbols-outlined nav-group-icon" aria-hidden="true">settings</span>
+          <span>Sistem &amp; Pengaturan</span>
+        </span>
+        <span class="material-symbols-outlined admin-nav-accordion__caret" aria-hidden="true">expand_more</span>
+      </button>
+      <ul id="nav-sub-sistem" class="admin-nav-accordion__list" hidden>
+        <li>
+          <a href="#kelola-pengaturan" data-section="kelola-pengaturan" class="admin-nav-link admin-nav-link--sub">
+            <span class="material-symbols-outlined nav-icon" aria-hidden="true">tune</span>
+            <span>Pengaturan Website</span>
+          </a>
+        </li>
+        <li id="grup-admin-slot" class="contents"></li>
+      </ul>
+    </div>
 
   </nav>
 
-  <!-- 3. FOOTER SIDEBAR: Akses cepat ke website publik -->
+  <!-- 3. Footer Sidebar: satu pintasan jelas ke website publik -->
   <div class="admin-sidebar__footer">
     <a href="../index.html" target="_blank" rel="noopener noreferrer" class="admin-sidebar__web-link">
       <span class="flex items-center gap-2">

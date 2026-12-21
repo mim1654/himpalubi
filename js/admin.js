@@ -1364,17 +1364,10 @@ async function renderKelolaAdminJikaUtama() {
   const navSlot = document.getElementById("grup-admin-slot");
   if (navSlot) {
     navSlot.innerHTML = `
-      <div>
-        <p class="admin-nav-group-label">Admin Utama</p>
-        <ul class="space-y-1">
-          <li>
-            <a href="#kelola-admin" data-section="kelola-admin" class="admin-nav-link">
-              <span class="material-symbols-outlined nav-icon" aria-hidden="true">admin_panel_settings</span>
-              <span>Kelola Admin</span>
-            </a>
-          </li>
-        </ul>
-      </div>
+      <a href="#kelola-admin" data-section="kelola-admin" class="admin-nav-link admin-nav-link--sub">
+        <span class="material-symbols-outlined nav-icon" aria-hidden="true">admin_panel_settings</span>
+        <span>Hak Akses Admin</span>
+      </a>
     `;
   }
 
@@ -2320,10 +2313,13 @@ const KOLOM_PENDAFTAR_EXCEL = (typeof HimpalubiHelpers !== "undefined" && Himpal
 async function unduhPendaftarExcel() {
   const tombol = document.getElementById("tombol-unduh-excel-pendaftar");
   const status = document.getElementById("pilih-status-unduh-pendaftar")?.value || "semua";
+  const verifikasi = document.getElementById("pilih-verifikasi-pendaftar")?.value || "semua";
+  const kataCari = document.querySelector('input[data-cari-tabel="tabel-pendaftaran"]')?.value.trim().toLowerCase() || "";
   const inputAngkatan = document.getElementById("pilih-angkatan-unduh-pendaftar")?.value.trim() || "";
   const angkatanKetik = inputAngkatan.replace(/^angkatan\s+/i, "").trim();
   const angkatanPilih = !angkatanKetik || /^semua(?:\s+angkatan)?$/i.test(angkatanKetik) ? "semua" : angkatanKetik;
   if (typeof XLSX === "undefined") { tampilkanToast("Pustaka Excel belum termuat. Muat ulang halaman.", "gagal"); return; }
+  const amanFormula = (v) => (typeof HimpalubiExport !== "undefined" && HimpalubiExport.netralisasiFormula) ? HimpalubiExport.netralisasiFormula(v) : v;
   const teksAsal = tombol ? tombol.innerHTML : "";
   if (tombol) { tombol.disabled = true; tombol.querySelector("span:last-child").textContent = "Menyiapkan..."; }
   try {
@@ -2331,19 +2327,34 @@ async function unduhPendaftarExcel() {
     if (error) throw error;
     const semua = data || [];
     let baris = semua.map(p => ({
-      Nama: p.nama, NIM: p.nim || "", "Program Studi": p.program_studi || "",
-      Angkatan: String(p.angkatan || "").trim(), "No. WhatsApp": p.no_wa || "", Email: p.email || "",
-      "Tempat Lahir": p.tempat_lahir || "", "Tanggal Lahir": p.tanggal_lahir || "", "Alasan Bergabung": p.alasan || "",
-      Status: p.status, "Waktu Daftar (WIB)": tanggalWib(p.created_at),
+      Nama: amanFormula(p.nama), NIM: amanFormula(p.nim || ""), "Program Studi": amanFormula(p.program_studi || ""),
+      Angkatan: amanFormula(String(p.angkatan || "").trim()),
+      Periode: amanFormula(p.periode || p.angkatan || ""),
+      "No. WhatsApp": amanFormula(p.no_wa || ""), Email: amanFormula(p.email || ""),
+      "Tempat Lahir": amanFormula(p.tempat_lahir || ""), "Tanggal Lahir": amanFormula(p.tanggal_lahir || ""),
+      "Alasan Bergabung": amanFormula(p.alasan || ""),
+      Status: p.status || "Menunggu",
+      "Verifikasi Admin": p.verifikasi_admin || "Belum Diverifikasi",
+      "Catatan Admin": amanFormula(p.catatan_admin || ""),
+      "Waktu Daftar (WIB)": tanggalWib(p.created_at),
       "Persetujuan Data (WIB)": tanggalWib(p.setuju_pada), "ID Pendaftar": p.id,
+      _cariRaw: [p.nama, p.nim, p.program_studi, p.email, p.no_wa, p.angkatan, p.periode, p.status].join(" ").toLowerCase(),
     }));
     if (status !== "semua") baris = baris.filter(r => r.Status === status);
-    if (angkatanPilih !== "semua") baris = baris.filter(r => (r.Angkatan || "Tanpa angkatan") === angkatanPilih);
+    if (verifikasi !== "semua") baris = baris.filter(r => r["Verifikasi Admin"] === verifikasi);
+    if (angkatanPilih !== "semua") baris = baris.filter(r => (String(r.Angkatan || "").replace(/^'/, "") || "Tanpa angkatan") === angkatanPilih);
+    if (kataCari) baris = baris.filter(r => r._cariRaw.includes(kataCari));
+    baris = baris.map(({ _cariRaw, ...rest }) => rest);
     if (!baris.length) { tampilkanToast("Tidak ada data pendaftar untuk diunduh.", "gagal"); return; }
     const wb = XLSX.utils.book_new(), dipakai = new Set();
+    const kolomEkspor = [...KOLOM_PENDAFTAR_EXCEL, "Periode", "Verifikasi Admin", "Catatan Admin"]
+      .filter((k, idx, arr) => arr.indexOf(k) === idx);
     const sheets = (typeof HimpalubiHelpers !== "undefined" && HimpalubiHelpers.siapkanSheetPendaftar)
-      ? HimpalubiHelpers.siapkanSheetPendaftar(baris, angkatanPilih)
-      : [{ nama: angkatanPilih === "semua" ? "Semua Pendaftar" : angkatanPilih, kolom: KOLOM_PENDAFTAR_EXCEL, baris, bernomor: true }];
+      ? HimpalubiHelpers.siapkanSheetPendaftar(baris, angkatanPilih).map(s => ({
+        ...s,
+        kolom: [...s.kolom, "Periode", "Verifikasi Admin", "Catatan Admin"].filter((k, idx, arr) => arr.indexOf(k) === idx),
+      }))
+      : [{ nama: angkatanPilih === "semua" ? "Semua Pendaftar" : angkatanPilih, kolom: kolomEkspor, baris, bernomor: true }];
     sheets.forEach(s => tambahSheetExcel(wb, s.nama, s.kolom, s.baris, dipakai, s.bernomor));
     const bagian = [status !== "semua" ? status.toLowerCase() : null, angkatanPilih !== "semua" ? "angkatan-" + angkatanPilih.replace(/[^\w-]+/g, "-") : null].filter(Boolean).join("-");
     XLSX.writeFile(wb, `data-pendaftar-himpalubi${bagian ? "-" + bagian : ""}-${tanggalHariIni()}.xlsx`);
@@ -2655,104 +2666,158 @@ const adminSidebarTemplate = `
   </div>
 
   <nav aria-label="Navigasi admin" class="admin-sidebar__nav custom-scrollbar">
-    <div>
-      <p class="admin-nav-group-label">Utama</p>
-      <ul class="space-y-1">
-        <li>
-          <a href="#ringkasan" data-section="ringkasan" class="admin-nav-link" aria-current="page">
-            <span class="material-symbols-outlined nav-icon" aria-hidden="true">dashboard</span>
-            <span>Dashboard</span>
-          </a>
-        </li>
-      </ul>
+    <div class="admin-nav-primary">
+      <a href="#ringkasan" data-section="ringkasan" class="admin-nav-link" aria-current="page">
+        <span class="material-symbols-outlined nav-icon" aria-hidden="true">dashboard</span>
+        <span>Dashboard</span>
+      </a>
     </div>
 
-    <div>
-      <p class="admin-nav-group-label">Konten</p>
-      <ul class="space-y-1">
+    <div class="admin-nav-accordion" data-nav-group="organisasi">
+      <button type="button" class="admin-nav-accordion__trigger" aria-expanded="false" aria-controls="nav-sub-organisasi" data-nav-toggle="organisasi">
+        <span class="admin-nav-accordion__title">
+          <span class="material-symbols-outlined nav-group-icon" aria-hidden="true">corporate_fare</span>
+          <span>Organisasi</span>
+        </span>
+        <span class="material-symbols-outlined admin-nav-accordion__caret" aria-hidden="true">expand_more</span>
+      </button>
+      <ul id="nav-sub-organisasi" class="admin-nav-accordion__list" hidden>
         <li>
-          <a href="#kelola-konten" data-section="kelola-konten" class="admin-nav-link">
-            <span class="material-symbols-outlined nav-icon" aria-hidden="true">article</span>
-            <span>Kelola Konten</span>
-          </a>
-        </li>
-        <li>
-          <a href="#kelola-galeri" data-section="kelola-galeri" class="admin-nav-link">
-            <span class="material-symbols-outlined nav-icon" aria-hidden="true">photo_library</span>
-            <span>Galeri</span>
-          </a>
-        </li>
-      </ul>
-    </div>
-
-    <div>
-      <p class="admin-nav-group-label">Keanggotaan</p>
-      <ul class="space-y-1">
-        <li>
-          <a href="#kelola-anggota" data-section="kelola-anggota" class="admin-nav-link">
+          <a href="#kelola-anggota" data-section="kelola-anggota" class="admin-nav-link admin-nav-link--sub">
             <span class="material-symbols-outlined nav-icon" aria-hidden="true">groups</span>
-            <span>Anggota</span>
+            <span>Data Anggota</span>
           </a>
         </li>
         <li>
-          <a href="#kelola-struktur" data-section="kelola-struktur" class="admin-nav-link">
+          <a href="#kelola-struktur" data-section="kelola-struktur" class="admin-nav-link admin-nav-link--sub">
             <span class="material-symbols-outlined nav-icon" aria-hidden="true">account_tree</span>
             <span>Struktur Pengurus</span>
           </a>
         </li>
         <li>
-          <a href="#kelola-pendaftaran" data-section="kelola-pendaftaran" class="admin-nav-link">
-            <span class="material-symbols-outlined nav-icon" aria-hidden="true">how_to_reg</span>
-            <span>Pendaftaran</span>
-          </a>
-        </li>
-        <li>
-          <a href="#kelola-aspirasi" data-section="kelola-aspirasi" class="admin-nav-link">
-            <span class="material-symbols-outlined nav-icon" aria-hidden="true">forum</span>
-            <span class="flex-1">Aspirasi</span>
-            <span id="badge-aspirasi" hidden class="min-w-[20px] h-5 px-1.5 rounded-full bg-primary text-on-primary text-[11px] font-bold flex items-center justify-center" aria-label="pesan belum dibaca"></span>
+          <a href="#kelola-mitra" data-section="kelola-mitra" class="admin-nav-link admin-nav-link--sub">
+            <span class="material-symbols-outlined nav-icon" aria-hidden="true">hub</span>
+            <span>Direktori &amp; Lokasi</span>
           </a>
         </li>
       </ul>
     </div>
 
-    <div>
-      <p class="admin-nav-group-label">Organisasi</p>
-      <ul class="space-y-1">
+    <div class="admin-nav-accordion" data-nav-group="pendaftaran">
+      <button type="button" class="admin-nav-accordion__trigger" aria-expanded="false" aria-controls="nav-sub-pendaftaran" data-nav-toggle="pendaftaran">
+        <span class="admin-nav-accordion__title">
+          <span class="material-symbols-outlined nav-group-icon" aria-hidden="true">how_to_reg</span>
+          <span>Pendaftaran &amp; Rekrutmen</span>
+        </span>
+        <span class="admin-nav-accordion__meta">
+          <span id="badge-grup-pendaftaran" hidden class="admin-nav-badge" aria-label="tindak lanjut"></span>
+          <span class="material-symbols-outlined admin-nav-accordion__caret" aria-hidden="true">expand_more</span>
+        </span>
+      </button>
+      <ul id="nav-sub-pendaftaran" class="admin-nav-accordion__list" hidden>
         <li>
-          <a href="#kelola-faq" data-section="kelola-faq" class="admin-nav-link">
-            <span class="material-symbols-outlined nav-icon" aria-hidden="true">quiz</span>
-            <span>FAQ</span>
+          <a href="#kelola-pendaftaran" data-section="kelola-pendaftaran" class="admin-nav-link admin-nav-link--sub">
+            <span class="material-symbols-outlined nav-icon" aria-hidden="true">group_add</span>
+            <span class="flex-1">Manajemen Anggota Baru</span>
+            <span id="badge-pendaftar" hidden class="admin-nav-badge" aria-label="pendaftar anggota baru menunggu"></span>
           </a>
         </li>
         <li>
-          <a href="#kelola-testimoni" data-section="kelola-testimoni" class="admin-nav-link">
-            <span class="material-symbols-outlined nav-icon" aria-hidden="true">format_quote</span>
-            <span>Testimoni</span>
+          <a href="#kelola-oprec" data-section="kelola-oprec" class="admin-nav-link admin-nav-link--sub">
+            <span class="material-symbols-outlined nav-icon" aria-hidden="true">badge</span>
+            <span class="flex-1">Manajemen OPREC Pengurus</span>
+            <span id="badge-oprec" hidden class="admin-nav-badge" aria-label="pendaftar oprec menunggu"></span>
           </a>
         </li>
         <li>
-          <a href="#kelola-mitra" data-section="kelola-mitra" class="admin-nav-link">
-            <span class="material-symbols-outlined nav-icon" aria-hidden="true">handshake</span>
-            <span>Direktori &amp; Lokasi</span>
+          <a href="#kelola-kepanitiaan" data-section="kelola-kepanitiaan" class="admin-nav-link admin-nav-link--sub">
+            <span class="material-symbols-outlined nav-icon" aria-hidden="true">event_available</span>
+            <span class="flex-1">Manajemen Kepanitiaan</span>
+            <span id="badge-kepanitiaan" hidden class="admin-nav-badge" aria-label="pendaftar kepanitiaan menunggu"></span>
           </a>
         </li>
         <li>
-          <a href="#kelola-lomba" data-section="kelola-lomba" class="admin-nav-link">
+          <a href="#kelola-aspirasi" data-section="kelola-aspirasi" class="admin-nav-link admin-nav-link--sub">
+            <span class="material-symbols-outlined nav-icon" aria-hidden="true">forum</span>
+            <span class="flex-1">Aspirasi Masuk</span>
+            <span id="badge-aspirasi" hidden class="admin-nav-badge" aria-label="pesan belum dibaca"></span>
+          </a>
+        </li>
+      </ul>
+    </div>
+
+    <div class="admin-nav-accordion" data-nav-group="konten">
+      <button type="button" class="admin-nav-accordion__trigger" aria-expanded="false" aria-controls="nav-sub-konten" data-nav-toggle="konten">
+        <span class="admin-nav-accordion__title">
+          <span class="material-symbols-outlined nav-group-icon" aria-hidden="true">article</span>
+          <span>Konten Website</span>
+        </span>
+        <span class="material-symbols-outlined admin-nav-accordion__caret" aria-hidden="true">expand_more</span>
+      </button>
+      <ul id="nav-sub-konten" class="admin-nav-accordion__list" hidden>
+        <li>
+          <a href="#kelola-konten" data-section="kelola-konten" data-open-tab="tab-berita" class="admin-nav-link admin-nav-link--sub">
+            <span class="material-symbols-outlined nav-icon" aria-hidden="true">newspaper</span>
+            <span>Berita &amp; Artikel</span>
+          </a>
+        </li>
+        <li>
+          <a href="#kelola-konten" data-section="kelola-konten" data-open-tab="tab-kegiatan" class="admin-nav-link admin-nav-link--sub">
+            <span class="material-symbols-outlined nav-icon" aria-hidden="true">event</span>
+            <span>Kegiatan</span>
+          </a>
+        </li>
+        <li>
+          <a href="#kelola-konten" data-section="kelola-konten" data-open-tab="tab-program" class="admin-nav-link admin-nav-link--sub">
+            <span class="material-symbols-outlined nav-icon" aria-hidden="true">checklist</span>
+            <span>Program Kerja</span>
+          </a>
+        </li>
+        <li>
+          <a href="#kelola-galeri" data-section="kelola-galeri" class="admin-nav-link admin-nav-link--sub">
+            <span class="material-symbols-outlined nav-icon" aria-hidden="true">photo_library</span>
+            <span>Galeri Dokumentasi</span>
+          </a>
+        </li>
+        <li>
+          <a href="#kelola-lomba" data-section="kelola-lomba" class="admin-nav-link admin-nav-link--sub">
             <span class="material-symbols-outlined nav-icon" aria-hidden="true">emoji_events</span>
             <span>Info Lomba</span>
           </a>
         </li>
         <li>
-          <a href="#kelola-pengaturan" data-section="kelola-pengaturan" class="admin-nav-link">
-            <span class="material-symbols-outlined nav-icon" aria-hidden="true">settings</span>
-            <span>Pengaturan</span>
+          <a href="#kelola-faq" data-section="kelola-faq" class="admin-nav-link admin-nav-link--sub">
+            <span class="material-symbols-outlined nav-icon" aria-hidden="true">quiz</span>
+            <span>Tanya Jawab (FAQ)</span>
+          </a>
+        </li>
+        <li>
+          <a href="#kelola-testimoni" data-section="kelola-testimoni" class="admin-nav-link admin-nav-link--sub">
+            <span class="material-symbols-outlined nav-icon" aria-hidden="true">format_quote</span>
+            <span>Testimoni</span>
           </a>
         </li>
       </ul>
     </div>
 
-    <div id="grup-admin-slot"></div>
+    <div class="admin-nav-accordion" data-nav-group="sistem">
+      <button type="button" class="admin-nav-accordion__trigger" aria-expanded="false" aria-controls="nav-sub-sistem" data-nav-toggle="sistem">
+        <span class="admin-nav-accordion__title">
+          <span class="material-symbols-outlined nav-group-icon" aria-hidden="true">settings</span>
+          <span>Sistem &amp; Pengaturan</span>
+        </span>
+        <span class="material-symbols-outlined admin-nav-accordion__caret" aria-hidden="true">expand_more</span>
+      </button>
+      <ul id="nav-sub-sistem" class="admin-nav-accordion__list" hidden>
+        <li>
+          <a href="#kelola-pengaturan" data-section="kelola-pengaturan" class="admin-nav-link admin-nav-link--sub">
+            <span class="material-symbols-outlined nav-icon" aria-hidden="true">tune</span>
+            <span>Pengaturan Website</span>
+          </a>
+        </li>
+        <li id="grup-admin-slot" class="contents"></li>
+      </ul>
+    </div>
   </nav>
 
   <div class="admin-sidebar__footer">
@@ -2807,16 +2872,6 @@ const adminNavbarTemplate = `
   </div>
 
   <div class="flex items-center gap-2 flex-shrink-0">
-    <a
-      href="../index.html"
-      target="_blank"
-      rel="noopener noreferrer"
-      class="hidden md:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-surface-container-low hover:bg-primary-fixed text-xs font-semibold text-on-surface hover:text-primary border border-surface-container transition-colors min-h-[44px]"
-      title="Buka halaman publik di tab baru">
-      <span class="material-symbols-outlined text-[16px]" aria-hidden="true">open_in_new</span>
-      <span>Lihat Web</span>
-    </a>
-
     <div class="relative" id="container-profil-navbar">
       <button
         type="button"
@@ -3199,7 +3254,7 @@ async function muatKomponenAdmin() {
 
   if (sidebarSlot && !sidebarSlot.hasChildNodes()) {
     try {
-      const res = await fetch("partials/sidebar.html?v=7.1");
+      const res = await fetch("partials/sidebar.html?v=9.0");
       if (res.ok) {
         sidebarSlot.innerHTML = await res.text();
       } else {
@@ -3212,7 +3267,7 @@ async function muatKomponenAdmin() {
 
   if (navbarSlot && !navbarSlot.hasChildNodes()) {
     try {
-      const res = await fetch("partials/navbar.html?v=7.1");
+      const res = await fetch("partials/navbar.html?v=8.0");
       if (res.ok) {
         navbarSlot.innerHTML = await res.text();
       } else {
@@ -3236,6 +3291,8 @@ async function muatKomponenAdmin() {
   }
 
   pasangNavigasiTab();
+  pasangAkordionSidebar();
+  pasangPencarianTabelAdmin();
   pasangDrawerMobile();
   pasangSubTab();
   pasangDropdownProfil();
@@ -3249,7 +3306,9 @@ const judulSeksiAdmin = {
   "kelola-galeri": "Galeri Dokumentasi",
   "kelola-anggota": "Manajemen Data Anggota",
   "kelola-struktur": "Struktur Pengurus Organisasi",
-  "kelola-pendaftaran": "Pendaftaran Calon Anggota",
+  "kelola-pendaftaran": "Manajemen Anggota Baru",
+  "kelola-oprec": "Manajemen OPREC Pengurus",
+  "kelola-kepanitiaan": "Manajemen Kepanitiaan",
   "kelola-aspirasi": "Aspirasi & Pesan Masuk",
   "kelola-faq": "Tanya Jawab (FAQ)",
   "kelola-testimoni": "Testimoni Sivitas",
@@ -3259,7 +3318,131 @@ const judulSeksiAdmin = {
   "kelola-admin": "Kelola Hak Akses Admin"
 };
 
-function tampilkanBagianAdmin(idBagian) {
+function aktifkanSubTabDalamSeksi(sectionEl, tabTargetId) {
+  if (!sectionEl || !tabTargetId) return;
+  const tabBtn = sectionEl.querySelector(`.tab-btn[data-tab-target="${tabTargetId}"]`);
+  if (!tabBtn) return;
+  const tabSwitch = tabBtn.closest(".tab-switch") || sectionEl;
+  tabSwitch.querySelectorAll(".tab-btn").forEach(btn => {
+    const isAktif = btn === tabBtn;
+    btn.classList.toggle("aktif", isAktif);
+    btn.setAttribute("aria-selected", isAktif ? "true" : "false");
+  });
+  sectionEl.querySelectorAll(".tab-panel").forEach(panel => {
+    const isTarget = panel.id === tabTargetId;
+    panel.hidden = !isTarget;
+    panel.classList.toggle("aktif", isTarget);
+  });
+}
+
+function cariGrupSidebarUntukBagian(idBagian) {
+  if (typeof HimpalubiHelpers !== "undefined" && HimpalubiHelpers.grupSidebarUntukBagian) {
+    return HimpalubiHelpers.grupSidebarUntukBagian(idBagian);
+  }
+  const peta = {
+    "kelola-anggota": "organisasi",
+    "kelola-struktur": "organisasi",
+    "kelola-mitra": "organisasi",
+    "kelola-pendaftaran": "pendaftaran",
+    "kelola-oprec": "pendaftaran",
+    "kelola-kepanitiaan": "pendaftaran",
+    "kelola-aspirasi": "pendaftaran",
+    "kelola-konten": "konten",
+    "kelola-galeri": "konten",
+    "kelola-lomba": "konten",
+    "kelola-faq": "konten",
+    "kelola-testimoni": "konten",
+    "kelola-pengaturan": "sistem",
+    "kelola-admin": "sistem",
+  };
+  return peta[idBagian] || null;
+}
+
+function aturGrupSidebarTerbuka(namaGrup, terbuka) {
+  const grup = document.querySelector(`.admin-nav-accordion[data-nav-group="${namaGrup}"]`);
+  if (!grup) return;
+  const trigger = grup.querySelector(".admin-nav-accordion__trigger");
+  const list = grup.querySelector(".admin-nav-accordion__list");
+  if (trigger) trigger.setAttribute("aria-expanded", terbuka ? "true" : "false");
+  if (list) list.hidden = !terbuka;
+}
+
+function sinkronkanAkordionSidebar(idBagian, tabTargetId) {
+  const grupAktif = cariGrupSidebarUntukBagian(idBagian);
+  document.querySelectorAll(".admin-nav-accordion").forEach(grup => {
+    const nama = grup.dataset.navGroup;
+    const aktif = nama === grupAktif;
+    grup.classList.toggle("has-active", aktif);
+    if (aktif) aturGrupSidebarTerbuka(nama, true);
+  });
+
+  if (tabTargetId) {
+    document.querySelectorAll(".admin-sidebar a[data-section]").forEach(l => {
+      if (l.dataset.section === idBagian) {
+        if (l.dataset.openTab) {
+          if (l.dataset.openTab === tabTargetId) l.setAttribute("aria-current", "page");
+          else l.removeAttribute("aria-current");
+        }
+      }
+    });
+  }
+}
+
+function pasangAkordionSidebar() {
+  if (window._akordionSidebarTerpasang) return;
+  window._akordionSidebarTerpasang = true;
+
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest(".admin-nav-accordion__trigger[data-nav-toggle]");
+    if (!btn) return;
+    e.preventDefault();
+    const nama = btn.dataset.navToggle;
+    const sedangTerbuka = btn.getAttribute("aria-expanded") === "true";
+    aturGrupSidebarTerbuka(nama, !sedangTerbuka);
+  });
+}
+
+function pasangPencarianTabelAdmin() {
+  if (window._pencarianTabelTerpasang) return;
+  window._pencarianTabelTerpasang = true;
+
+  document.addEventListener("input", (e) => {
+    const input = e.target.closest("input[data-cari-tabel]");
+    if (!input) return;
+    const tbody = document.getElementById(input.dataset.cariTabel);
+    if (!tbody) return;
+    const kata = input.value.trim().toLowerCase();
+    const baris = Array.from(tbody.querySelectorAll("tr"));
+    let tampil = 0;
+
+    baris.forEach(tr => {
+      if (tr.classList.contains("baris-kosong-cari")) return;
+      const cocok = !kata || tr.textContent.toLowerCase().includes(kata);
+      tr.hidden = !cocok;
+      if (cocok) tampil += 1;
+    });
+
+    let infoKosong = tbody.querySelector("tr.baris-kosong-cari");
+    if (kata && tampil === 0) {
+      if (!infoKosong) {
+        const jmlKolom = tbody.closest("table")?.querySelectorAll("thead th").length || 4;
+        infoKosong = document.createElement("tr");
+        infoKosong.className = "baris-kosong-cari";
+        const td = document.createElement("td");
+        td.colSpan = jmlKolom;
+        td.className = "py-6 px-4 text-center text-xs text-secondary";
+        td.textContent = "Tidak ada data yang cocok pada halaman ini.";
+        infoKosong.appendChild(td);
+        tbody.appendChild(infoKosong);
+      }
+      infoKosong.hidden = false;
+    } else if (infoKosong) {
+      infoKosong.remove();
+    }
+  });
+}
+
+function tampilkanBagianAdmin(idBagian, tabTargetId) {
   if (!idBagian) return;
   const targetSection = document.getElementById(idBagian);
   if (!targetSection) return;
@@ -3267,14 +3450,26 @@ function tampilkanBagianAdmin(idBagian) {
   const sections = document.querySelectorAll(".admin-section");
   sections.forEach(s => s.classList.toggle("aktif", s.id === idBagian));
 
+  let tabAktif = tabTargetId || "";
+  if (!tabAktif) {
+    const btnAktif = targetSection.querySelector(".tab-btn.aktif[data-tab-target]");
+    if (btnAktif) tabAktif = btnAktif.dataset.tabTarget;
+  } else {
+    aktifkanSubTabDalamSeksi(targetSection, tabAktif);
+  }
+
   const allNavLinks = document.querySelectorAll("a[data-section]");
   allNavLinks.forEach(l => {
-    if (l.dataset.section === idBagian) {
+    const cocokBagian = l.dataset.section === idBagian;
+    const cocokTab = !l.dataset.openTab || !tabAktif || l.dataset.openTab === tabAktif;
+    if (cocokBagian && cocokTab) {
       l.setAttribute("aria-current", "page");
     } else {
       l.removeAttribute("aria-current");
     }
   });
+
+  sinkronkanAkordionSidebar(idBagian, tabAktif);
 
   const titleEl = document.getElementById("admin-navbar-title");
   if (titleEl && judulSeksiAdmin[idBagian]) {
@@ -3284,6 +3479,13 @@ function tampilkanBagianAdmin(idBagian) {
   window.scrollTo({ top: 0, behavior: "instant" });
   if (window.location.hash !== `#${idBagian}`) {
     history.replaceState(null, "", `#${idBagian}`);
+  }
+  if (idBagian === "kelola-oprec" && typeof window.muatTabelOprec === "function") {
+    void window.muatTabelOprec();
+  } else if (idBagian === "kelola-kepanitiaan" && typeof window.muatTabelKepanitiaan === "function") {
+    void window.muatTabelKepanitiaan();
+  } else if (idBagian === "ringkasan" && typeof window.muatRingkasanPendaftaranGabungan === "function") {
+    void window.muatRingkasanPendaftaranGabungan();
   }
   tutupDrawerMobile();
 }
@@ -3302,7 +3504,7 @@ function pasangNavigasiTab() {
     const link = e.target.closest("a[data-section]");
     if (link && link.dataset.section) {
       e.preventDefault();
-      tampilkanBagianAdmin(link.dataset.section);
+      tampilkanBagianAdmin(link.dataset.section, link.dataset.openTab || "");
     }
   });
 
@@ -3475,31 +3677,99 @@ if (typeof document !== "undefined") {
 }
 
 // ================= DASHBOARD: RINGKASAN =================
+function perbaruiBadgeSidebarPendaftaran(pendaftarMenunggu, aspirasiBaru) {
+  const badgeP = document.getElementById("badge-pendaftar");
+  if (badgeP) {
+    const n = Number(pendaftarMenunggu) || 0;
+    badgeP.textContent = n > 99 ? "99+" : String(n);
+    badgeP.hidden = n <= 0;
+  }
+  const badgeGrup = document.getElementById("badge-grup-pendaftaran");
+  if (badgeGrup) {
+    const total = (Number(pendaftarMenunggu) || 0) + (Number(aspirasiBaru) || 0);
+    badgeGrup.textContent = total > 99 ? "99+" : String(total);
+    badgeGrup.hidden = total <= 0;
+  }
+}
+
 async function muatRingkasan() {
-  ["jumlah-anggota", "jumlah-pengurus", "jumlah-berita", "jumlah-kegiatan", "jumlah-pendaftar"].forEach(id => {
+  ["jumlah-anggota", "jumlah-pengurus", "jumlah-berita", "jumlah-kegiatan", "jumlah-pendaftar", "jumlah-aspirasi-baru", "jumlah-proker", "jumlah-galeri"].forEach(id => {
     const el = document.getElementById(id);
-    if (el) setAdminLoadingState(el, `<span class="skeleton skeleton-text" style="width:2em; height:1.5rem; display:inline-block;"></span>`, "Sedang memuat data");
+    if (el) setAdminLoadingState(el, `<span class="skeleton skeleton-text" style="width:2em; height:1.25rem; display:inline-block;"></span>`, "Sedang memuat data");
   });
   const elTerbaruAwal = document.getElementById("pendaftar-terbaru");
   if (elTerbaruAwal) setAdminLoadingState(elTerbaruAwal, skeletonBarisTabel(3, 3), "Sedang memuat data");
 
-  const [anggota, pengurus, berita, kegiatan, pendaftar] = await Promise.all([
+  const [anggota, pengurus, berita, kegiatan, pendaftar, aspirasi, proker, galeri, pengaturanRes] = await Promise.all([
     supabaseClient.from("anggota").select("id", { count: "exact", head: true }).eq("kategori", "Anggota").eq("status", "Aktif"),
     supabaseClient.from("kepengurusan").select("anggota_id").eq("aktif", true),
     supabaseClient.from("berita").select("id", { count: "exact", head: true }).eq("kategori", "Berita"),
     supabaseClient.from("berita").select("id", { count: "exact", head: true }).eq("kategori", "Kegiatan"),
     supabaseClient.from("pendaftaran").select("id", { count: "exact", head: true }).eq("status", "Menunggu"),
+    supabaseClient.from("aspirasi").select("id", { count: "exact", head: true }).eq("dibaca", false),
+    supabaseClient.from("program_kerja").select("id", { count: "exact", head: true }),
+    supabaseClient.from("galeri").select("id", { count: "exact", head: true }),
+    supabaseClient.from("pengaturan").select("*").eq("id", 1).maybeSingle(),
   ]);
+
+  const jmlPendaftarMenunggu = pendaftar.count ?? 0;
+  const jmlAspirasiBaru = aspirasi.error ? 0 : (aspirasi.count ?? 0);
+
   setTeks("jumlah-anggota", anggota.count ?? 0);
   setTeks("jumlah-pengurus", new Set((pengurus.data || []).map(k => k.anggota_id)).size);
   setTeks("jumlah-berita", berita.count ?? 0);
   setTeks("jumlah-kegiatan", kegiatan.count ?? 0);
-  setTeks("jumlah-pendaftar", pendaftar.count ?? 0);
+  setTeks("jumlah-pendaftar", jmlPendaftarMenunggu);
+  setTeks("jumlah-aspirasi-baru", aspirasi.error ? "-" : jmlAspirasiBaru);
+  setTeks("jumlah-proker", proker.error ? "-" : (proker.count ?? 0));
+  setTeks("jumlah-galeri", galeri.error ? "-" : (galeri.count ?? 0));
 
-  const { data: terbaru } = await supabaseClient
-    .from("pendaftaran")
-    .select("*")
-    .order("created_at", { ascending: false });
+  perbaruiBadgeSidebarPendaftaran(jmlPendaftarMenunggu, jmlAspirasiBaru);
+
+  // Perbarui strip status layanan (Pendaftaran Anggota & OPREC Pengurus)
+  const cfg = _normalisasiPengaturanPendaftaran(pengaturanRes?.data || {});
+  const elLabelDaftar = document.getElementById("ringkasan-label-pendaftaran");
+  const elChipDaftar = document.getElementById("ringkasan-status-pendaftaran");
+  if (elLabelDaftar && elChipDaftar) {
+    elLabelDaftar.textContent = cfg.dibuka ? "Formulir Aktif" : "Sedang Ditutup";
+    elChipDaftar.textContent = cfg.dibuka ? "Dibuka" : "Ditutup";
+    elChipDaftar.className = cfg.dibuka ? "admin-status-chip admin-status-chip--aktif" : "admin-status-chip admin-status-chip--tutup";
+  }
+
+  const elLabelOprec = document.getElementById("ringkasan-label-oprec");
+  const elChipOprec = document.getElementById("ringkasan-status-oprec");
+  if (elLabelOprec && elChipOprec) {
+    elLabelOprec.textContent = cfg.oprecAktif ? "Ditampilkan" : "Disembunyikan";
+    elChipOprec.textContent = cfg.oprecAktif ? "Aktif" : "Nonaktif";
+    elChipOprec.className = cfg.oprecAktif ? "admin-status-chip admin-status-chip--aktif" : "admin-status-chip";
+  }
+
+  const [{ data: terbaru }, { data: publikasi }] = await Promise.all([
+    supabaseClient.from("pendaftaran").select("*").order("created_at", { ascending: false }),
+    supabaseClient.from("berita").select("id,judul,kategori,tanggal,penulis").order("tanggal", { ascending: false }).limit(4),
+  ]);
+
+  // Distribusi status pendaftaran
+  const dist = (typeof HimpalubiHelpers !== "undefined" && HimpalubiHelpers.hitungDistribusiStatusPendaftaran)
+    ? HimpalubiHelpers.hitungDistribusiStatusPendaftaran(terbaru || [])
+    : {
+        menunggu: (terbaru || []).filter(p => !p.status || p.status === "Menunggu").length,
+        diterima: (terbaru || []).filter(p => p.status === "Diterima").length,
+        ditolak: (terbaru || []).filter(p => p.status === "Ditolak").length,
+        persenMenunggu: 0,
+        persenDiterima: 0,
+        persenDitolak: 0,
+      };
+  const setBar = (id, pct) => {
+    const seg = document.getElementById(id);
+    if (seg) seg.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+  };
+  setBar("dist-bar-diterima", dist.persenDiterima);
+  setBar("dist-bar-menunggu", dist.persenMenunggu);
+  setBar("dist-bar-ditolak", dist.persenDitolak);
+  setTeks("dist-jml-diterima", dist.diterima);
+  setTeks("dist-jml-menunggu", dist.menunggu);
+  setTeks("dist-jml-ditolak", dist.ditolak);
 
   const el = document.getElementById("pendaftar-terbaru");
   if (el && terbaru) {
@@ -3518,6 +3788,21 @@ async function muatRingkasan() {
             <td class="py-3.5 px-4">${badgeStatus(p.status)}</td>
           </tr>`).join("")
       : `<tr><td colspan="3">${emptyState("Belum ada pendaftar", "Data pendaftar baru akan muncul di sini.", { icon: "person_search" })}</td></tr>`;
+  }
+
+  const elPub = document.getElementById("publikasi-terbaru");
+  if (elPub) {
+    const rows = Array.isArray(publikasi) ? publikasi : [];
+    elPub.innerHTML = rows.length
+      ? rows.map(b => `
+          <li class="admin-recent-item">
+            <div class="min-w-0">
+              <p class="admin-recent-item__title">${escapeHtml(b.judul || "Tanpa judul")}</p>
+              <p class="admin-recent-item__meta">${formatTanggal(b.tanggal)}${b.penulis ? " &bull; " + escapeHtml(b.penulis) : ""}</p>
+            </div>
+            <span class="admin-recent-item__tag">${escapeHtml(b.kategori || "Berita")}</span>
+          </li>`).join("")
+      : `<li class="admin-recent-item"><p class="admin-recent-item__meta m-0">Belum ada berita atau kegiatan terbit.</p></li>`;
   }
 }
 
@@ -4553,7 +4838,11 @@ async function muatTabelPendaftaran(page) {
     `;
   }).join("");
 
-  renderBarisPaginasi("tabel-pendaftaran", total, page, (hal) => muatTabelPendaftaran(hal));
+  if (!document.getElementById("paginasi-anggota-baru")) {
+    renderBarisPaginasi("tabel-pendaftaran", total, page, (hal) => muatTabelPendaftaran(hal));
+  } else {
+    document.getElementById("paginasi-tabel-pendaftaran")?.remove();
+  }
 }
 
 // ---------- Modal Detail Pendaftar ----------

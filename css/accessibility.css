@@ -2042,6 +2042,202 @@ html[data-a11y-theme="sepia"] .a11y-root {
   --a11y-focus: #0B57D0;
 }
 
+/* ---------- 13b. Dukungan Tema untuk Halaman OPREC & Kepanitiaan ---------- */
+html[data-a11y-theme="gelap"] .rekrutmen-section,
+html[data-a11y-theme="gelap"] .rekrutmen-switch-bar {
+  background-color: #0F1722;
+}
+html[data-a11y-theme="gelap"] .rekrutmen-section--alt {
+  background-color: #131D2B;
+}
+html[data-a11y-theme="gelap"] .rekrutmen-panel,
+html[data-a11y-theme="gelap"] .rekrutmen-card,
+html[data-a11y-theme="gelap"] .rekrutmen-step,
+html[data-a11y-theme="gelap"] .rekrutmen-form-card,
+html[data-a11y-theme="gelap"] .rekrutmen-switch,
+html[data-a11y-theme="gelap"] .rekrutmen-announcement,
+html[data-a11y-theme="gelap"] .rekrutmen-mini-card,
+html[data-a11y-theme="gelap"] .rekrutmen-note,
+html[data-a11y-theme="gelap"] .rekrutmen-event-meta {
+  background-color: #182230;
+  border-color: #2D3C50;
+  color: #EDF2FA;
+}
+html[data-a11y-theme="gelap"] .rekrutmen-panel--tint {
+  background-color: #1B2738;
+}
+html[data-a11y-theme="gelap"] .rekrutmen-h2,
+html[data-a11y-theme="gelap"] .rekrutmen-h3,
+html[data-a11y-theme="gelap"] .rekrutmen-card__title,
+html[data-a11y-theme="gelap"] .rekrutmen-card__label,
+html[data-a11y-theme="gelap"] .rekrutmen-step h3,
+html[data-a11y-theme="gelap"] .rekrutmen-step-row h3,
+html[data-a11y-theme="gelap"] .rekrutmen-mini-card h3,
+html[data-a11y-theme="gelap"] .rekrutmen-announcement h3,
+html[data-a11y-theme="gelap"] .rekrutmen-announcement p,
+html[data-a11y-theme="gelap"] .rekrutmen-check-list li,
+html[data-a11y-theme="gelap"] .rekrutmen-list,
+html[data-a11y-theme="gelap"] .rekrutmen-event-meta p,
+html[data-a11y-theme="gelap"] .rekrutmen-field label,
+html[data-a11y-theme="gelap"] .rekrutmen-consent label,
+html[data-a11y-theme="gelap"] .nav-daftar-item__title {
+  color: #EDF2FA;
+}
+html[data-a11y-theme="gelap"] .rekrutmen-text,
+html[data-a11y-theme="gelap"] .rekrutmen-card__desc,
+html[data-a11y-theme="gelap"] .rekrutmen-list--soft,
+html[data-a11y-theme="gelap"] .rekrutmen-step p:last-child,
+html[data-a11y-theme="gelap"] .rekrutmen-step-row p,
+html[data-a11y-theme="gelap"] .rekrutmen-mini-card p,
+html[data-a11y-theme="gelap"] .rekrutmen-note,
+html[data-a11y-theme="gelap"] .rekrutmen-hint,
+html[data-a11y-theme="gelap"] .rekrutmen-meta-tag,
+html[data-a11y-theme="gelap"] .nav-daftar-item__desc {
+  color: #B8C7DC;
+}
+html[data-a11y-theme="gelap"] .rekrutmen-eyebrow,
+html[data-a11y-theme="gelap"] .rekrutmen-card__subtitle,
+html[data-a11y-theme="gelap"] .rekrutmen-step__date,
+html[data-a11y-theme="gelap"] .rekrutmen-note a,
+html[data-a11y-theme="gelap"] .rekrutmen-hint a,
+html[data-a11y-theme="gelap"] .rekrutmen-consent a,
+html[data-a11y-theme="gelap"] .rekrutmen-announcement a {
+  color: #FFB3B1;
+}
+html[data-a11y-theme="gelap"] .rekrutmen-field input,
+html[data-a11y-theme="gelap"] .rekrutmen-field select,
+html[data-a11y-theme="gelap"] .rekrutmen-field textarea,
+html[data-a11y-theme="gelap"] .rekrutmen-chip,
+html[data-a11y-theme="gelap"] .rekrutmen-btn-card,
+html[data-a11y-theme="gelap"] .rekrutmen-btn-outline {
+  background-color: #101925;
+  border-color: #35475E;
+  color: #EDF2FA;
+}
+html[data-a11y-theme="gelap"] .rekrutmen-chip.is-active,
+html[data-a11y-theme="gelap"] .rekrutmen-switch__link.is-active {
+  background-color: #C8102E;
+  border-color: #C8102E;
+  color: #FFFFFF;
+}
+html[data-a11y-theme="gelap"] .rekrutmen-switch__link {
+  color: #C7D4E6;
+}
+html[data-a11y-theme="gelap"] .rekrutmen-alert {
+  background-color: #182230;
+  border-color: #35475E;
+  color: #EDF2FA;
+}
+html[data-a11y-theme="gelap"] .rekrutmen-alert--error {
+  background-color: #3B1219;
+  border-color: #FFB3B1;
+  color: #FFDAD8;
+}
+
+html[data-a11y-theme="sepia"] .rekrutmen-section,
+html[data-a11y-theme="sepia"] .rekrutmen-switch-bar {
+  background-color: #F4ECD8;
+}
+html[data-a11y-theme="sepia"] .rekrutmen-section--alt {
+  background-color: #ECE1C6;
+}
+html[data-a11y-theme="sepia"] .rekrutmen-panel,
+html[data-a11y-theme="sepia"] .rekrutmen-card,
+html[data-a11y-theme="sepia"] .rekrutmen-step,
+html[data-a11y-theme="sepia"] .rekrutmen-form-card,
+html[data-a11y-theme="sepia"] .rekrutmen-switch,
+html[data-a11y-theme="sepia"] .rekrutmen-announcement,
+html[data-a11y-theme="sepia"] .rekrutmen-mini-card,
+html[data-a11y-theme="sepia"] .rekrutmen-note,
+html[data-a11y-theme="sepia"] .rekrutmen-event-meta {
+  background-color: #FBF6E9;
+  border-color: #D2BF98;
+}
+html[data-a11y-theme="sepia"] .rekrutmen-field input,
+html[data-a11y-theme="sepia"] .rekrutmen-field select,
+html[data-a11y-theme="sepia"] .rekrutmen-field textarea {
+  background-color: #F4ECD8;
+  border-color: #C7B288;
+  color: #2B2118;
+}
+
+html[data-a11y-theme="kontras"] .rekrutmen-section,
+html[data-a11y-theme="kontras"] .rekrutmen-section--alt,
+html[data-a11y-theme="kontras"] .rekrutmen-switch-bar {
+  background-color: #000000;
+}
+html[data-a11y-theme="kontras"] .rekrutmen-panel,
+html[data-a11y-theme="kontras"] .rekrutmen-card,
+html[data-a11y-theme="kontras"] .rekrutmen-step,
+html[data-a11y-theme="kontras"] .rekrutmen-form-card,
+html[data-a11y-theme="kontras"] .rekrutmen-switch,
+html[data-a11y-theme="kontras"] .rekrutmen-announcement,
+html[data-a11y-theme="kontras"] .rekrutmen-mini-card,
+html[data-a11y-theme="kontras"] .rekrutmen-note,
+html[data-a11y-theme="kontras"] .rekrutmen-event-meta,
+html[data-a11y-theme="kontras"] .rekrutmen-alert {
+  background-color: #0A0A0A;
+  border: 2px solid #FFFFFF;
+  color: #FFFFFF;
+}
+html[data-a11y-theme="kontras"] .rekrutmen-h2,
+html[data-a11y-theme="kontras"] .rekrutmen-h3,
+html[data-a11y-theme="kontras"] .rekrutmen-card__title,
+html[data-a11y-theme="kontras"] .rekrutmen-card__label,
+html[data-a11y-theme="kontras"] .rekrutmen-text,
+html[data-a11y-theme="kontras"] .rekrutmen-card__desc,
+html[data-a11y-theme="kontras"] .rekrutmen-check-list li,
+html[data-a11y-theme="kontras"] .rekrutmen-list,
+html[data-a11y-theme="kontras"] .rekrutmen-event-meta p,
+html[data-a11y-theme="kontras"] .rekrutmen-field label,
+html[data-a11y-theme="kontras"] .rekrutmen-consent label,
+html[data-a11y-theme="kontras"] .rekrutmen-step h3,
+html[data-a11y-theme="kontras"] .rekrutmen-step p:last-child,
+html[data-a11y-theme="kontras"] .rekrutmen-step-row h3,
+html[data-a11y-theme="kontras"] .rekrutmen-step-row p,
+html[data-a11y-theme="kontras"] .rekrutmen-mini-card h3,
+html[data-a11y-theme="kontras"] .rekrutmen-mini-card p,
+html[data-a11y-theme="kontras"] .rekrutmen-announcement h3,
+html[data-a11y-theme="kontras"] .rekrutmen-announcement p,
+html[data-a11y-theme="kontras"] .rekrutmen-note,
+html[data-a11y-theme="kontras"] .rekrutmen-hint,
+html[data-a11y-theme="kontras"] .rekrutmen-meta-tag,
+html[data-a11y-theme="kontras"] .rekrutmen-switch__link {
+  color: #FFFFFF;
+}
+html[data-a11y-theme="kontras"] .rekrutmen-eyebrow,
+html[data-a11y-theme="kontras"] .rekrutmen-card__subtitle,
+html[data-a11y-theme="kontras"] .rekrutmen-step__date,
+html[data-a11y-theme="kontras"] .rekrutmen-note a,
+html[data-a11y-theme="kontras"] .rekrutmen-hint a,
+html[data-a11y-theme="kontras"] .rekrutmen-consent a,
+html[data-a11y-theme="kontras"] .rekrutmen-announcement a {
+  color: #FFE600;
+}
+html[data-a11y-theme="kontras"] .rekrutmen-btn-primary,
+html[data-a11y-theme="kontras"] .rekrutmen-switch__link.is-active,
+html[data-a11y-theme="kontras"] .rekrutmen-chip.is-active,
+html[data-a11y-theme="kontras"] .rekrutmen-btn-card:hover {
+  background-color: #FFE600 !important;
+  color: #000000 !important;
+  border: 2px solid #FFFFFF;
+}
+html[data-a11y-theme="kontras"] .rekrutmen-btn-primary span,
+html[data-a11y-theme="kontras"] .rekrutmen-switch__link.is-active span,
+html[data-a11y-theme="kontras"] .rekrutmen-btn-card:hover span {
+  color: #000000 !important;
+}
+html[data-a11y-theme="kontras"] .rekrutmen-field input,
+html[data-a11y-theme="kontras"] .rekrutmen-field select,
+html[data-a11y-theme="kontras"] .rekrutmen-field textarea,
+html[data-a11y-theme="kontras"] .rekrutmen-chip,
+html[data-a11y-theme="kontras"] .rekrutmen-btn-card,
+html[data-a11y-theme="kontras"] .rekrutmen-btn-outline {
+  background-color: #000000;
+  border: 2px solid #FFFFFF;
+  color: #FFFFFF;
+}
+
 /* ---------- 14. Menghormati Preferensi Gerak Sistem ---------- */
 @media (prefers-reduced-motion: reduce) {
   .a11y-fab,

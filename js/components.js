@@ -24,7 +24,7 @@ async function muatKomponen() {
 
   if (headerSlot) {
     try {
-      const res = await fetch(BASE + "partials/header.html?v=6.3");
+      const res = await fetch(BASE + "partials/header.html?v=6.4");
       if (res.ok) {
         headerSlot.innerHTML = await res.text();
         perbaikiJalurRelatif(headerSlot);
@@ -88,6 +88,12 @@ function tandaiMenuAktif() {
     const btnKegiatan = document.getElementById("btn-dropdown-kegiatan");
     if (btnKegiatan) {
       btnKegiatan.classList.add("is-active");
+    }
+  }
+  if (["pendaftaran", "oprec-pengurus", "pendaftaran-kepanitiaan"].includes(halaman)) {
+    const btnDaftar = document.getElementById("btn-dropdown-pendaftaran");
+    if (btnDaftar) {
+      btnDaftar.classList.add("is-active");
     }
   }
 
