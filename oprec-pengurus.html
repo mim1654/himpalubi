@@ -4,16 +4,16 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>OPREC Pengurus HIMPALUBI UNIPAR Jember</title>
-<meta name="description" content="Open Recruitment (OPREC) Pengurus HIMPALUBI UNIPAR Jember: informasi bidang kepengurusan, persyaratan, jadwal, tahapan seleksi, dan formulir pendaftaran.">
+<meta name="description" content="Open Recruitment (OPREC) Pengurus HIMPALUBI UNIPAR Jember. Informasi dan formulir pendaftaran diatur oleh admin.">
 <link rel="canonical" href="https://mim1654.github.io/himpalubi/oprec-pengurus.html">
 <meta property="og:type" content="website">
 <meta property="og:title" content="OPREC Pengurus HIMPALUBI UNIPAR Jember">
-<meta property="og:description" content="Open Recruitment (OPREC) Pengurus HIMPALUBI UNIPAR Jember: informasi bidang kepengurusan, persyaratan, jadwal, tahapan seleksi, dan formulir pendaftaran.">
+<meta property="og:description" content="Open Recruitment (OPREC) Pengurus HIMPALUBI UNIPAR Jember. Informasi dan formulir pendaftaran diatur oleh admin.">
 <meta property="og:image" content="https://mim1654.github.io/himpalubi/img/og-default.png">
 <meta property="og:url" content="https://mim1654.github.io/himpalubi/oprec-pengurus.html">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="OPREC Pengurus HIMPALUBI UNIPAR Jember">
-<meta name="twitter:description" content="Open Recruitment (OPREC) Pengurus HIMPALUBI UNIPAR Jember: informasi bidang kepengurusan, persyaratan, jadwal, tahapan seleksi, dan formulir pendaftaran.">
+<meta name="twitter:description" content="Open Recruitment (OPREC) Pengurus HIMPALUBI UNIPAR Jember. Informasi dan formulir pendaftaran diatur oleh admin.">
 <meta name="twitter:image" content="https://mim1654.github.io/himpalubi/img/og-default.png">
 <link rel="icon" type="image/png" sizes="64x64" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/og-default.png">
@@ -22,7 +22,7 @@
   "@context": "https://schema.org",
   "@type": "WebPage",
   "name": "OPREC Pengurus HIMPALUBI UNIPAR Jember",
-  "description": "Open Recruitment (OPREC) Pengurus HIMPALUBI UNIPAR Jember: informasi bidang kepengurusan, persyaratan, jadwal, tahapan seleksi, dan formulir pendaftaran.",
+  "description": "Open Recruitment (OPREC) Pengurus HIMPALUBI UNIPAR Jember.",
   "url": "https://mim1654.github.io/himpalubi/oprec-pengurus.html",
   "publisher": {
     "@type": "Organization",
@@ -37,7 +37,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400..500,0..1,0" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=8.0">
+<link rel="stylesheet" href="css/style.css?v=8.1">
 <link rel="stylesheet" href="css/tailwind.css?v=1.0">
 <link rel="stylesheet" href="css/accessibility.css?v=1.1">
 <script src="js/accessibility/settings.js?v=1.0"></script>
@@ -56,9 +56,9 @@
         <span aria-current="page">OPREC Pengurus</span>
       </nav>
       <div>
-        <h1 class="page-hero__title">Open Recruitment Pengurus HIMPALUBI</h1>
-        <p class="page-hero__lead">Kesempatan bagi mahasiswa Pendidikan Luar Biasa UNIPAR Jember untuk belajar memimpin, mengelola program inklusif, dan berkontribusi dalam kepengurusan HIMPALUBI.</p>
-        <div class="rekrutmen-hero-actions">
+        <h1 id="oprec-hero-judul" class="page-hero__title">Open Recruitment Pengurus HIMPALUBI</h1>
+        <p id="oprec-hero-lead" class="page-hero__lead" hidden></p>
+        <div id="oprec-hero-actions" class="rekrutmen-hero-actions" hidden>
           <a href="#bagian-form-oprec" class="rekrutmen-btn-primary">
             <span>Isi Formulir OPREC</span>
             <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_downward</span>
@@ -93,152 +93,81 @@
     </div>
   </section>
 
-  <!-- Deskripsi, Tujuan, Manfaat & Persyaratan -->
-  <section class="rekrutmen-section" aria-labelledby="judul-tentang-oprec">
+  <!-- Pemberitahuan saat OPREC nonaktif (diatur penuh oleh admin) -->
+  <section id="oprec-closed-banner" class="rekrutmen-section" hidden></section>
+
+  <!-- Deskripsi, Tujuan, Manfaat & Persyaratan (tampil bila diisi admin) -->
+  <section id="oprec-section-tentang" class="rekrutmen-section" aria-labelledby="judul-tentang-oprec" hidden>
     <div class="rekrutmen-container">
       <div class="rekrutmen-intro-grid">
         <div class="rekrutmen-panel">
           <span class="rekrutmen-eyebrow">Tentang Rekrutmen</span>
-          <h2 id="judul-tentang-oprec" class="rekrutmen-h2">Membangun Kepengurusan yang Kolaboratif dan Inklusif</h2>
-          <p id="oprec-deskripsi-teks" class="rekrutmen-text">
-            Open Recruitment (OPREC) Pengurus adalah jalur seleksi khusus bagi mahasiswa yang ingin mengambil peran lebih aktif sebagai fungsionaris HIMPALUBI UNIPAR Jember selama satu periode kepengurusan. Halaman ini terpisah dari pendaftaran anggota baru dan ditujukan untuk calon pengurus yang siap mengelola program kerja, advokasi, serta layanan kemahasiswaan.
-          </p>
-          <div class="rekrutmen-benefit-grid">
-            <div class="rekrutmen-mini-card">
-              <span class="material-symbols-outlined" aria-hidden="true">psychology</span>
-              <div>
-                <h3>Kepemimpinan &amp; Manajemen</h3>
-                <p>Belajar menyusun program kerja, rapat, administrasi, dan pengambilan keputusan bersama tim.</p>
-              </div>
-            </div>
-            <div class="rekrutmen-mini-card">
-              <span class="material-symbols-outlined" aria-hidden="true">diversity_1</span>
-              <div>
-                <h3>Jejaring &amp; Pengalaman Nyata</h3>
-                <p>Terhubung dengan dosen, alumni, HMPS/UKM, komunitas disabilitas, serta sekolah luar biasa mitra.</p>
-              </div>
-            </div>
-            <div class="rekrutmen-mini-card">
-              <span class="material-symbols-outlined" aria-hidden="true">workspace_premium</span>
-              <div>
-                <h3>Apresiasi &amp; Portofolio</h3>
-                <p>Pengalaman organisasi tercatat resmi dalam SK kepengurusan dan sertifikat pengabdian.</p>
-              </div>
-            </div>
-            <div class="rekrutmen-mini-card">
-              <span class="material-symbols-outlined" aria-hidden="true">volunteer_activism</span>
-              <div>
-                <h3>Dampak Kampus Inklusif</h3>
-                <p>Berperan langsung dalam edukasi aksesibilitas, pendampingan mahasiswa, dan pengabdian masyarakat.</p>
-              </div>
-            </div>
-          </div>
+          <h2 id="judul-tentang-oprec" class="rekrutmen-h2">Tentang Open Recruitment</h2>
+          <p id="oprec-deskripsi-teks" class="rekrutmen-text" hidden></p>
+          <div id="oprec-manfaat-grid" class="rekrutmen-benefit-grid" hidden></div>
         </div>
 
-        <aside class="rekrutmen-panel rekrutmen-panel--tint" aria-labelledby="judul-syarat-oprec">
-          <span class="rekrutmen-eyebrow">Persyaratan Umum</span>
+        <aside id="oprec-persyaratan-panel" class="rekrutmen-panel rekrutmen-panel--tint" aria-labelledby="judul-syarat-oprec" hidden>
+          <span class="rekrutmen-eyebrow">Persyaratan</span>
           <h2 id="judul-syarat-oprec" class="rekrutmen-h3">Calon Pengurus</h2>
-          <ul id="oprec-persyaratan-list" class="rekrutmen-check-list">
-            <li>Mahasiswa aktif Program Studi Pendidikan Luar Biasa UNIPAR Jember.</li>
-            <li>Memiliki minat untuk belajar, bekerja dalam tim, dan menjaga etika organisasi.</li>
-            <li>Bersedia berkomitmen aktif selama satu periode kepengurusan.</li>
-            <li>Tidak sedang melanggar tata tertib akademik maupun kode etik kemahasiswaan.</li>
-            <li>Bersedia mengikuti seluruh rangkaian seleksi administrasi dan wawancara.</li>
-            <li>Menyiapkan ide kontribusi sederhana untuk bidang yang dipilih.</li>
-          </ul>
+          <ul id="oprec-persyaratan-list" class="rekrutmen-check-list"></ul>
           <div class="rekrutmen-note">
             <span class="material-symbols-outlined text-[18px]" aria-hidden="true">info</span>
-            <p>Ingin mendaftar sebagai anggota terlebih dahulu? Gunakan halaman <a href="pendaftaran.html">Pendaftaran Anggota Baru</a>.</p>
+            <p>Ingin mendaftar sebagai anggota? Gunakan halaman <a href="pendaftaran.html">Pendaftaran Anggota Baru</a>.</p>
           </div>
         </aside>
       </div>
     </div>
   </section>
 
-  <!-- Daftar Divisi & Bidang Kepengurusan -->
+  <!-- Daftar Divisi & Bidang Kepengurusan (kerangka 7 bidang resmi HIMPALUBI) -->
   <section id="bidang-kepengurusan" class="rekrutmen-section rekrutmen-section--alt" aria-labelledby="judul-bidang-oprec">
     <div class="rekrutmen-container">
       <div class="rekrutmen-head">
         <div>
           <span class="rekrutmen-eyebrow">Pilihan Bidang</span>
           <h2 id="judul-bidang-oprec" class="rekrutmen-h2">Bidang &amp; Divisi Kepengurusan</h2>
-          <p class="rekrutmen-text">Pelajari tugas utama dan kualifikasi tiap bidang sebelum menentukan pilihan pertama dan kedua pada formulir. Susunan bidang final mengikuti SK kepengurusan periode berjalan.</p>
         </div>
       </div>
 
-      <div id="oprec-divisi-filter" class="rekrutmen-chips" role="tablist" aria-label="Filter bidang kepengurusan">
-        <button type="button" class="rekrutmen-chip is-active" role="tab" aria-selected="true" data-filter-bidang="semua">Semua Bidang</button>
-        <button type="button" class="rekrutmen-chip" role="tab" aria-selected="false" data-filter-bidang="BPH">BPH</button>
-        <button type="button" class="rekrutmen-chip" role="tab" aria-selected="false" data-filter-bidang="IT">IT</button>
-        <button type="button" class="rekrutmen-chip" role="tab" aria-selected="false" data-filter-bidang="LITBANG">LITBANG</button>
-        <button type="button" class="rekrutmen-chip" role="tab" aria-selected="false" data-filter-bidang="PM">PM</button>
-        <button type="button" class="rekrutmen-chip" role="tab" aria-selected="false" data-filter-bidang="PSDA">PSDA</button>
-        <button type="button" class="rekrutmen-chip" role="tab" aria-selected="false" data-filter-bidang="Public Relation">Public Relation</button>
-        <button type="button" class="rekrutmen-chip" role="tab" aria-selected="false" data-filter-bidang="Sarana dan Prasarana">Sarana dan Prasarana</button>
-      </div>
-
+      <div id="oprec-divisi-filter" class="rekrutmen-chips" role="tablist" aria-label="Filter bidang kepengurusan"></div>
       <div id="oprec-divisi-grid" class="rekrutmen-card-grid"></div>
     </div>
   </section>
 
-  <!-- Tahapan Seleksi, Jadwal, dan Pengumuman -->
-  <section class="rekrutmen-section" aria-labelledby="judul-seleksi-oprec">
+  <!-- Tahapan Seleksi, Jadwal, dan Pengumuman (tampil bila diisi admin) -->
+  <section id="oprec-section-seleksi" class="rekrutmen-section" aria-labelledby="judul-seleksi-oprec" hidden>
     <div class="rekrutmen-container">
       <div class="rekrutmen-head">
         <div>
           <span class="rekrutmen-eyebrow">Alur Rekrutmen</span>
           <h2 id="judul-seleksi-oprec" class="rekrutmen-h2">Tahapan Seleksi &amp; Jadwal Pendaftaran</h2>
-          <p id="oprec-jadwal-ringkas" class="rekrutmen-text">Proses seleksi dilakukan secara terbuka dan ramah aksesibilitas. Tanggal pasti setiap gelombang diumumkan melalui halaman Berita dan media sosial resmi HIMPALUBI.</p>
+          <p id="oprec-jadwal-ringkas" class="rekrutmen-text" hidden></p>
         </div>
       </div>
 
-      <div id="oprec-tahapan-grid" class="rekrutmen-steps-grid">
-        <article class="rekrutmen-step">
-          <span class="rekrutmen-step__num">01</span>
-          <h3>Pendaftaran Online</h3>
-          <p class="rekrutmen-step__date">Tahap 1 &middot; Periode dibuka sesuai pengumuman</p>
-          <p>Calon pengurus mengisi formulir OPREC khusus, memilih maksimal dua bidang, dan menuliskan rencana kontribusi singkat.</p>
-        </article>
-        <article class="rekrutmen-step">
-          <span class="rekrutmen-step__num">02</span>
-          <h3>Seleksi Administrasi</h3>
-          <p class="rekrutmen-step__date">Tahap 2 &middot; Verifikasi berkas oleh panitia</p>
-          <p>Tim seleksi memeriksa kesesuaian data mahasiswa, kelengkapan formulir, dan kecocokan awal dengan pilihan bidang.</p>
-        </article>
-        <article class="rekrutmen-step">
-          <span class="rekrutmen-step__num">03</span>
-          <h3>Wawancara &amp; Uji Komitmen</h3>
-          <p class="rekrutmen-step__date">Tahap 3 &middot; Luring atau daring sesuai kesepakatan</p>
-          <p>Sesi diskusi santai seputar motivasi, pengalaman, kesiapan waktu, serta pemecahan masalah sederhana dalam tim.</p>
-        </article>
-        <article class="rekrutmen-step">
-          <span class="rekrutmen-step__num">04</span>
-          <h3>Pengumuman &amp; Pelantikan</h3>
-          <p class="rekrutmen-step__date">Tahap 4 &middot; Kanal resmi &amp; WhatsApp pendaftar</p>
-          <p>Hasil seleksi diumumkan melalui halaman Berita/Pengumuman dan pesan langsung kepada peserta sebelum sesi pelantikan pengurus.</p>
-        </article>
-      </div>
+      <div id="oprec-tahapan-grid" class="rekrutmen-steps-grid" hidden></div>
 
-      <div class="rekrutmen-announcement">
+      <div id="oprec-pengumuman-box" class="rekrutmen-announcement" hidden>
         <div class="rekrutmen-announcement__icon" aria-hidden="true">
           <span class="material-symbols-outlined">notifications_active</span>
         </div>
         <div>
           <h3>Informasi Pengumuman Hasil Seleksi</h3>
-          <p id="oprec-info-pengumuman-teks">Seluruh hasil seleksi administrasi maupun kelulusan akhir disampaikan melalui papan pengumuman resmi website HIMPALUBI (<a href="berita.html">halaman Berita</a>), akun Instagram resmi, dan nomor WhatsApp panitia. Pastikan nomor WhatsApp dan email yang Anda isi aktif.</p>
+          <p id="oprec-info-pengumuman-teks"></p>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Formulir Khusus OPREC Pengurus -->
-  <section id="bagian-form-oprec" class="rekrutmen-section rekrutmen-section--alt" aria-labelledby="judul-form-oprec">
+  <!-- Formulir Khusus OPREC Pengurus (hanya tampil bila status aktif) -->
+  <section id="bagian-form-oprec" class="rekrutmen-section rekrutmen-section--alt" aria-labelledby="judul-form-oprec" hidden>
     <div class="rekrutmen-container rekrutmen-container--narrow">
       <div class="rekrutmen-form-card">
         <div class="rekrutmen-form-card__head">
           <span class="rekrutmen-eyebrow">Formulir Khusus Pengurus</span>
           <h2 id="judul-form-oprec" class="rekrutmen-h2">Formulir Pendaftaran OPREC Pengurus</h2>
-          <p id="oprec-ketentuan-dokumen-teks" class="rekrutmen-text">Formulir ini terpisah dari Pendaftaran Anggota Baru. Lengkapi data dengan benar agar panitia seleksi mudah menghubungi Anda.</p>
+          <p id="oprec-ketentuan-dokumen-teks" class="rekrutmen-text" hidden></p>
         </div>
 
         <div id="pesan-oprec" hidden role="alert" aria-live="polite"></div>
@@ -257,12 +186,12 @@
 
             <div class="rekrutmen-field">
               <label for="oprec_nim">Nomor Induk Mahasiswa (NIM) <span class="rekrutmen-req" aria-hidden="true">*</span></label>
-              <input type="text" id="oprec_nim" name="oprec_nim" required maxlength="20" placeholder="Contoh: 231F10014">
+              <input type="text" id="oprec_nim" name="oprec_nim" required maxlength="20" placeholder="Masukkan NIM">
             </div>
 
             <div class="rekrutmen-field">
               <label for="oprec_angkatan">Angkatan / Semester <span class="rekrutmen-req" aria-hidden="true">*</span></label>
-              <input type="text" id="oprec_angkatan" name="oprec_angkatan" required maxlength="20" placeholder="Contoh: 2024 / Semester 3">
+              <input type="text" id="oprec_angkatan" name="oprec_angkatan" required maxlength="20" placeholder="Contoh: 2024">
             </div>
 
             <div class="rekrutmen-field rekrutmen-field--full">
@@ -292,30 +221,31 @@
 
             <div class="rekrutmen-field rekrutmen-field--full">
               <label for="oprec_pengalaman">Pengalaman Organisasi atau Kepanitiaan</label>
-              <textarea id="oprec_pengalaman" name="oprec_pengalaman" rows="3" maxlength="1500" placeholder="Tuliskan singkat jika pernah aktif di organisasi, UKM, komunitas, atau kepanitiaan (opsional)"></textarea>
+              <textarea id="oprec_pengalaman" name="oprec_pengalaman" rows="3" maxlength="1500" placeholder="Opsional"></textarea>
             </div>
 
             <div class="rekrutmen-field rekrutmen-field--full">
               <label for="oprec_portofolio">Tautan Portofolio / CV Online (Opsional)</label>
               <input type="url" id="oprec_portofolio" name="oprec_portofolio" maxlength="300" placeholder="https://...">
-              <span class="rekrutmen-hint">Gunakan tautan HTTPS yang dapat diakses panitia bila melampirkan karya desain, tulisan, atau CV.</span>
             </div>
 
             <div class="rekrutmen-field rekrutmen-field--full">
-              <label for="oprec_kontribusi">Ide atau Rencana Kontribusi untuk HIMPALUBI <span class="rekrutmen-req" aria-hidden="true">*</span></label>
-              <textarea id="oprec_kontribusi" name="oprec_kontribusi" rows="4" required maxlength="2000" placeholder="Ceritakan alasan memilih bidang tersebut dan gagasan program yang ingin Anda wujudkan..."></textarea>
+              <label for="oprec_kontribusi">Ide atau Rencana Kontribusi <span class="rekrutmen-req" aria-hidden="true">*</span></label>
+              <textarea id="oprec_kontribusi" name="oprec_kontribusi" rows="4" required maxlength="2000" placeholder="Tuliskan rencana kontribusi Anda"></textarea>
             </div>
+
+            <div id="oprec-fields-dinamis" class="rekrutmen-form-grid rekrutmen-field--full"></div>
           </div>
 
           <div class="rekrutmen-consent">
             <input type="checkbox" id="oprec_setuju" name="oprec_setuju" required>
             <label for="oprec_setuju">
-              Saya menyatakan data yang diisi benar, bersedia mengikuti seluruh tahapan seleksi pengurus, dan menyetujui pemrosesan data sesuai <a href="privasi.html" target="_blank" rel="noopener noreferrer">Kebijakan Privasi</a>.
+              Saya menyatakan data yang diisi benar dan menyetujui pemrosesan data sesuai <a href="privasi.html" target="_blank" rel="noopener noreferrer">Kebijakan Privasi</a>.
             </label>
           </div>
 
           <div class="rekrutmen-form-foot">
-            <p class="rekrutmen-hint">Butuh bantuan sebelum mengirim? <a href="kontak.html">Hubungi pengurus HIMPALUBI</a>.</p>
+            <p class="rekrutmen-hint">Butuh bantuan? <a href="kontak.html">Hubungi pengurus HIMPALUBI</a>.</p>
             <button type="submit" id="btn-kirim-oprec" class="rekrutmen-btn-primary">
               <span>Kirim Pendaftaran OPREC</span>
               <span class="material-symbols-outlined text-[18px]" aria-hidden="true">send</span>
@@ -334,7 +264,7 @@
 <script src="js/himpalubi-helpers.js?v=1.8"></script>
 <script src="js/public.js?v=8.0"></script>
 <script src="js/components.js?v=6.4"></script>
-<script src="js/rekrutmen.js?v=2.0"></script>
+<script src="js/rekrutmen.js?v=3.0"></script>
 <script>
   HimpalubiRekrutmen.inisialisasiHalamanOprec();
 </script>

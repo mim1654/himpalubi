@@ -1,5 +1,8 @@
 // =========================================================
-// HIMPALUBI: Modul OPREC Pengurus & Pendaftaran Kepanitiaan
+// HIMPALUBI: Modul Dinamis OPREC Pengurus & Pendaftaran Kepanitiaan
+// Seluruh status aktif/nonaktif, teks informasi, daftar bidang (OPREC),
+// daftar kegiatan & sie (Kepanitiaan), serta kolom formulir tambahan
+// dikendalikan penuh oleh admin tanpa isi karangan bawaan.
 // Terpisah dari formulir Pendaftaran Anggota Baru (pendaftaran.html).
 // =========================================================
 
@@ -12,417 +15,162 @@
 
   const STORAGE_KEY_OPREC = "himpalubi_draf_oprec_pengurus_v1";
   const STORAGE_KEY_PANITIA = "himpalubi_draf_kepanitiaan_v1";
-  const STORAGE_KEY_KONFIG_OPREC = "himpalubi_ketentuan_oprec_draf_v1";
-  const STORAGE_KEY_KONFIG_PANITIA = "himpalubi_ketentuan_kepanitiaan_draf_v1";
+  const STORAGE_KEY_KONFIG_OPREC = "himpalubi_ketentuan_oprec_draf_v2";
+  const STORAGE_KEY_KONFIG_PANITIA = "himpalubi_ketentuan_kepanitiaan_draf_v2";
 
-  const BIDANG_OPREC = [
+  const TIPE_FIELD_FORM = [
+    { value: "text", label: "Teks Singkat" },
+    { value: "textarea", label: "Paragraf / Jawaban Panjang" },
+    { value: "select", label: "Pilihan Dropdown" },
+    { value: "radio", label: "Pilihan Tunggal (Radio)" },
+    { value: "checkbox", label: "Pilihan Ganda (Kotak Centang)" },
+    { value: "url", label: "Tautan URL (https://)" },
+    { value: "number", label: "Angka" },
+    { value: "date", label: "Tanggal" },
+  ];
+
+  // Kerangka resmi 7 bidang kepengurusan HIMPALUBI (tanpa deskripsi/tugas karangan)
+  const BIDANG_OPREC_KERANGKA = [
     {
       id: "bph",
       kelompok: "BPH",
       nama: "Badan Pengurus Harian (BPH)",
       ikon: "account_balance",
-      peran: "Ketum & Wakil Ketum, Sekretaris, Bendahara",
-      deskripsi: "Memimpin arah gerak organisasi, menjaga koordinasi seluruh bidang, mengelola administrasi surat-menyurat, arsip, serta transparansi keuangan HIMPALUBI.",
-      tugas: [
-        "Menentukan kebijakan umum, jadwal besar, dan evaluasi kinerja seluruh bidang kepengurusan.",
-        "Mengelola proposal, LPJ, surat resmi, notulensi rapat, dan pengarsipan dokumen organisasi.",
-        "Mengatur pencatatan kas masuk/keluar, RAB kegiatan, dan laporan keuangan yang transparan.",
-      ],
-      kualifikasi: [
-        "Memiliki komitmen tinggi, kepemimpinan kolaboratif, dan integritas organisasi.",
-        "Teliti dalam administrasi dokumen, surat resmi, atau pengelolaan keuangan.",
-        "Komunikatif dan mampu menjaga koordinasi lintas bidang tepat waktu.",
-      ],
+      peran: "",
+      deskripsi: "",
+      tugas: [],
+      kualifikasi: [],
     },
     {
       id: "it",
       kelompok: "IT",
       nama: "Informasi Teknologi (IT)",
       ikon: "computer",
-      peran: "Website, Sistem & Media Digital",
-      deskripsi: "Mengelola website resmi, sistem pendataan digital, desain visual, serta mendukung kebutuhan teknis dan teknologi yang ramah aksesibilitas.",
-      tugas: [
-        "Mengelola pembaruan informasi website resmi, formulir daring, dan arsip digital organisasi.",
-        "Merancang desain grafis, infografis, video publikasi, serta dokumentasi digital kegiatan.",
-        "Mendukung penerapan prinsip aksesibilitas digital seperti alt text dan kontras terbaca.",
-      ],
-      kualifikasi: [
-        "Tertarik pada website, desain grafis, dokumentasi digital, atau pengelolaan sistem.",
-        "Teliti terhadap kerapian tampilan, keterbacaan konten, dan konsistensi jadwal publikasi.",
-        "Terbuka mempelajari teknologi pendukung pendidikan inklusif.",
-      ],
+      peran: "",
+      deskripsi: "",
+      tugas: [],
+      kualifikasi: [],
     },
     {
       id: "litbang",
       kelompok: "LITBANG",
       nama: "LITBANG",
       ikon: "science",
-      peran: "Penelitian & Pengembangan",
-      deskripsi: "Melaksanakan kajian keilmuan, riset kebutuhan mahasiswa, evaluasi program kerja, serta pengembangan inovasi di bidang Pendidikan Luar Biasa.",
-      tugas: [
-        "Menyusun kajian, survei evaluasi kegiatan, dan pemetaan kebutuhan akademik mahasiswa PLB.",
-        "Mengembangkan gagasan inovasi program kerja berbasis data dan isu pendidikan khusus.",
-        "Memfasilitasi diskusi ilmiah, literasi, serta persiapan kompetisi karya tulis atau inovasi.",
-      ],
-      kualifikasi: [
-        "Memiliki rasa ingin tahu tinggi, kritis, dan terbiasa menyusun rangkuman berbasis data.",
-        "Mampu bekerja sistematis dalam riset sederhana maupun penyusunan laporan evaluasi.",
-        "Terbuka mendengarkan berbagai sudut pandang secara objektif.",
-      ],
+      peran: "",
+      deskripsi: "",
+      tugas: [],
+      kualifikasi: [],
     },
     {
       id: "pm",
       kelompok: "PM",
       nama: "Pengabdian Masyarakat (PM)",
       ikon: "volunteer_activism",
-      peran: "Aksi Sosial & Kemitraan SLB",
-      deskripsi: "Merancang dan menjalankan kegiatan pengabdian kepada masyarakat, kolaborasi bersama SLB dan komunitas disabilitas, serta kampanye kepedulian sosial.",
-      tugas: [
-        "Menginisiasi bakti sosial, kunjungan edukatif, dan pendampingan bersama mitra SLB atau komunitas.",
-        "Mengoordinasikan relawan mahasiswa dalam program kemanusiaan dan edukasi inklusi.",
-        "Menyusun laporan dampak kegiatan pengabdian masyarakat secara rapi dan terukur.",
-      ],
-      kualifikasi: [
-        "Memiliki empati, kepedulian sosial tinggi, dan menghargai keberagaman kondisi disabilitas.",
-        "Siap terjun langsung ke lapangan dan beradaptasi dengan kebutuhan mitra.",
-        "Mampu bekerja kompak dalam tim lintas angkatan.",
-      ],
+      peran: "",
+      deskripsi: "",
+      tugas: [],
+      kualifikasi: [],
     },
     {
       id: "psda",
       kelompok: "PSDA",
       nama: "Pengembangan Sumber Daya Anggota (PSDA)",
       ikon: "diversity_3",
-      peran: "Kaderisasi & Penguatan Anggota",
-      deskripsi: "Mengelola alur pembinaan anggota baru, penguatan solidaritas internal, pelatihan kepemimpinan, serta pemetaan dan pengembangan potensi anggota.",
-      tugas: [
-        "Menyiapkan penerimaan, orientasi, dan pendampingan anggota baru Pendidikan Luar Biasa.",
-        "Menyelenggarakan upgrading pengurus, forum refleksi, dan kegiatan penguatan kapasitas.",
-        "Memantau keaktifan serta menjaga iklim organisasi yang aman, suportif, dan inklusif.",
-      ],
-      kualifikasi: [
-        "Ramah, inklusif, dan senang mendampingi proses tumbuh kembang rekan sebaya.",
-        "Mampu memfasilitasi diskusi kelompok dan kegiatan kebersamaan secara tertib.",
-        "Siap menjadi jembatan aspirasi dan solidaritas antarangkatan.",
-      ],
+      peran: "",
+      deskripsi: "",
+      tugas: [],
+      kualifikasi: [],
     },
     {
       id: "public-relation",
       kelompok: "Public Relation",
       nama: "Public Relation",
       ikon: "handshake",
-      peran: "Humas, Komunikasi & Relasi Eksternal",
-      deskripsi: "Membangun komunikasi resmi dan hubungan baik antara HIMPALUBI dengan mahasiswa, program studi, alumni, HMPS/UKM, dan mitra eksternal.",
-      tugas: [
-        "Mengelola komunikasi undangan, kerja sama, surat keluar, dan kunjungan kelembagaan.",
-        "Menjadi narahubung resmi bagi peserta kegiatan, tamu, narasumber, dan mitra luar.",
-        "Menjaga citra positif, keterbukaan informasi, dan responsivitas layanan pesan himpunan.",
-      ],
-      kualifikasi: [
-        "Sopan, komunikatif, dan percaya diri menyampaikan pesan secara lisan maupun tertulis.",
-        "Responsif dalam menindaklanjuti koordinasi internal dan eksternal.",
-        "Mampu merepresentasikan nilai inklusif HIMPALUBI dengan profesional.",
-      ],
+      peran: "",
+      deskripsi: "",
+      tugas: [],
+      kualifikasi: [],
     },
     {
       id: "sarpras",
       kelompok: "Sarana dan Prasarana",
       nama: "Sarana dan Prasarana",
       ikon: "inventory_2",
-      peran: "Logistik, Inventaris & Perlengkapan",
-      deskripsi: "Mengelola pendataan inventaris sekretariat, kesiapan ruang dan perlengkapan kegiatan, serta dukungan sarana yang aman dan aksesibel.",
-      tugas: [
-        "Mendata, merawat, dan mencatat peminjaman seluruh inventaris organisasi secara tertib.",
-        "Menyiapkan kebutuhan perlengkapan, tata ruang, dan perangkat teknis pada tiap agenda.",
-        "Memastikan jalur gerak dan fasilitas kegiatan mudah diakses oleh seluruh peserta.",
-      ],
-      kualifikasi: [
-        "Sigap, bertanggung jawab, dan teliti dalam pencatatan maupun perawatan barang.",
-        "Kooperatif saat persiapan lapangan maupun penataan kembali seusai kegiatan.",
-        "Memahami dasar kebutuhan ruang kegiatan yang rapi, aman, dan ramah aksesibilitas.",
-      ],
+      peran: "",
+      deskripsi: "",
+      tugas: [],
+      kualifikasi: [],
     },
   ];
 
-  const KEGIATAN_PANITIA = [
-    {
-      id: "seminar-inklusi",
-      status: "dibuka",
-      statusLabel: "Pendaftaran Dibuka",
-      kategori: "Akademik & Advokasi",
-      nama: "Seminar & Workshop Pendidikan Inklusif",
-      jadwal: "Menyesuaikan kalender akademik periode berjalan",
-      lokasi: "Aula Kampus / Luring & Daring",
-      ringkasan: "Forum edukasi, diskusi praktik baik pembelajaran ramah disabilitas, serta pelatihan dasar aksesibilitas bagi mahasiswa dan pendidik.",
-      estimasiDivisi: "Acara, Humas & LO, PDD, Perlengkapan, Pendamping Inklusi",
-    },
-    {
-      id: "pengabdian-slb",
-      status: "dibuka",
-      statusLabel: "Pendaftaran Dibuka",
-      kategori: "Pengabdian Masyarakat",
-      nama: "Aksi Sosial & Kunjungan Mitra SLB",
-      jadwal: "Agenda semester berjalan (jadwal pasti diumumkan via grup)",
-      lokasi: "Sekolah Luar Biasa / Komunitas Mitra Jember",
-      ringkasan: "Kegiatan pendampingan belajar kreatif, permainan edukatif inklusif, dan berbagi praktik baik bersama peserta didik serta guru di mitra SLB.",
-      estimasiDivisi: "Acara, Konsumsi, Logistik, Dokumentasi, Pendamping Inklusi",
-    },
-    {
-      id: "penerimaan-maba",
-      status: "akan-datang",
-      statusLabel: "Akan Datang",
-      kategori: "Kaderisasi",
-      nama: "Orientasi & Penyambutan Mahasiswa Baru PLB",
-      jadwal: "Menjelang tahun akademik baru",
-      lokasi: "Lingkungan Kampus UNIPAR Jember",
-      ringkasan: "Rangkaian pengenalan prodi Pendidikan Luar Biasa, nilai kebersamaan HIMPALUBI, dan pendampingan adaptasi kampus untuk mahasiswa baru.",
-      estimasiDivisi: "Acara, Sekretaris, Bendahara, Humas & LO, PDD, Konsumsi",
-    },
-    {
-      id: "peringatan-hdi",
-      status: "akan-datang",
-      statusLabel: "Akan Datang",
-      kategori: "Kampanye Publik",
-      nama: "Peringatan Hari Disabilitas Internasional (HDI)",
-      jadwal: "Desember (menyesuaikan rangkaian kegiatan tahunan)",
-      lokasi: "Kampus & Ruang Publik Jember",
-      ringkasan: "Panggung ekspresi inklusif, pameran karya mahasiswa, edukasi bahasa isyarat dasar, dan kampanye kesetaraan aksesibilitas.",
-      estimasiDivisi: "Acara, Humas, PDD, Perlengkapan & Teknis, Pendamping Inklusi",
-    },
-  ];
-
-  const DIVISI_PANITIA = [
-    {
-      id: "acara",
-      nama: "Acara & Konsep",
-      ikon: "event_note",
-      deskripsi: "Menyusun konsep, alur rundown, tema, serta mengoordinasikan kelancaran acara dari pembukaan hingga penutupan.",
-      tugas: [
-        "Menyiapkan rundown, skenario MC, serta pembagian peran hari pelaksanaan.",
-        "Berkoordinasi dengan narasumber, moderator, dan seluruh sie.",
-      ],
-    },
-    {
-      id: "sekretaris",
-      nama: "Sekretaris & Administrasi",
-      ikon: "description",
-      deskripsi: "Mengelola surat menyurat, daftar hadir, proposal, pengarsipan dokumen, dan sertifikat kegiatan.",
-      tugas: [
-        "Membuat undangan, daftar presensi peserta, serta notula rapat panitia.",
-        "Membantu penyusunan laporan pertanggungjawaban kegiatan.",
-      ],
-    },
-    {
-      id: "bendahara",
-      nama: "Bendahara & Keuangan",
-      ikon: "payments",
-      deskripsi: "Mencatat pemasukan, pengeluaran, bukti transaksi, serta menyusun rekap keuangan panitia secara terbuka.",
-      tugas: [
-        "Menyusun rencana anggaran biaya (RAB) bersama ketua pelaksana.",
-        "Mengarsipkan seluruh nota dan laporan penggunaan dana.",
-      ],
-    },
-    {
-      id: "humas",
-      nama: "Humas, Registrasi & LO",
-      ikon: "support_agent",
-      deskripsi: "Mengelola publikasi eksternal, registrasi peserta, informasi acara, serta pendampingan tamu dan narasumber.",
-      tugas: [
-        "Menjawab pertanyaan peserta dan menyampaikan pengumuman jadwal.",
-        "Menyambut serta mendampingi narasumber atau tamu undangan.",
-      ],
-    },
-    {
-      id: "pdd",
-      nama: "Publikasi, Desain & Dokumentasi",
-      ikon: "photo_camera",
-      deskripsi: "Membuat media visual promosi, kebutuhan panggung/layar, serta mendokumentasikan jalannya kegiatan.",
-      tugas: [
-        "Merancang poster, spanduk, sertifikat, dan konten publikasi yang mudah dibaca.",
-        "Mengambil foto/video dokumentasi serta menyusun arsip kegiatan.",
-      ],
-    },
-    {
-      id: "perlengkapan",
-      nama: "Perlengkapan & Teknis",
-      ikon: "handyman",
-      deskripsi: "Menyiapkan tata ruang, perangkat audio visual, jaringan pendukung, dan peralatan operasional di lokasi.",
-      tugas: [
-        "Mendata kebutuhan alat, memesan ruang, dan melakukan uji suara/proyektor.",
-        "Memastikan jalur gerak lokasi tetap rapi dan aman diakses.",
-      ],
-    },
-    {
-      id: "konsumsi",
-      nama: "Konsumsi & Logistik",
-      ikon: "restaurant",
-      deskripsi: "Mengatur pemesanan, pembagian, dan kerapian konsumsi bagi peserta, panitia, serta tamu kegiatan.",
-      tugas: [
-        "Menyesuaikan jumlah porsi dan mencatat kebutuhan khusus bila ada.",
-        "Mengatur distribusi tepat waktu sesuai jadwal istirahat.",
-      ],
-    },
-    {
-      id: "inklusi",
-      nama: "Pendamping Inklusi & Aksesibilitas",
-      ikon: "sign_language",
-      deskripsi: "Mendukung kenyamanan peserta disabilitas melalui pendampingan ramah, teks/subtitle, atau koordinasi juru bahasa isyarat.",
-      tugas: [
-        "Menyiapkan panduan aksesibilitas lokasi dan informasi tanpa hambatan.",
-        "Berkoordinasi dengan panitia acara terkait kebutuhan khusus peserta.",
-      ],
-    },
-  ];
-
-  const KONFIG_OPREC_BAWAAN = {
-    judul: "Membangun Kepengurusan yang Kolaboratif dan Inklusif",
-    periode: "Periode 2026/2027",
-    deskripsi: "Open Recruitment (OPREC) Pengurus adalah jalur seleksi khusus bagi mahasiswa yang ingin mengambil peran lebih aktif sebagai fungsionaris HIMPALUBI UNIPAR Jember selama satu periode kepengurusan. Halaman ini terpisah dari pendaftaran anggota baru dan ditujukan untuk calon pengurus yang siap mengelola program kerja, advokasi, serta layanan kemahasiswaan.",
-    jadwalRingkas: "Pendaftaran dibuka sesuai pengumuman resmi pengurus periode berjalan.",
-    persyaratan: [
-      "Mahasiswa aktif Program Studi Pendidikan Luar Biasa UNIPAR Jember.",
-      "Memiliki minat untuk belajar, bekerja dalam tim, dan menjaga etika organisasi.",
-      "Bersedia berkomitmen aktif selama satu periode kepengurusan.",
-      "Tidak sedang melanggar tata tertib akademik maupun kode etik kemahasiswaan.",
-      "Bersedia mengikuti seluruh rangkaian seleksi administrasi dan wawancara.",
-      "Menyiapkan ide kontribusi sederhana untuk bidang yang dipilih.",
-    ],
-    ketentuanDokumen: "Siapkan tautan portofolio/CV (opsional) dan rencana kontribusi singkat untuk bidang pilihan Anda.",
-    infoPengumuman: "Seluruh hasil seleksi administrasi maupun kelulusan akhir disampaikan melalui papan pengumuman resmi website HIMPALUBI (halaman Berita), akun Instagram resmi, dan nomor WhatsApp panitia. Pastikan nomor WhatsApp dan email yang Anda isi aktif.",
-    tahapan: [
-      { judul: "Pendaftaran Online", sub: "Tahap 1 · Periode dibuka sesuai pengumuman", isi: "Calon pengurus mengisi formulir OPREC khusus, memilih maksimal dua bidang, dan menuliskan rencana kontribusi singkat." },
-      { judul: "Seleksi Administrasi", sub: "Tahap 2 · Verifikasi berkas oleh panitia", isi: "Tim seleksi memeriksa kesesuaian data mahasiswa, kelengkapan formulir, dan kecocokan awal dengan pilihan bidang." },
-      { judul: "Wawancara & Uji Komitmen", sub: "Tahap 3 · Luring atau daring sesuai kesepakatan", isi: "Sesi diskusi santai seputar motivasi, pengalaman, kesiapan waktu, serta pemecahan masalah sederhana dalam tim." },
-      { judul: "Pengumuman & Pelantikan", sub: "Tahap 4 · Kanal resmi & WhatsApp pendaftar", isi: "Hasil seleksi diumumkan melalui halaman Berita/Pengumuman dan pesan langsung kepada peserta sebelum sesi pelantikan pengurus." },
-    ],
-    daftarBidang: BIDANG_OPREC.map((b) => ({
-      ...b,
-      tugas: [...b.tugas],
-      kualifikasi: [...b.kualifikasi],
-    })),
+  const KONFIG_OPREC_KOSONG = {
+    aktif: false,
+    pesanTutup: "Pendaftaran OPREC Pengurus saat ini belum dibuka.",
+    heroJudul: "Open Recruitment Pengurus HIMPALUBI",
+    heroLead: "",
+    periode: "",
+    judulTentang: "",
+    deskripsi: "",
+    jadwalRingkas: "",
+    ketentuanDokumen: "",
+    infoPengumuman: "",
+    manfaat: [],
+    persyaratan: [],
+    tahapan: [],
+    daftarBidang: BIDANG_OPREC_KERANGKA.map((b) => ({ ...b, tugas: [], kualifikasi: [] })),
+    formFields: [],
+    diperbaruiPada: "",
   };
 
-  const KONFIG_PANITIA_BAWAAN = {
-    judul: "Kegiatan yang Membuka Pendaftaran Panitia",
-    periode: "Periode Berjalan 2026",
-    deskripsi: "Halaman ini dirancang untuk berbagai kegiatan HIMPALUBI pada periode saat ini maupun mendatang. Pilih kegiatan yang Anda minati agar langsung terpilih pada formulir pendaftaran.",
-    persyaratan: [
-      "Mahasiswa aktif UNIPAR Jember (prioritas Program Studi Pendidikan Luar Biasa).",
-      "Berkomitmen menghadiri rapat koordinasi dan pelaksanaan kegiatan.",
-      "Bertanggung jawab atas tugas divisi dan terbuka bekerja sama.",
-      "Menjaga sikap ramah, inklusif, dan saling menghormati di lingkungan kegiatan.",
-      "Bersedia menyampaikan catatan kebutuhan aksesibilitas agar panitia dapat mendukung kenyamanan bersama.",
-    ],
-    infoPengumuman: "Panitia terpilih menerima pengumuman pembagian sie dan tautan grup koordinasi melalui nomor WhatsApp aktif yang didaftarkan.",
-    mekanisme: [
-      { judul: "Pilih Kegiatan & Isi Formulir", isi: "Tentukan kegiatan serta pilihan divisi utama dan cadangan sebelum batas waktu pendaftaran yang diumumkan panitia inti." },
-      { judul: "Kurasi & Konfirmasi Singkat", isi: "Koordinator kegiatan meninjau ketersediaan waktu, minat divisi, serta kebutuhan kapasitas tiap sie." },
-      { judul: "Pengumuman Pembagian Sie & Rapat Perdana", isi: "Panitia terpilih menerima tautan grup koordinasi melalui WhatsApp untuk mengikuti rapat perdana dan pembagian tugas teknis." },
-    ],
-    kegiatanText: KEGIATAN_PANITIA.map((k) => `${k.nama} | ${k.status} | ${k.kategori} | ${k.jadwal} | ${k.lokasi} | ${k.estimasiDivisi}`).join("\n"),
-    divisiText: DIVISI_PANITIA.map((d) => `${d.nama} | ${d.deskripsi}`).join("\n"),
+  const KONFIG_PANITIA_KOSONG = {
+    aktif: false,
+    pesanTutup: "Pendaftaran kepanitiaan saat ini belum dibuka.",
+    heroJudul: "Pendaftaran Kepanitiaan HIMPALUBI",
+    heroLead: "",
+    periode: "",
+    judulKegiatan: "Kegiatan yang Membuka Pendaftaran Panitia",
+    deskripsi: "",
+    infoPengumuman: "",
+    persyaratan: [],
+    mekanisme: [],
+    kegiatan: [],
+    daftarSie: [],
+    formFields: [],
+    diperbaruiPada: "",
   };
+
+  function klon(obj) {
+    return JSON.parse(JSON.stringify(obj));
+  }
 
   function pecahBarisBersih(raw) {
+    if (Array.isArray(raw)) {
+      return raw.map((s) => String(s || "").trim()).filter(Boolean);
+    }
     return String(raw || "")
       .split(/\r?\n/)
       .map((s) => s.trim())
       .filter(Boolean);
   }
 
-  function parseDaftarKegiatanPanitiaText(raw) {
-    const lines = pecahBarisBersih(raw);
-    if (!lines.length) return KEGIATAN_PANITIA.slice();
-    return lines.map((ln, idx) => {
-      const p = ln.split("|").map((x) => x.trim());
-      const statusRaw = (p[1] || "dibuka").toLowerCase();
-      const status = statusRaw.includes("datang") ? "akan-datang" : "dibuka";
-      return {
-        id: `keg-custom-${idx + 1}`,
-        nama: p[0] || `Kegiatan ${idx + 1}`,
-        status,
-        statusLabel: status === "akan-datang" ? "Akan Datang" : "Pendaftaran Dibuka",
-        kategori: p[2] || "Agenda HIMPALUBI",
-        jadwal: p[3] || "Menyesuaikan pengumuman resmi",
-        lokasi: p[4] || "Kampus UNIPAR Jember",
-        estimasiDivisi: p[5] || "Acara, Humas, PDD, Perlengkapan",
-        ringkasan: p[6] || "Kegiatan HIMPALUBI terbuka bagi mahasiswa yang ingin berkontribusi langsung dalam kepanitiaan.",
-      };
-    });
+  function pecahKomaAtauBaris(raw) {
+    if (Array.isArray(raw)) {
+      return raw.map((s) => String(s || "").trim()).filter(Boolean);
+    }
+    return String(raw || "")
+      .split(/[\r\n,]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
   }
 
-  function parseDaftarDivisiPanitiaText(raw) {
-    const lines = pecahBarisBersih(raw);
-    if (!lines.length) return DIVISI_PANITIA.slice();
-    return lines.map((ln, idx) => {
-      const p = ln.split("|").map((x) => x.trim());
-      const nama = p[0] || `Divisi ${idx + 1}`;
-      const matchLama = DIVISI_PANITIA.find((d) => d.nama.toLowerCase() === nama.toLowerCase());
-      return {
-        id: matchLama ? matchLama.id : `div-custom-${idx + 1}`,
-        nama,
-        ikon: matchLama ? matchLama.ikon : "groups",
-        deskripsi: p[1] || (matchLama ? matchLama.deskripsi : "Bertanggung jawab mendukung kelancaran teknis dan koordinasi kegiatan."),
-        tugas: matchLama ? matchLama.tugas : ["Berkoordinasi dengan koordinator sie dan ketua pelaksana."],
-      };
-    });
-  }
-
-  function bacaKonfigDraf(key, bawaan) {
-    try {
-      const raw = typeof localStorage !== "undefined" ? localStorage.getItem(key) : null;
-      if (!raw) return JSON.parse(JSON.stringify(bawaan));
-      const parsed = JSON.parse(raw);
-      if (!parsed || typeof parsed !== "object") return JSON.parse(JSON.stringify(bawaan));
-      return { ...JSON.parse(JSON.stringify(bawaan)), ...parsed };
-    } catch {
-      return JSON.parse(JSON.stringify(bawaan));
-    }
-  }
-
-  function simpanKonfigDraf(key, data) {
-    try {
-      if (typeof localStorage === "undefined") return false;
-      localStorage.setItem(key, JSON.stringify({ ...data, diperbaruiPada: new Date().toISOString() }));
-      return true;
-    } catch {
-      return false;
-    }
-  }
-
-  function hapusKonfigDraf(key) {
-    try {
-      if (typeof localStorage === "undefined") return false;
-      localStorage.removeItem(key);
-      return true;
-    } catch {
-      return false;
-    }
-  }
-
-  function bacaKonfigOprecAktif() {
-    const cfg = bacaKonfigDraf(STORAGE_KEY_KONFIG_OPREC, KONFIG_OPREC_BAWAAN);
-    if (!Array.isArray(cfg.daftarBidang) || !cfg.daftarBidang.length) {
-      cfg.daftarBidang = JSON.parse(JSON.stringify(BIDANG_OPREC));
-    }
-    if (!Array.isArray(cfg.persyaratan) || !cfg.persyaratan.length) {
-      cfg.persyaratan = KONFIG_OPREC_BAWAAN.persyaratan.slice();
-    }
-    if (!Array.isArray(cfg.tahapan) || !cfg.tahapan.length) {
-      cfg.tahapan = JSON.parse(JSON.stringify(KONFIG_OPREC_BAWAAN.tahapan));
-    }
-    return cfg;
-  }
-
-  function bacaKonfigPanitiaAktif() {
-    const cfg = bacaKonfigDraf(STORAGE_KEY_KONFIG_PANITIA, KONFIG_PANITIA_BAWAAN);
-    if (!Array.isArray(cfg.persyaratan) || !cfg.persyaratan.length) {
-      cfg.persyaratan = KONFIG_PANITIA_BAWAAN.persyaratan.slice();
-    }
-    if (!Array.isArray(cfg.mekanisme) || !cfg.mekanisme.length) {
-      cfg.mekanisme = JSON.parse(JSON.stringify(KONFIG_PANITIA_BAWAAN.mekanisme));
-    }
-    return cfg;
+  function slugAman(str, fallback = "item") {
+    const s = String(str || "")
+      .toLowerCase()
+      .normalize("NFKD")
+      .replace(/[^a-z0-9_-]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 48);
+    return s || fallback;
   }
 
   function escapeHtml(str) {
@@ -455,21 +203,352 @@
     return `${prefix}-${thn}${bln}${hr}-${acak}`;
   }
 
+  function labelStatusKegiatan(status) {
+    if (status === "dibuka") return "Pendaftaran Dibuka";
+    if (status === "ditutup") return "Ditutup";
+    return "Akan Datang";
+  }
+
+  function normalisasiTipeField(tipe) {
+    const t = String(tipe || "text").trim().toLowerCase();
+    const valid = TIPE_FIELD_FORM.some((x) => x.value === t);
+    return valid ? t : "text";
+  }
+
+  function normalisasiFieldForm(field, idx = 0) {
+    const f = field && typeof field === "object" ? field : {};
+    const label = String(f.label || "").trim().slice(0, 140);
+    const tipe = normalisasiTipeField(f.tipe);
+    const id = slugAman(f.id || label, `pertanyaan-${idx + 1}`);
+    const opsiRaw = Array.isArray(f.opsi) ? f.opsi : pecahBarisBersih(f.opsi || "");
+    const opsi = opsiRaw.map((o) => String(o || "").trim().slice(0, 120)).filter(Boolean);
+    return {
+      id,
+      label: label || `Pertanyaan Tambahan ${idx + 1}`,
+      tipe,
+      wajib: f.wajib === true,
+      placeholder: String(f.placeholder || "").trim().slice(0, 160),
+      keterangan: String(f.keterangan || "").trim().slice(0, 300),
+      opsi,
+    };
+  }
+
+  function normalisasiBidangOprec(b, idx = 0) {
+    const item = b && typeof b === "object" ? b : {};
+    const nama = String(item.nama || item.kelompok || "").trim().slice(0, 90);
+    const kelompok = String(item.kelompok || nama || `Bidang ${idx + 1}`).trim().slice(0, 40);
+    const matchKerangka = BIDANG_OPREC_KERANGKA.find(
+      (k) => k.id === item.id || k.kelompok.toLowerCase() === kelompok.toLowerCase()
+    );
+    return {
+      id: slugAman(item.id || (matchKerangka ? matchKerangka.id : kelompok), `bidang-${idx + 1}`),
+      ikon: String(item.ikon || (matchKerangka ? matchKerangka.ikon : "groups")).trim().replace(/[^a-z0-9_]/gi, "") || "groups",
+      kelompok,
+      nama: nama || kelompok,
+      peran: String(item.peran || "").trim().slice(0, 120),
+      deskripsi: String(item.deskripsi || "").trim().slice(0, 800),
+      tugas: pecahBarisBersih(item.tugas),
+      kualifikasi: pecahBarisBersih(item.kualifikasi),
+    };
+  }
+
+  function normalisasiKegiatanPanitia(k, idx = 0) {
+    const item = k && typeof k === "object" ? k : {};
+    const statusRaw = String(item.status || "dibuka").trim().toLowerCase();
+    const status = statusRaw === "ditutup"
+      ? "ditutup"
+      : statusRaw.includes("datang")
+        ? "akan-datang"
+        : "dibuka";
+    const nama = String(item.nama || "").trim().slice(0, 140);
+    const sieList = pecahKomaAtauBaris(item.sieList || item.sie || []);
+    return {
+      id: slugAman(item.id || nama, `kegiatan-${idx + 1}`),
+      nama: nama || `Kegiatan ${idx + 1}`,
+      status,
+      statusLabel: labelStatusKegiatan(status),
+      kategori: String(item.kategori || "").trim().slice(0, 80),
+      jadwal: String(item.jadwal || "").trim().slice(0, 160),
+      lokasi: String(item.lokasi || "").trim().slice(0, 160),
+      ringkasan: String(item.ringkasan || "").trim().slice(0, 800),
+      sieList,
+    };
+  }
+
+  function normalisasiSiePanitia(s, idx = 0) {
+    const item = s && typeof s === "object" ? s : {};
+    const nama = String(item.nama || "").trim().slice(0, 90);
+    return {
+      id: slugAman(item.id || nama, `sie-${idx + 1}`),
+      nama: nama || `Sie ${idx + 1}`,
+      ikon: String(item.ikon || "groups").trim().replace(/[^a-z0-9_]/gi, "") || "groups",
+      deskripsi: String(item.deskripsi || "").trim().slice(0, 600),
+      tugas: pecahBarisBersih(item.tugas),
+    };
+  }
+
+  function normalisasiKonfigOprec(raw) {
+    const r = raw && typeof raw === "object" ? raw : {};
+    const dasar = klon(KONFIG_OPREC_KOSONG);
+    const daftarBidang = Array.isArray(r.daftarBidang)
+      ? r.daftarBidang.filter((x) => x && (x.nama || x.kelompok)).map(normalisasiBidangOprec)
+      : dasar.daftarBidang;
+
+    return {
+      aktif: r.aktif === true,
+      pesanTutup: String(r.pesanTutup || "").trim().slice(0, 500) || dasar.pesanTutup,
+      heroJudul: String(r.heroJudul || "").trim().slice(0, 140) || dasar.heroJudul,
+      heroLead: String(r.heroLead || "").trim().slice(0, 400),
+      periode: String(r.periode || "").trim().slice(0, 80),
+      judulTentang: String(r.judulTentang || r.judul || "").trim().slice(0, 160),
+      deskripsi: String(r.deskripsi || "").trim().slice(0, 2000),
+      jadwalRingkas: String(r.jadwalRingkas || "").trim().slice(0, 800),
+      ketentuanDokumen: String(r.ketentuanDokumen || "").trim().slice(0, 800),
+      infoPengumuman: String(r.infoPengumuman || "").trim().slice(0, 1200),
+      manfaat: Array.isArray(r.manfaat)
+        ? r.manfaat.filter((m) => m && (m.judul || m.isi)).map((m) => ({
+            ikon: String(m.ikon || "star").trim().replace(/[^a-z0-9_]/gi, "") || "star",
+            judul: String(m.judul || "").trim().slice(0, 120),
+            isi: String(m.isi || "").trim().slice(0, 400),
+          }))
+        : [],
+      persyaratan: pecahBarisBersih(r.persyaratan),
+      tahapan: Array.isArray(r.tahapan)
+        ? r.tahapan.filter((t) => t && (t.judul || t.isi)).map((t) => ({
+            judul: String(t.judul || "").trim().slice(0, 120),
+            sub: String(t.sub || "").trim().slice(0, 120),
+            isi: String(t.isi || "").trim().slice(0, 500),
+          }))
+        : [],
+      daftarBidang: daftarBidang.length ? daftarBidang : dasar.daftarBidang,
+      formFields: Array.isArray(r.formFields)
+        ? r.formFields.filter((f) => f && String(f.label || "").trim()).map(normalisasiFieldForm)
+        : [],
+      diperbaruiPada: String(r.diperbaruiPada || ""),
+    };
+  }
+
+  function normalisasiKonfigKepanitiaan(raw) {
+    const r = raw && typeof raw === "object" ? raw : {};
+    const dasar = klon(KONFIG_PANITIA_KOSONG);
+
+    return {
+      aktif: r.aktif === true,
+      pesanTutup: String(r.pesanTutup || "").trim().slice(0, 500) || dasar.pesanTutup,
+      heroJudul: String(r.heroJudul || "").trim().slice(0, 140) || dasar.heroJudul,
+      heroLead: String(r.heroLead || "").trim().slice(0, 400),
+      periode: String(r.periode || "").trim().slice(0, 80),
+      judulKegiatan: String(r.judulKegiatan || r.judul || "").trim().slice(0, 160) || dasar.judulKegiatan,
+      deskripsi: String(r.deskripsi || "").trim().slice(0, 2000),
+      infoPengumuman: String(r.infoPengumuman || "").trim().slice(0, 1200),
+      persyaratan: pecahBarisBersih(r.persyaratan),
+      mekanisme: Array.isArray(r.mekanisme)
+        ? r.mekanisme.filter((m) => m && (m.judul || m.isi)).map((m) => ({
+            judul: String(m.judul || "").trim().slice(0, 120),
+            isi: String(m.isi || "").trim().slice(0, 500),
+          }))
+        : [],
+      kegiatan: Array.isArray(r.kegiatan)
+        ? r.kegiatan.filter((k) => k && String(k.nama || "").trim()).map(normalisasiKegiatanPanitia)
+        : [],
+      daftarSie: Array.isArray(r.daftarSie)
+        ? r.daftarSie.filter((s) => s && String(s.nama || "").trim()).map(normalisasiSiePanitia)
+        : [],
+      formFields: Array.isArray(r.formFields)
+        ? r.formFields.filter((f) => f && String(f.label || "").trim()).map(normalisasiFieldForm)
+        : [],
+      diperbaruiPada: String(r.diperbaruiPada || ""),
+    };
+  }
+
+  function ambilSieUntukKegiatan(cfgPanitia, namaKegiatan) {
+    const cfg = normalisasiKonfigKepanitiaan(cfgPanitia);
+    const nama = String(namaKegiatan || "").trim().toLowerCase();
+    if (nama) {
+      const keg = cfg.kegiatan.find((k) => k.nama.toLowerCase() === nama);
+      if (keg && Array.isArray(keg.sieList) && keg.sieList.length) {
+        return keg.sieList.slice();
+      }
+    }
+    if (Array.isArray(cfg.daftarSie) && cfg.daftarSie.length) {
+      return cfg.daftarSie.map((s) => s.nama);
+    }
+    return [];
+  }
+
+  function bacaKonfigDraf(key, normalizer) {
+    try {
+      const raw = typeof localStorage !== "undefined" ? localStorage.getItem(key) : null;
+      if (!raw) return normalizer({});
+      const parsed = JSON.parse(raw);
+      return normalizer(parsed);
+    } catch {
+      return normalizer({});
+    }
+  }
+
+  function simpanKonfigDraf(key, data) {
+    try {
+      if (typeof localStorage === "undefined") return false;
+      localStorage.setItem(key, JSON.stringify({ ...data, diperbaruiPada: new Date().toISOString() }));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function hapusKonfigDraf(key) {
+    try {
+      if (typeof localStorage === "undefined") return false;
+      localStorage.removeItem(key);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function bacaKonfigOprecAktif() {
+    return bacaKonfigDraf(STORAGE_KEY_KONFIG_OPREC, normalisasiKonfigOprec);
+  }
+
+  function bacaKonfigPanitiaAktif() {
+    return bacaKonfigDraf(STORAGE_KEY_KONFIG_PANITIA, normalisasiKonfigKepanitiaan);
+  }
+
+  function ambilSupabaseClient() {
+    if (typeof supabaseClient !== "undefined" && supabaseClient) return supabaseClient;
+    if (typeof window !== "undefined" && window.supabaseClient) return window.supabaseClient;
+    return null;
+  }
+
+  async function muatKonfigRekrutmen(kunci) {
+    const isOprec = kunci === "oprec";
+    const storageKey = isOprec ? STORAGE_KEY_KONFIG_OPREC : STORAGE_KEY_KONFIG_PANITIA;
+    const norm = isOprec ? normalisasiKonfigOprec : normalisasiKonfigKepanitiaan;
+    const sb = ambilSupabaseClient();
+
+    if (sb) {
+      try {
+        const res = await sb
+          .from("pengaturan_rekrutmen_dinamis")
+          .select("aktif, konfigurasi, updated_at")
+          .eq("kunci", kunci)
+          .maybeSingle();
+
+        if (!res.error && res.data) {
+          const konfigGabung = {
+            ...(res.data.konfigurasi && typeof res.data.konfigurasi === "object" ? res.data.konfigurasi : {}),
+            aktif: res.data.aktif === true,
+            diperbaruiPada: res.data.updated_at || "",
+          };
+          const normalized = norm(konfigGabung);
+          return { cfg: normalized, sumber: "supabase" };
+        }
+      } catch (_) {}
+    }
+
+    return { cfg: bacaKonfigDraf(storageKey, norm), sumber: "lokal" };
+  }
+
+  async function simpanKonfigRekrutmen(kunci, cfgRaw) {
+    const isOprec = kunci === "oprec";
+    const storageKey = isOprec ? STORAGE_KEY_KONFIG_OPREC : STORAGE_KEY_KONFIG_PANITIA;
+    const norm = isOprec ? normalisasiKonfigOprec : normalisasiKonfigKepanitiaan;
+    const cfg = norm(cfgRaw);
+    const waktu = new Date().toISOString();
+    cfg.diperbaruiPada = waktu;
+
+    // Simpan cache lokal agar langsung terlihat saat pratinjau di perangkat sama
+    simpanKonfigDraf(storageKey, cfg);
+
+    const sb = ambilSupabaseClient();
+    if (!sb) {
+      return { tersimpanServer: false, alasan: "offline", cfg };
+    }
+
+    try {
+      const sesi = await sb.auth.getSession();
+      const userId = sesi?.data?.session?.user?.id || null;
+      const { aktif, ...isiKonfig } = cfg;
+      const res = await sb
+        .from("pengaturan_rekrutmen_dinamis")
+        .upsert(
+          {
+            kunci,
+            aktif: aktif === true,
+            konfigurasi: isiKonfig,
+            updated_at: waktu,
+            updated_by: userId,
+          },
+          { onConflict: "kunci" }
+        );
+
+      if (!res.error) {
+        return { tersimpanServer: true, cfg };
+      }
+      return { tersimpanServer: false, alasan: res.error.message || "", cfg };
+    } catch (err) {
+      return { tersimpanServer: false, alasan: String(err?.message || err || ""), cfg };
+    }
+  }
+
   function filterBidangOprec(kelompok, sumberDaftar) {
-    const sumber = Array.isArray(sumberDaftar) ? sumberDaftar : BIDANG_OPREC;
+    const sumber = Array.isArray(sumberDaftar) ? sumberDaftar : BIDANG_OPREC_KERANGKA;
     const k = String(kelompok || "semua").trim().toLowerCase();
     if (!k || k === "semua") return sumber.slice();
     return sumber.filter((b) => String(b.kelompok || "").toLowerCase() === k);
   }
 
   function filterKegiatanPanitia(status, sumberDaftar) {
-    const sumber = Array.isArray(sumberDaftar) ? sumberDaftar : KEGIATAN_PANITIA;
+    const sumber = Array.isArray(sumberDaftar) ? sumberDaftar : [];
     const s = String(status || "semua").trim().toLowerCase();
     if (!s || s === "semua") return sumber.slice();
     return sumber.filter((k) => k.status === s);
   }
 
-  function validasiFormOprec(data) {
+  function validasiJawabanTambahan(fields, rawValues) {
+    const daftar = Array.isArray(fields) ? fields : [];
+    const sumber = rawValues && typeof rawValues === "object" ? rawValues : {};
+    const bersih = {};
+
+    for (let i = 0; i < daftar.length; i++) {
+      const f = normalisasiFieldForm(daftar[i], i);
+      const valRaw = sumber[f.id];
+
+      if (f.tipe === "checkbox") {
+        const arr = Array.isArray(valRaw)
+          ? valRaw.map((x) => String(x || "").trim()).filter(Boolean)
+          : (valRaw ? [String(valRaw).trim()].filter(Boolean) : []);
+        const terfilter = f.opsi.length ? arr.filter((x) => f.opsi.includes(x)) : arr;
+        if (f.wajib && terfilter.length === 0) {
+          return { valid: false, pesan: `Pertanyaan "${f.label}" wajib dipilih minimal satu opsi.` };
+        }
+        if (terfilter.length > 0) bersih[f.label] = terfilter.join(", ");
+        continue;
+      }
+
+      const teks = String(valRaw === null || valRaw === undefined ? "" : valRaw).trim().slice(0, 2000);
+      if (f.wajib && !teks) {
+        return { valid: false, pesan: `Kolom "${f.label}" wajib diisi.` };
+      }
+      if (!teks) continue;
+
+      if (f.tipe === "url" && !urlAman(teks)) {
+        return { valid: false, pesan: `Kolom "${f.label}" harus berupa tautan yang diawali https:// atau http://.` };
+      }
+      if (f.tipe === "number" && Number.isNaN(Number(teks))) {
+        return { valid: false, pesan: `Kolom "${f.label}" harus berupa angka yang valid.` };
+      }
+      if ((f.tipe === "select" || f.tipe === "radio") && f.opsi.length && !f.opsi.includes(teks)) {
+        return { valid: false, pesan: `Pilihan untuk "${f.label}" tidak sesuai daftar yang tersedia.` };
+      }
+      bersih[f.label] = teks;
+    }
+
+    return { valid: true, bersih };
+  }
+
+  function validasiFormOprec(data, formFields = []) {
     const d = data || {};
     if (String(d.honeypot || "").trim() !== "") {
       return { valid: false, pesan: "Permintaan tidak dapat diproses." };
@@ -512,9 +591,13 @@
     if (portofolio && !urlAman(portofolio)) {
       return { valid: false, pesan: "Tautan portofolio harus diawali https:// atau http://." };
     }
-    if (kontribusi.length < 15 || kontribusi.length > 2000) {
-      return { valid: false, pesan: "Tuliskan ide atau rencana kontribusi minimal 15 karakter." };
+    if (kontribusi.length < 10 || kontribusi.length > 2000) {
+      return { valid: false, pesan: "Tuliskan ide atau rencana kontribusi minimal 10 karakter." };
     }
+
+    const extra = validasiJawabanTambahan(formFields, d.jawaban_tambahan_raw);
+    if (!extra.valid) return extra;
+
     if (d.setuju !== true) {
       return { valid: false, pesan: "Centang persetujuan seleksi dan kebijakan privasi terlebih dahulu." };
     }
@@ -533,11 +616,12 @@
         pengalaman: String(d.pengalaman || "").trim().slice(0, 1500) || null,
         tautan_portofolio: portofolio ? urlAman(portofolio) : null,
         rencana_kontribusi: kontribusi,
+        jawaban_tambahan: extra.bersih,
       },
     };
   }
 
-  function validasiFormKepanitiaan(data) {
+  function validasiFormKepanitiaan(data, formFields = []) {
     const d = data || {};
     if (String(d.honeypot || "").trim() !== "") {
       return { valid: false, pesan: "Permintaan tidak dapat diproses." };
@@ -549,8 +633,8 @@
     const angkatan = String(d.angkatan || "").trim();
     const noWa = String(d.no_wa || "").trim().replace(/[\s-]/g, "");
     const email = String(d.email || "").trim();
-    const divisi1 = String(d.divisi_utama || "").trim();
-    const divisi2 = String(d.divisi_cadangan || "").trim();
+    const sie1 = String(d.sie_utama || d.divisi_utama || "").trim();
+    const sie2 = String(d.sie_cadangan || d.divisi_cadangan || "").trim();
     const motivasi = String(d.motivasi || "").trim();
 
     if (!kegiatan) {
@@ -574,17 +658,21 @@
     if (!REGEX_EMAIL.test(email) || email.length > 254) {
       return { valid: false, pesan: "Alamat email belum valid." };
     }
-    if (!divisi1) {
-      return { valid: false, pesan: "Pilih divisi kepanitiaan utama terlebih dahulu." };
+    if (!sie1) {
+      return { valid: false, pesan: "Pilih sie kepanitiaan utama terlebih dahulu." };
     }
-    if (divisi2 && divisi2 === divisi1) {
-      return { valid: false, pesan: "Pilihan divisi cadangan harus berbeda dari divisi utama." };
+    if (sie2 && sie2 === sie1) {
+      return { valid: false, pesan: "Pilihan sie cadangan harus berbeda dari sie utama." };
     }
-    if (motivasi.length < 15 || motivasi.length > 2000) {
-      return { valid: false, pesan: "Tuliskan motivasi bergabung sebagai panitia minimal 15 karakter." };
+    if (motivasi.length < 10 || motivasi.length > 2000) {
+      return { valid: false, pesan: "Tuliskan motivasi bergabung sebagai panitia minimal 10 karakter." };
     }
+
+    const extra = validasiJawabanTambahan(formFields, d.jawaban_tambahan_raw);
+    if (!extra.valid) return extra;
+
     if (d.setuju !== true) {
-      return { valid: false, pesan: "Centang persetujuan komitmen rapat dan kebijakan privasi terlebih dahulu." };
+      return { valid: false, pesan: "Centang persetujuan komitmen dan kebijakan privasi terlebih dahulu." };
     }
 
     return {
@@ -597,14 +685,112 @@
         angkatan,
         no_wa: noWa,
         email,
-        divisi_utama: divisi1,
-        divisi_cadangan: divisi2 || null,
+        // Tetap memakai nama kolom DB yang sudah ada agar kompatibel dengan tabel lama
+        divisi_utama: sie1,
+        divisi_cadangan: sie2 || null,
         pengalaman: String(d.pengalaman || "").trim().slice(0, 1500) || null,
-        ketersediaan: String(d.ketersediaan || "").trim().slice(0, 160) || "Fleksibel menyesuaikan jadwal rapat",
+        ketersediaan: String(d.ketersediaan || "").trim().slice(0, 160) || "Menyesuaikan jadwal rapat",
         catatan_aksesibilitas: String(d.catatan_aksesibilitas || "").trim().slice(0, 500) || null,
         motivasi,
+        jawaban_tambahan: extra.bersih,
       },
     };
+  }
+
+  function renderFieldDinamisHtml(fields, prefix = "dyn") {
+    const daftar = (Array.isArray(fields) ? fields : []).map(normalisasiFieldForm);
+    if (!daftar.length) return "";
+
+    const header = `
+      <div class="rekrutmen-form-divider">
+        <h3>Pertanyaan Tambahan</h3>
+        <p>Lengkapi kolom tambahan sesuai ketentuan yang ditetapkan panitia.</p>
+      </div>`;
+
+    const body = daftar.map((f, idx) => {
+      const domId = `${escapeHtml(prefix)}_${escapeHtml(f.id)}_${idx}`;
+      const reqAttr = f.wajib ? " required" : "";
+      const reqMark = f.wajib ? ` <span class="rekrutmen-req" aria-hidden="true">*</span><span class="sr-only"> (wajib diisi)</span>` : "";
+      const hint = f.keterangan ? `<span class="rekrutmen-hint">${escapeHtml(f.keterangan)}</span>` : "";
+      const ph = f.placeholder ? ` placeholder="${escapeHtml(f.placeholder)}"` : "";
+
+      if (f.tipe === "textarea") {
+        return `
+          <div class="rekrutmen-field rekrutmen-field--full">
+            <label for="${domId}">${escapeHtml(f.label)}${reqMark}</label>
+            <textarea id="${domId}" name="dyn_${escapeHtml(f.id)}" data-dyn-id="${escapeHtml(f.id)}" rows="3" maxlength="2000"${ph}${reqAttr}></textarea>
+            ${hint}
+          </div>`;
+      }
+      if (f.tipe === "select") {
+        return `
+          <div class="rekrutmen-field rekrutmen-field--full">
+            <label for="${domId}">${escapeHtml(f.label)}${reqMark}</label>
+            <select id="${domId}" name="dyn_${escapeHtml(f.id)}" data-dyn-id="${escapeHtml(f.id)}"${reqAttr}>
+              <option value="">Pilih jawaban...</option>
+              ${f.opsi.map((o) => `<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`).join("")}
+            </select>
+            ${hint}
+          </div>`;
+      }
+      if (f.tipe === "radio") {
+        return `
+          <fieldset class="rekrutmen-field rekrutmen-field--full rekrutmen-field-fieldset" data-dyn-group="${escapeHtml(f.id)}" data-dyn-type="radio">
+            <legend>${escapeHtml(f.label)}${reqMark}</legend>
+            <div class="rekrutmen-choice-group">
+              ${f.opsi.map((o, oIdx) => `
+                <label class="rekrutmen-choice-item" for="${domId}_${oIdx}">
+                  <input type="radio" id="${domId}_${oIdx}" name="dyn_${escapeHtml(f.id)}" value="${escapeHtml(o)}"${oIdx === 0 && f.wajib ? " required" : ""}>
+                  <span>${escapeHtml(o)}</span>
+                </label>`).join("")}
+            </div>
+            ${hint}
+          </fieldset>`;
+      }
+      if (f.tipe === "checkbox") {
+        return `
+          <fieldset class="rekrutmen-field rekrutmen-field--full rekrutmen-field-fieldset" data-dyn-group="${escapeHtml(f.id)}" data-dyn-type="checkbox">
+            <legend>${escapeHtml(f.label)}${reqMark}</legend>
+            <div class="rekrutmen-choice-group">
+              ${f.opsi.map((o, oIdx) => `
+                <label class="rekrutmen-choice-item" for="${domId}_${oIdx}">
+                  <input type="checkbox" id="${domId}_${oIdx}" name="dyn_${escapeHtml(f.id)}" value="${escapeHtml(o)}">
+                  <span>${escapeHtml(o)}</span>
+                </label>`).join("")}
+            </div>
+            ${hint}
+          </fieldset>`;
+      }
+
+      const inputType = f.tipe === "url" ? "url" : f.tipe === "number" ? "number" : f.tipe === "date" ? "date" : "text";
+      return `
+        <div class="rekrutmen-field rekrutmen-field--full">
+          <label for="${domId}">${escapeHtml(f.label)}${reqMark}</label>
+          <input type="${inputType}" id="${domId}" name="dyn_${escapeHtml(f.id)}" data-dyn-id="${escapeHtml(f.id)}" maxlength="500"${ph}${reqAttr}>
+          ${hint}
+        </div>`;
+    }).join("");
+
+    return header + body;
+  }
+
+  function kumpulkanJawabanDinamis(form, fields) {
+    const out = {};
+    if (!form || !Array.isArray(fields)) return out;
+    for (let i = 0; i < fields.length; i++) {
+      const f = normalisasiFieldForm(fields[i], i);
+      if (f.tipe === "checkbox") {
+        const checked = Array.from(form.querySelectorAll(`input[type="checkbox"][name="dyn_${CSS.escape(f.id)}"]:checked`)).map((el) => el.value);
+        out[f.id] = checked;
+      } else if (f.tipe === "radio") {
+        const selected = form.querySelector(`input[type="radio"][name="dyn_${CSS.escape(f.id)}"]:checked`);
+        out[f.id] = selected ? selected.value : "";
+      } else {
+        const el = form.querySelector(`[data-dyn-id="${CSS.escape(f.id)}"]`);
+        out[f.id] = el ? el.value : "";
+      }
+    }
+    return out;
   }
 
   function simpanDrafLokal(key, item) {
@@ -620,12 +806,21 @@
   }
 
   async function kirimKeSupabaseJikaSiap(namaTabel, payload) {
-    if (typeof window === "undefined" || !window.supabaseClient) {
+    const sb = ambilSupabaseClient();
+    if (!sb) {
       return { tersimpanServer: false };
     }
     try {
-      const res = await window.supabaseClient.from(namaTabel).insert(payload);
+      let res = await sb.from(namaTabel).insert(payload);
       if (!res.error) return { tersimpanServer: true };
+
+      // Bila kolom jawaban_tambahan belum dimigrasi di DB lama, coba ulang tanpa kolom itu
+      const msg = `${res.error.code || ""} ${res.error.message || ""}`;
+      if (/jawaban_tambahan|PGRST204|42703/i.test(msg) && "jawaban_tambahan" in payload) {
+        const { jawaban_tambahan: _abaikan, ...tanpaExtra } = payload;
+        res = await sb.from(namaTabel).insert(tanpaExtra);
+        if (!res.error) return { tersimpanServer: true, tanpaKolomDinamis: true };
+      }
       return { tersimpanServer: false, alasan: res.error.message || "" };
     } catch {
       return { tersimpanServer: false };
@@ -685,39 +880,80 @@
     el.scrollIntoView({ behavior: "smooth", block: "center" });
   }
 
-  function renderKartuBidangOprec(containerId, filterKelompok = "semua", daftarSumber = BIDANG_OPREC) {
+  function setTampilElemen(id, tampil) {
+    const el = document.getElementById(id);
+    if (el) el.hidden = !tampil;
+  }
+
+  function renderBannerStatusTutup(bannerId, aktif, judul, pesan) {
+    const el = document.getElementById(bannerId);
+    if (!el) return;
+    if (aktif) {
+      el.hidden = true;
+      return;
+    }
+    el.hidden = false;
+    el.innerHTML = `
+      <div class="rekrutmen-container rekrutmen-container--narrow">
+        <article class="rekrutmen-closed-card" role="status">
+          <div class="rekrutmen-closed-card__icon" aria-hidden="true">
+            <span class="material-symbols-outlined">event_busy</span>
+          </div>
+          <span class="rekrutmen-status-pill">Pendaftaran Belum Dibuka</span>
+          <h2>${escapeHtml(judul)}</h2>
+          <p>${escapeHtml(pesan)}</p>
+          <div class="rekrutmen-closed-card__actions">
+            <a href="pendaftaran.html" class="rekrutmen-btn-outline">Lihat Pendaftaran Anggota Baru</a>
+            <a href="index.html" class="rekrutmen-btn-outline">Kembali ke Beranda</a>
+          </div>
+        </article>
+      </div>`;
+  }
+
+  // ================= HALAMAN PUBLIK: OPREC PENGURUS =================
+
+  function renderKartuBidangOprec(containerId, filterKelompok = "semua", daftarSumber = BIDANG_OPREC_KERANGKA, aktif = false) {
     const el = document.getElementById(containerId);
     if (!el) return;
     const daftar = filterBidangOprec(filterKelompok, daftarSumber);
-    el.innerHTML = daftar.map((b) => `
-      <article class="rekrutmen-card">
-        <div class="rekrutmen-card__top">
-          <div class="rekrutmen-card__icon" aria-hidden="true">
-            <span class="material-symbols-outlined">${escapeHtml(b.ikon || "groups")}</span>
+    if (!daftar.length) {
+      el.innerHTML = `<div class="rekrutmen-empty-state"><strong>Belum ada bidang yang ditampilkan.</strong>Daftar bidang kepengurusan akan tampil setelah diatur oleh admin.</div>`;
+      return;
+    }
+    el.innerHTML = daftar.map((b) => {
+      const adaTugas = Array.isArray(b.tugas) && b.tugas.length > 0;
+      const adaKualifikasi = Array.isArray(b.kualifikasi) && b.kualifikasi.length > 0;
+      const adaIsi = Boolean(b.deskripsi || adaTugas || adaKualifikasi);
+      return `
+        <article class="rekrutmen-card">
+          <div class="rekrutmen-card__top">
+            <div class="rekrutmen-card__icon" aria-hidden="true">
+              <span class="material-symbols-outlined">${escapeHtml(b.ikon || "groups")}</span>
+            </div>
+            <span class="rekrutmen-badge">${escapeHtml(b.kelompok || b.nama)}</span>
           </div>
-          <span class="rekrutmen-badge">${escapeHtml(b.kelompok || b.nama)}</span>
-        </div>
-        <h3 class="rekrutmen-card__title">${escapeHtml(b.nama)}</h3>
-        <p class="rekrutmen-card__subtitle">${escapeHtml(b.peran || "")}</p>
-        <p class="rekrutmen-card__desc">${escapeHtml(b.deskripsi || "")}</p>
-        <div class="rekrutmen-card__detail">
-          <p class="rekrutmen-card__label">Tugas Utama</p>
-          <ul class="rekrutmen-list">
-            ${(Array.isArray(b.tugas) ? b.tugas : []).map((t) => `<li>${escapeHtml(t)}</li>`).join("")}
-          </ul>
-          <p class="rekrutmen-card__label">Kualifikasi</p>
-          <ul class="rekrutmen-list rekrutmen-list--soft">
-            ${(Array.isArray(b.kualifikasi) ? b.kualifikasi : []).map((q) => `<li>${escapeHtml(q)}</li>`).join("")}
-          </ul>
-        </div>
-        <div class="rekrutmen-card__foot">
-          <button type="button" class="rekrutmen-btn-card" data-pilih-bidang="${escapeHtml(b.nama)}">
-            <span>Pilih Bidang Ini</span>
-            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_downward</span>
-          </button>
-        </div>
-      </article>
-    `).join("");
+          <h3 class="rekrutmen-card__title">${escapeHtml(b.nama)}</h3>
+          ${b.peran ? `<p class="rekrutmen-card__subtitle">${escapeHtml(b.peran)}</p>` : ""}
+          ${b.deskripsi ? `<p class="rekrutmen-card__desc">${escapeHtml(b.deskripsi)}</p>` : ""}
+          ${(adaTugas || adaKualifikasi) ? `
+            <div class="rekrutmen-card__detail">
+              ${adaTugas ? `
+                <p class="rekrutmen-card__label">Tugas Utama</p>
+                <ul class="rekrutmen-list">${b.tugas.map((t) => `<li>${escapeHtml(t)}</li>`).join("")}</ul>` : ""}
+              ${adaKualifikasi ? `
+                <p class="rekrutmen-card__label">Kualifikasi</p>
+                <ul class="rekrutmen-list rekrutmen-list--soft">${b.kualifikasi.map((q) => `<li>${escapeHtml(q)}</li>`).join("")}</ul>` : ""}
+            </div>` : ""}
+          ${!adaIsi ? `<p class="rekrutmen-card__empty-note">Rincian tugas dan kualifikasi belum diatur oleh admin.</p>` : ""}
+          ${aktif ? `
+            <div class="rekrutmen-card__foot">
+              <button type="button" class="rekrutmen-btn-card" data-pilih-bidang="${escapeHtml(b.nama)}">
+                <span>Pilih Bidang Ini</span>
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_downward</span>
+              </button>
+            </div>` : ""}
+        </article>`;
+    }).join("");
 
     el.querySelectorAll("[data-pilih-bidang]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -727,11 +963,8 @@
           select.value = nama;
           select.dispatchEvent(new Event("change"));
         }
-        const formWrap = document.getElementById("bagian-form-oprec");
-        if (formWrap) formWrap.scrollIntoView({ behavior: "smooth", block: "start" });
-        setTimeout(() => {
-          document.getElementById("oprec_nama")?.focus({ preventScroll: true });
-        }, 350);
+        document.getElementById("bagian-form-oprec")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        setTimeout(() => document.getElementById("oprec_nama")?.focus({ preventScroll: true }), 350);
       });
     });
   }
@@ -739,48 +972,80 @@
   function terapkanKonfigOprecKeDom(cfg) {
     const setText = (id, v) => {
       const el = document.getElementById(id);
-      if (el && v) el.textContent = v;
+      if (el) el.textContent = v || "";
     };
-    setText("judul-tentang-oprec", cfg.judul);
-    setText("oprec-deskripsi-teks", cfg.deskripsi);
-    setText("oprec-jadwal-ringkas", cfg.jadwalRingkas);
-    setText("oprec-ketentuan-dokumen-teks", cfg.ketentuanDokumen);
-    setText("oprec-info-pengumuman-teks", cfg.infoPengumuman);
 
+    setText("oprec-hero-judul", cfg.heroJudul);
+    setText("oprec-hero-lead", cfg.heroLead);
+    setTampilElemen("oprec-hero-lead", Boolean(cfg.heroLead));
+    setTampilElemen("oprec-hero-actions", cfg.aktif);
+
+    renderBannerStatusTutup(
+      "oprec-closed-banner",
+      cfg.aktif,
+      "OPREC Pengurus Sedang Nonaktif",
+      cfg.pesanTutup
+    );
+
+    const adaTentang = Boolean(cfg.judulTentang || cfg.deskripsi || cfg.manfaat.length || cfg.persyaratan.length);
+    setTampilElemen("oprec-section-tentang", adaTentang);
+    setText("judul-tentang-oprec", cfg.judulTentang || "Tentang Open Recruitment");
+    setText("oprec-deskripsi-teks", cfg.deskripsi);
+    setTampilElemen("oprec-deskripsi-teks", Boolean(cfg.deskripsi));
+
+    const manfaatEl = document.getElementById("oprec-manfaat-grid");
+    if (manfaatEl) {
+      manfaatEl.hidden = cfg.manfaat.length === 0;
+      manfaatEl.innerHTML = cfg.manfaat.map((m) => `
+        <div class="rekrutmen-mini-card">
+          <span class="material-symbols-outlined" aria-hidden="true">${escapeHtml(m.ikon || "star")}</span>
+          <div>
+            <h3>${escapeHtml(m.judul)}</h3>
+            ${m.isi ? `<p>${escapeHtml(m.isi)}</p>` : ""}
+          </div>
+        </div>`).join("");
+    }
+
+    const syaratBox = document.getElementById("oprec-persyaratan-panel");
     const syaratEl = document.getElementById("oprec-persyaratan-list");
-    if (syaratEl && Array.isArray(cfg.persyaratan) && cfg.persyaratan.length) {
+    if (syaratBox && syaratEl) {
+      syaratBox.hidden = cfg.persyaratan.length === 0;
       syaratEl.innerHTML = cfg.persyaratan.map((s) => `<li>${escapeHtml(s)}</li>`).join("");
     }
 
+    const adaSeleksi = Boolean(cfg.jadwalRingkas || cfg.tahapan.length || cfg.infoPengumuman);
+    setTampilElemen("oprec-section-seleksi", adaSeleksi);
+    setText("oprec-jadwal-ringkas", cfg.jadwalRingkas);
+    setTampilElemen("oprec-jadwal-ringkas", Boolean(cfg.jadwalRingkas));
+
     const tahapEl = document.getElementById("oprec-tahapan-grid");
-    if (tahapEl && Array.isArray(cfg.tahapan) && cfg.tahapan.length) {
+    if (tahapEl) {
+      tahapEl.hidden = cfg.tahapan.length === 0;
       tahapEl.innerHTML = cfg.tahapan.map((t, idx) => `
         <article class="rekrutmen-step">
           <span class="rekrutmen-step__num">${String(idx + 1).padStart(2, "0")}</span>
-          <h3>${escapeHtml(t.judul || `Tahap ${idx + 1}`)}</h3>
-          <p class="rekrutmen-step__date">${escapeHtml(t.sub || `Tahap ${idx + 1}`)}</p>
-          <p>${escapeHtml(t.isi || "")}</p>
-        </article>
-      `).join("");
+          <h3>${escapeHtml(t.judul)}</h3>
+          ${t.sub ? `<p class="rekrutmen-step__date">${escapeHtml(t.sub)}</p>` : ""}
+          ${t.isi ? `<p>${escapeHtml(t.isi)}</p>` : ""}
+        </article>`).join("");
     }
-  }
 
-  function inisialisasiHalamanOprec() {
-    const grid = document.getElementById("oprec-divisi-grid");
-    if (!grid) return;
+    const pengBox = document.getElementById("oprec-pengumuman-box");
+    const pengTeks = document.getElementById("oprec-info-pengumuman-teks");
+    if (pengBox && pengTeks) {
+      pengBox.hidden = !cfg.infoPengumuman;
+      pengTeks.textContent = cfg.infoPengumuman;
+    }
 
-    const cfg = bacaKonfigOprecAktif();
-    const daftarBidang = cfg.daftarBidang || BIDANG_OPREC;
-    terapkanKonfigOprecKeDom(cfg);
+    setText("oprec-ketentuan-dokumen-teks", cfg.ketentuanDokumen);
+    setTampilElemen("oprec-ketentuan-dokumen-teks", Boolean(cfg.ketentuanDokumen));
 
-    // Susun ulang chip filter agar selalu sinkron dengan daftar bidang aktif (7 bidang resmi)
     const chipBar = document.getElementById("oprec-divisi-filter");
     if (chipBar) {
-      const chipHtml = [
+      chipBar.innerHTML = [
         `<button type="button" class="rekrutmen-chip is-active" role="tab" aria-selected="true" data-filter-bidang="semua">Semua Bidang</button>`,
-        ...daftarBidang.map((b) => `<button type="button" class="rekrutmen-chip" role="tab" aria-selected="false" data-filter-bidang="${escapeHtml(b.kelompok)}">${escapeHtml(b.kelompok)}</button>`),
+        ...cfg.daftarBidang.map((b) => `<button type="button" class="rekrutmen-chip" role="tab" aria-selected="false" data-filter-bidang="${escapeHtml(b.kelompok)}">${escapeHtml(b.kelompok)}</button>`),
       ].join("");
-      chipBar.innerHTML = chipHtml;
       chipBar.querySelectorAll("[data-filter-bidang]").forEach((chip) => {
         chip.addEventListener("click", () => {
           chipBar.querySelectorAll("[data-filter-bidang]").forEach((c) => {
@@ -789,22 +1054,34 @@
           });
           chip.classList.add("is-active");
           chip.setAttribute("aria-selected", "true");
-          renderKartuBidangOprec("oprec-divisi-grid", chip.getAttribute("data-filter-bidang"), daftarBidang);
+          renderKartuBidangOprec("oprec-divisi-grid", chip.getAttribute("data-filter-bidang"), cfg.daftarBidang, cfg.aktif);
         });
       });
     }
 
-    renderKartuBidangOprec("oprec-divisi-grid", "semua", daftarBidang);
+    renderKartuBidangOprec("oprec-divisi-grid", "semua", cfg.daftarBidang, cfg.aktif);
+
+    // Formulir hanya tampil ketika OPREC aktif
+    setTampilElemen("bagian-form-oprec", cfg.aktif);
 
     const selectUtama = document.getElementById("oprec_bidang_utama");
     const selectCadangan = document.getElementById("oprec_bidang_cadangan");
-    const opsiHtml = daftarBidang.map((b) => `<option value="${escapeHtml(b.nama)}">${escapeHtml(b.nama)}</option>`).join("");
-    if (selectUtama) {
-      selectUtama.innerHTML = `<option value="">Pilih bidang utama...</option>${opsiHtml}`;
+    const opsiHtml = cfg.daftarBidang.map((b) => `<option value="${escapeHtml(b.nama)}">${escapeHtml(b.nama)}</option>`).join("");
+    if (selectUtama) selectUtama.innerHTML = `<option value="">Pilih bidang utama...</option>${opsiHtml}`;
+    if (selectCadangan) selectCadangan.innerHTML = `<option value="">Opsional (pilih bidang lain)...</option>${opsiHtml}`;
+
+    const dinamisWrap = document.getElementById("oprec-fields-dinamis");
+    if (dinamisWrap) {
+      dinamisWrap.innerHTML = renderFieldDinamisHtml(cfg.formFields, "oprec");
     }
-    if (selectCadangan) {
-      selectCadangan.innerHTML = `<option value="">Opsional (pilih bidang lain)...</option>${opsiHtml}`;
-    }
+  }
+
+  async function inisialisasiHalamanOprec() {
+    const grid = document.getElementById("oprec-divisi-grid");
+    if (!grid) return;
+
+    let { cfg } = await muatKonfigRekrutmen("oprec");
+    terapkanKonfigOprecKeDom(cfg);
 
     const form = document.getElementById("form-oprec-pengurus");
     const pesanEl = document.getElementById("pesan-oprec");
@@ -813,6 +1090,12 @@
 
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (!cfg.aktif) {
+        tampilkanPesanStatus(pesanEl, "error", "OPREC sedang ditutup", cfg.pesanTutup, "");
+        return;
+      }
+
+      const rawExtra = kumpulkanJawabanDinamis(form, cfg.formFields);
       const hasil = validasiFormOprec({
         honeypot: form.hp_oprec_situs?.value,
         nama: form.oprec_nama?.value,
@@ -826,8 +1109,9 @@
         pengalaman: form.oprec_pengalaman?.value,
         tautan_portofolio: form.oprec_portofolio?.value,
         rencana_kontribusi: form.oprec_kontribusi?.value,
+        jawaban_tambahan_raw: rawExtra,
         setuju: Boolean(form.oprec_setuju?.checked),
-      });
+      }, cfg.formFields);
 
       if (!hasil.valid) {
         tampilkanPesanStatus(pesanEl, "error", "Periksa kembali formulir", hasil.pesan, "");
@@ -838,13 +1122,15 @@
       const kode = buatKodeReferensi("OPREC");
       const payload = {
         kode_referensi: kode,
+        periode: cfg.periode || null,
         ...hasil.bersih,
         status: "Menunggu",
       };
 
       const resServer = await kirimKeSupabaseJikaSiap("oprec_pengurus", payload);
+      const extraLines = Object.entries(hasil.bersih.jawaban_tambahan || {}).map(([k, v]) => `${k}: ${v}`);
       const ringkasan = [
-        `PENDAFTARAN OPREC PENGURUS HIMPALUBI`,
+        "PENDAFTARAN OPREC PENGURUS HIMPALUBI",
         `Kode Referensi: ${kode}`,
         `Nama: ${hasil.bersih.nama}`,
         `NIM: ${hasil.bersih.nim}`,
@@ -854,6 +1140,7 @@
         `Pilihan Bidang 1: ${hasil.bersih.bidang_utama}`,
         hasil.bersih.bidang_cadangan ? `Pilihan Bidang 2: ${hasil.bersih.bidang_cadangan}` : "",
         `Ide Kontribusi: ${hasil.bersih.rencana_kontribusi}`,
+        ...extraLines,
       ].filter(Boolean).join("\n");
 
       if (resServer.tersimpanServer) {
@@ -861,7 +1148,7 @@
           pesanEl,
           "success",
           `Pendaftaran OPREC berhasil dikirim (${kode})`,
-          "Data calon pengurus Anda sudah diterima. Pantau informasi seleksi administrasi dan jadwal wawancara melalui kanal resmi HIMPALUBI atau WhatsApp yang Anda daftarkan.",
+          "Data calon pengurus Anda sudah diterima oleh panitia seleksi HIMPALUBI.",
           ringkasan
         );
       } else {
@@ -870,7 +1157,7 @@
           pesanEl,
           "info",
           `Data tervalidasi dan tersimpan sebagai draf lokal (${kode})`,
-          "Tabel penerima OPREC di server belum diaktifkan oleh admin. Formulir Anda sudah tersimpan aman di perangkat ini; silakan salin ringkasan di bawah untuk konfirmasi ke panitia OPREC melalui halaman Kontak atau WhatsApp resmi.",
+          "Penerimaan data di server belum tersedia saat ini. Salin ringkasan di bawah bila perlu menyampaikan konfirmasi ke pengurus.",
           ringkasan
         );
       }
@@ -880,31 +1167,43 @@
     });
   }
 
-  function renderKegiatanPanitia(containerId, filterStatus = "semua", daftarSumber = KEGIATAN_PANITIA) {
+  // ================= HALAMAN PUBLIK: PENDAFTARAN KEPANITIAAN =================
+
+  function renderKegiatanPanitia(containerId, filterStatus = "semua", daftarSumber = [], aktif = false) {
     const el = document.getElementById(containerId);
     if (!el) return;
     const daftar = filterKegiatanPanitia(filterStatus, daftarSumber);
-    el.innerHTML = daftar.map((k) => `
-      <article class="rekrutmen-card">
-        <div class="rekrutmen-card__top">
-          <span class="rekrutmen-badge${k.status === "akan-datang" ? " rekrutmen-badge--muted" : ""}">${escapeHtml(k.statusLabel)}</span>
-          <span class="rekrutmen-meta-tag">${escapeHtml(k.kategori)}</span>
-        </div>
-        <h3 class="rekrutmen-card__title">${escapeHtml(k.nama)}</h3>
-        <p class="rekrutmen-card__desc">${escapeHtml(k.ringkasan)}</p>
-        <div class="rekrutmen-event-meta">
-          <p><span class="material-symbols-outlined text-[16px]" aria-hidden="true">calendar_today</span><span>${escapeHtml(k.jadwal)}</span></p>
-          <p><span class="material-symbols-outlined text-[16px]" aria-hidden="true">location_on</span><span>${escapeHtml(k.lokasi)}</span></p>
-          <p><span class="material-symbols-outlined text-[16px]" aria-hidden="true">groups</span><span>Divisi dibutuhkan: ${escapeHtml(k.estimasiDivisi)}</span></p>
-        </div>
-        <div class="rekrutmen-card__foot">
-          <button type="button" class="rekrutmen-btn-card" data-pilih-kegiatan="${escapeHtml(k.nama)}">
-            <span>Daftar Jadi Panitia</span>
-            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_downward</span>
-          </button>
-        </div>
-      </article>
-    `).join("");
+    if (!daftar.length) {
+      el.innerHTML = `<div class="rekrutmen-empty-state"><strong>Belum ada kegiatan kepanitiaan yang tersedia.</strong>Daftar kegiatan dan sie akan ditampilkan di sini setelah diatur oleh admin.</div>`;
+      return;
+    }
+
+    el.innerHTML = daftar.map((k) => {
+      const sieLabel = Array.isArray(k.sieList) && k.sieList.length ? k.sieList.join(", ") : "";
+      const bolehDaftar = aktif && k.status !== "ditutup";
+      return `
+        <article class="rekrutmen-card">
+          <div class="rekrutmen-card__top">
+            <span class="rekrutmen-badge${k.status !== "dibuka" ? " rekrutmen-badge--muted" : ""}">${escapeHtml(k.statusLabel)}</span>
+            ${k.kategori ? `<span class="rekrutmen-meta-tag">${escapeHtml(k.kategori)}</span>` : ""}
+          </div>
+          <h3 class="rekrutmen-card__title">${escapeHtml(k.nama)}</h3>
+          ${k.ringkasan ? `<p class="rekrutmen-card__desc">${escapeHtml(k.ringkasan)}</p>` : ""}
+          ${(k.jadwal || k.lokasi || sieLabel) ? `
+            <div class="rekrutmen-event-meta">
+              ${k.jadwal ? `<p><span class="material-symbols-outlined text-[16px]" aria-hidden="true">calendar_today</span><span>${escapeHtml(k.jadwal)}</span></p>` : ""}
+              ${k.lokasi ? `<p><span class="material-symbols-outlined text-[16px]" aria-hidden="true">location_on</span><span>${escapeHtml(k.lokasi)}</span></p>` : ""}
+              ${sieLabel ? `<p><span class="material-symbols-outlined text-[16px]" aria-hidden="true">groups</span><span>Sie tersedia: ${escapeHtml(sieLabel)}</span></p>` : ""}
+            </div>` : ""}
+          ${bolehDaftar ? `
+            <div class="rekrutmen-card__foot">
+              <button type="button" class="rekrutmen-btn-card" data-pilih-kegiatan="${escapeHtml(k.nama)}">
+                <span>Daftar Jadi Panitia</span>
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_downward</span>
+              </button>
+            </div>` : ""}
+        </article>`;
+    }).join("");
 
     el.querySelectorAll("[data-pilih-kegiatan]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -914,90 +1213,174 @@
           select.value = nama;
           select.dispatchEvent(new Event("change"));
         }
-        const formWrap = document.getElementById("bagian-form-kepanitiaan");
-        if (formWrap) formWrap.scrollIntoView({ behavior: "smooth", block: "start" });
-        setTimeout(() => {
-          document.getElementById("panitia_nama")?.focus({ preventScroll: true });
-        }, 350);
+        document.getElementById("bagian-form-kepanitiaan")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        setTimeout(() => document.getElementById("panitia_nama")?.focus({ preventScroll: true }), 350);
       });
     });
   }
 
-  function renderDivisiPanitia(containerId, daftarSumber = DIVISI_PANITIA) {
+  function renderSiePanitia(containerId, daftarSumber = [], aktif = false) {
     const el = document.getElementById(containerId);
     if (!el) return;
-    el.innerHTML = daftarSumber.map((d) => `
+    if (!Array.isArray(daftarSumber) || !daftarSumber.length) {
+      el.innerHTML = `<div class="rekrutmen-empty-state"><strong>Belum ada daftar sie yang diatur.</strong>Sie kepanitiaan mengikuti kebutuhan masing-masing kegiatan yang dibuka oleh admin.</div>`;
+      return;
+    }
+
+    el.innerHTML = daftarSumber.map((s) => `
       <article class="rekrutmen-card rekrutmen-card--compact">
         <div class="rekrutmen-card__top">
           <div class="rekrutmen-card__icon" aria-hidden="true">
-            <span class="material-symbols-outlined">${escapeHtml(d.ikon || "groups")}</span>
+            <span class="material-symbols-outlined">${escapeHtml(s.ikon || "groups")}</span>
           </div>
         </div>
-        <h3 class="rekrutmen-card__title">${escapeHtml(d.nama)}</h3>
-        <p class="rekrutmen-card__desc">${escapeHtml(d.deskripsi)}</p>
-        <ul class="rekrutmen-list rekrutmen-list--soft">
-          ${(Array.isArray(d.tugas) ? d.tugas : []).map((t) => `<li>${escapeHtml(t)}</li>`).join("")}
-        </ul>
-        <div class="rekrutmen-card__foot">
-          <button type="button" class="rekrutmen-btn-card" data-pilih-divisi-panitia="${escapeHtml(d.nama)}">
-            <span>Pilih Divisi Ini</span>
-            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_downward</span>
-          </button>
-        </div>
-      </article>
-    `).join("");
+        <h3 class="rekrutmen-card__title">${escapeHtml(s.nama)}</h3>
+        ${s.deskripsi ? `<p class="rekrutmen-card__desc">${escapeHtml(s.deskripsi)}</p>` : ""}
+        ${Array.isArray(s.tugas) && s.tugas.length ? `
+          <ul class="rekrutmen-list rekrutmen-list--soft">
+            ${s.tugas.map((t) => `<li>${escapeHtml(t)}</li>`).join("")}
+          </ul>` : ""}
+        ${aktif ? `
+          <div class="rekrutmen-card__foot">
+            <button type="button" class="rekrutmen-btn-card" data-pilih-sie-panitia="${escapeHtml(s.nama)}">
+              <span>Pilih Sie Ini</span>
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_downward</span>
+            </button>
+          </div>` : ""}
+      </article>`).join("");
 
-    el.querySelectorAll("[data-pilih-divisi-panitia]").forEach((btn) => {
+    el.querySelectorAll("[data-pilih-sie-panitia]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const nama = btn.getAttribute("data-pilih-divisi-panitia") || "";
-        const select = document.getElementById("panitia_divisi_utama");
+        const nama = btn.getAttribute("data-pilih-sie-panitia") || "";
+        const select = document.getElementById("panitia_sie_utama");
         if (select) {
+          const exists = Array.from(select.options).some((o) => o.value === nama);
+          if (!exists) {
+            const opt = document.createElement("option");
+            opt.value = nama;
+            opt.textContent = nama;
+            select.appendChild(opt);
+          }
           select.value = nama;
           select.dispatchEvent(new Event("change"));
         }
-        const formWrap = document.getElementById("bagian-form-kepanitiaan");
-        if (formWrap) formWrap.scrollIntoView({ behavior: "smooth", block: "start" });
-        setTimeout(() => {
-          document.getElementById("panitia_nama")?.focus({ preventScroll: true });
-        }, 350);
+        document.getElementById("bagian-form-kepanitiaan")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        setTimeout(() => document.getElementById("panitia_nama")?.focus({ preventScroll: true }), 350);
       });
     });
   }
 
-  function terapkanKonfigPanitiaKeDom(cfg) {
-    const judulEl = document.getElementById("judul-kegiatan-panitia");
-    if (judulEl && cfg.judul) judulEl.textContent = cfg.judul;
-    const deskEl = document.getElementById("panitia-deskripsi-teks");
-    if (deskEl && cfg.deskripsi) deskEl.textContent = cfg.deskripsi;
-    const syaratEl = document.getElementById("panitia-persyaratan-list");
-    if (syaratEl && Array.isArray(cfg.persyaratan) && cfg.persyaratan.length) {
-      syaratEl.innerHTML = cfg.persyaratan.map((s) => `<li>${escapeHtml(s)}</li>`).join("");
+  function perbaruiOpsiSieUntukKegiatan(cfg, namaKegiatan) {
+    const selectSie1 = document.getElementById("panitia_sie_utama");
+    const selectSie2 = document.getElementById("panitia_sie_cadangan");
+    const hintEl = document.getElementById("panitia-sie-hint");
+    const daftarSie = ambilSieUntukKegiatan(cfg, namaKegiatan);
+
+    const opsi = daftarSie.map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("");
+    if (selectSie1) {
+      selectSie1.innerHTML = daftarSie.length
+        ? `<option value="">Pilih sie utama...</option>${opsi}`
+        : `<option value="">Belum ada sie tersedia untuk kegiatan ini</option>`;
     }
+    if (selectSie2) {
+      selectSie2.innerHTML = daftarSie.length
+        ? `<option value="">Opsional (pilih sie lain)...</option>${opsi}`
+        : `<option value="">Opsional</option>`;
+    }
+    if (hintEl) {
+      hintEl.textContent = daftarSie.length
+        ? `Sie tersedia mengikuti kegiatan yang Anda pilih (${daftarSie.length} sie).`
+        : "Admin belum menetapkan daftar sie untuk kegiatan ini.";
+    }
+  }
+
+  function terapkanKonfigPanitiaKeDom(cfg) {
+    const setText = (id, v) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = v || "";
+    };
+
+    setText("panitia-hero-judul", cfg.heroJudul);
+    setText("panitia-hero-lead", cfg.heroLead);
+    setTampilElemen("panitia-hero-lead", Boolean(cfg.heroLead));
+    setTampilElemen("panitia-hero-actions", cfg.aktif && cfg.kegiatan.some((k) => k.status !== "ditutup"));
+
+    renderBannerStatusTutup(
+      "panitia-closed-banner",
+      cfg.aktif,
+      "Pendaftaran Kepanitiaan Sedang Nonaktif",
+      cfg.pesanTutup
+    );
+
+    setText("judul-kegiatan-panitia", cfg.judulKegiatan || "Kegiatan yang Membuka Pendaftaran Panitia");
+    setText("panitia-deskripsi-teks", cfg.deskripsi);
+    setTampilElemen("panitia-deskripsi-teks", Boolean(cfg.deskripsi));
+    setTampilElemen("panitia-kegiatan-filter", cfg.kegiatan.length > 0);
+
+    renderKegiatanPanitia("panitia-kegiatan-grid", "semua", cfg.kegiatan, cfg.aktif);
+
+    setTampilElemen("panitia-section-sie", cfg.daftarSie.length > 0);
+    renderSiePanitia("panitia-sie-grid", cfg.daftarSie, cfg.aktif);
+
+    const adaMekanisme = Boolean(cfg.mekanisme.length || cfg.persyaratan.length || cfg.infoPengumuman);
+    setTampilElemen("panitia-section-mekanisme", adaMekanisme);
+
+    const mekPanel = document.getElementById("panitia-mekanisme-panel");
     const mekEl = document.getElementById("panitia-mekanisme-stack");
-    if (mekEl && Array.isArray(cfg.mekanisme) && cfg.mekanisme.length) {
+    if (mekPanel && mekEl) {
+      mekPanel.hidden = cfg.mekanisme.length === 0;
       mekEl.innerHTML = cfg.mekanisme.map((m, idx) => `
         <div class="rekrutmen-step-row">
           <span class="rekrutmen-step__num">${String(idx + 1).padStart(2, "0")}</span>
           <div>
-            <h3>${escapeHtml(m.judul || `Tahap ${idx + 1}`)}</h3>
-            <p>${escapeHtml(m.isi || "")}</p>
+            <h3>${escapeHtml(m.judul)}</h3>
+            ${m.isi ? `<p>${escapeHtml(m.isi)}</p>` : ""}
           </div>
-        </div>
-      `).join("");
+        </div>`).join("");
+    }
+
+    const syaratPanel = document.getElementById("panitia-persyaratan-panel");
+    const syaratEl = document.getElementById("panitia-persyaratan-list");
+    if (syaratPanel && syaratEl) {
+      syaratPanel.hidden = cfg.persyaratan.length === 0;
+      syaratEl.innerHTML = cfg.persyaratan.map((s) => `<li>${escapeHtml(s)}</li>`).join("");
+    }
+
+    const pengBox = document.getElementById("panitia-pengumuman-box");
+    const pengTeks = document.getElementById("panitia-info-pengumuman-teks");
+    if (pengBox && pengTeks) {
+      pengBox.hidden = !cfg.infoPengumuman;
+      pengTeks.textContent = cfg.infoPengumuman;
+    }
+
+    const kegiatanBisaDaftar = cfg.kegiatan.filter((k) => k.status !== "ditutup");
+    const tampilForm = cfg.aktif && kegiatanBisaDaftar.length > 0;
+    setTampilElemen("bagian-form-kepanitiaan", tampilForm);
+
+    const selectKegiatan = document.getElementById("panitia_kegiatan");
+    if (selectKegiatan) {
+      const opsiKegiatan = kegiatanBisaDaftar.map((k) => (
+        `<option value="${escapeHtml(k.nama)}">${escapeHtml(k.nama)} (${escapeHtml(k.statusLabel)})</option>`
+      )).join("");
+      selectKegiatan.innerHTML = `<option value="">Pilih kegiatan kepanitiaan...</option>${opsiKegiatan}`;
+      if (kegiatanBisaDaftar.length === 1) {
+        selectKegiatan.value = kegiatanBisaDaftar[0].nama;
+      }
+      perbaruiOpsiSieUntukKegiatan(cfg, selectKegiatan.value);
+    }
+
+    const dinamisWrap = document.getElementById("panitia-fields-dinamis");
+    if (dinamisWrap) {
+      dinamisWrap.innerHTML = renderFieldDinamisHtml(cfg.formFields, "panitia");
     }
   }
 
-  function inisialisasiHalamanKepanitiaan() {
+  async function inisialisasiHalamanKepanitiaan() {
     const gridKegiatan = document.getElementById("panitia-kegiatan-grid");
     if (!gridKegiatan) return;
 
-    const cfg = bacaKonfigPanitiaAktif();
-    const daftarKegiatan = parseDaftarKegiatanPanitiaText(cfg.kegiatanText);
-    const daftarDivisi = parseDaftarDivisiPanitiaText(cfg.divisiText);
+    let { cfg } = await muatKonfigRekrutmen("kepanitiaan");
     terapkanKonfigPanitiaKeDom(cfg);
-
-    renderKegiatanPanitia("panitia-kegiatan-grid", "semua", daftarKegiatan);
-    renderDivisiPanitia("panitia-divisi-grid", daftarDivisi);
 
     const chipBar = document.getElementById("panitia-kegiatan-filter");
     if (chipBar) {
@@ -1009,24 +1392,17 @@
           });
           chip.classList.add("is-active");
           chip.setAttribute("aria-selected", "true");
-          renderKegiatanPanitia("panitia-kegiatan-grid", chip.getAttribute("data-filter-kegiatan"), daftarKegiatan);
+          renderKegiatanPanitia("panitia-kegiatan-grid", chip.getAttribute("data-filter-kegiatan"), cfg.kegiatan, cfg.aktif);
         });
       });
     }
 
     const selectKegiatan = document.getElementById("panitia_kegiatan");
     if (selectKegiatan) {
-      const opsiKegiatan = daftarKegiatan.map((k) => (
-        `<option value="${escapeHtml(k.nama)}">${escapeHtml(k.nama)} (${escapeHtml(k.statusLabel)})</option>`
-      )).join("");
-      selectKegiatan.innerHTML = `<option value="">Pilih kegiatan kepanitiaan...</option>${opsiKegiatan}<option value="Kegiatan HIMPALUBI Periode Mendatang">Kegiatan HIMPALUBI Periode Mendatang (Daftar Tunggu)</option>`;
+      selectKegiatan.addEventListener("change", () => {
+        perbaruiOpsiSieUntukKegiatan(cfg, selectKegiatan.value);
+      });
     }
-
-    const selectDiv1 = document.getElementById("panitia_divisi_utama");
-    const selectDiv2 = document.getElementById("panitia_divisi_cadangan");
-    const opsiDivisi = daftarDivisi.map((d) => `<option value="${escapeHtml(d.nama)}">${escapeHtml(d.nama)}</option>`).join("");
-    if (selectDiv1) selectDiv1.innerHTML = `<option value="">Pilih divisi utama...</option>${opsiDivisi}`;
-    if (selectDiv2) selectDiv2.innerHTML = `<option value="">Opsional (pilih divisi lain)...</option>${opsiDivisi}`;
 
     const form = document.getElementById("form-kepanitiaan");
     const pesanEl = document.getElementById("pesan-kepanitiaan");
@@ -1035,6 +1411,12 @@
 
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (!cfg.aktif) {
+        tampilkanPesanStatus(pesanEl, "error", "Pendaftaran sedang ditutup", cfg.pesanTutup, "");
+        return;
+      }
+
+      const rawExtra = kumpulkanJawabanDinamis(form, cfg.formFields);
       const hasil = validasiFormKepanitiaan({
         honeypot: form.hp_panitia_situs?.value,
         kegiatan: form.panitia_kegiatan?.value,
@@ -1044,14 +1426,15 @@
         angkatan: form.panitia_angkatan?.value,
         no_wa: form.panitia_wa?.value,
         email: form.panitia_email?.value,
-        divisi_utama: form.panitia_divisi_utama?.value,
-        divisi_cadangan: form.panitia_divisi_cadangan?.value,
+        sie_utama: form.panitia_sie_utama?.value,
+        sie_cadangan: form.panitia_sie_cadangan?.value,
         pengalaman: form.panitia_pengalaman?.value,
         ketersediaan: form.panitia_ketersediaan?.value,
         catatan_aksesibilitas: form.panitia_aksesibilitas?.value,
         motivasi: form.panitia_motivasi?.value,
+        jawaban_tambahan_raw: rawExtra,
         setuju: Boolean(form.panitia_setuju?.checked),
-      });
+      }, cfg.formFields);
 
       if (!hasil.valid) {
         tampilkanPesanStatus(pesanEl, "error", "Periksa kembali formulir", hasil.pesan, "");
@@ -1062,13 +1445,15 @@
       const kode = buatKodeReferensi("PAN");
       const payload = {
         kode_referensi: kode,
+        periode: cfg.periode || null,
         ...hasil.bersih,
         status: "Menunggu",
       };
 
       const resServer = await kirimKeSupabaseJikaSiap("pendaftaran_kepanitiaan", payload);
+      const extraLines = Object.entries(hasil.bersih.jawaban_tambahan || {}).map(([k, v]) => `${k}: ${v}`);
       const ringkasan = [
-        `PENDAFTARAN KEPANITIAAN HIMPALUBI`,
+        "PENDAFTARAN KEPANITIAAN HIMPALUBI",
         `Kode Referensi: ${kode}`,
         `Kegiatan: ${hasil.bersih.kegiatan}`,
         `Nama: ${hasil.bersih.nama}`,
@@ -1076,10 +1461,11 @@
         `Prodi / Angkatan: ${hasil.bersih.program_studi} (${hasil.bersih.angkatan})`,
         `WhatsApp: ${hasil.bersih.no_wa}`,
         `Email: ${hasil.bersih.email}`,
-        `Divisi Utama: ${hasil.bersih.divisi_utama}`,
-        hasil.bersih.divisi_cadangan ? `Divisi Cadangan: ${hasil.bersih.divisi_cadangan}` : "",
+        `Sie Utama: ${hasil.bersih.divisi_utama}`,
+        hasil.bersih.divisi_cadangan ? `Sie Cadangan: ${hasil.bersih.divisi_cadangan}` : "",
         `Ketersediaan: ${hasil.bersih.ketersediaan}`,
         `Motivasi: ${hasil.bersih.motivasi}`,
+        ...extraLines,
       ].filter(Boolean).join("\n");
 
       if (resServer.tersimpanServer) {
@@ -1087,7 +1473,7 @@
           pesanEl,
           "success",
           `Pendaftaran kepanitiaan berhasil dikirim (${kode})`,
-          "Terima kasih sudah bersedia berkontribusi dalam kepanitiaan kegiatan HIMPALUBI. Panitia pelaksana akan menghubungi Anda melalui WhatsApp atau email terdaftar.",
+          "Terima kasih telah mendaftar sebagai panitia kegiatan HIMPALUBI.",
           ringkasan
         );
       } else {
@@ -1096,38 +1482,53 @@
           pesanEl,
           "info",
           `Data tervalidasi dan tersimpan sebagai draf lokal (${kode})`,
-          "Tabel penerima kepanitiaan di server belum diaktifkan oleh admin. Formulir Anda sudah tersimpan aman di perangkat ini; silakan salin ringkasan di bawah untuk konfirmasi ke koordinator kegiatan melalui halaman Kontak atau WhatsApp resmi.",
+          "Penerimaan data di server belum tersedia saat ini. Salin ringkasan di bawah bila perlu menyampaikan konfirmasi ke panitia kegiatan.",
           ringkasan
         );
       }
 
       form.reset();
+      perbaruiOpsiSieUntukKegiatan(cfg, form.panitia_kegiatan?.value || "");
       if (btnSubmit) btnSubmit.disabled = false;
     });
   }
 
   const API = {
-    BIDANG_OPREC,
-    KEGIATAN_PANITIA,
-    DIVISI_PANITIA,
-    KONFIG_OPREC_BAWAAN,
-    KONFIG_PANITIA_BAWAAN,
+    TIPE_FIELD_FORM,
+    BIDANG_OPREC_KERANGKA,
+    BIDANG_OPREC: BIDANG_OPREC_KERANGKA,
+    KEGIATAN_PANITIA: [],
+    SIE_PANITIA: [],
+    KONFIG_OPREC_KOSONG,
+    KONFIG_PANITIA_KOSONG,
     STORAGE_KEY_KONFIG_OPREC,
     STORAGE_KEY_KONFIG_PANITIA,
     pecahBarisBersih,
-    parseDaftarKegiatanPanitiaText,
-    parseDaftarDivisiPanitiaText,
+    pecahKomaAtauBaris,
+    slugAman,
+    labelStatusKegiatan,
+    normalisasiFieldForm,
+    normalisasiBidangOprec,
+    normalisasiKegiatanPanitia,
+    normalisasiSiePanitia,
+    normalisasiKonfigOprec,
+    normalisasiKonfigKepanitiaan,
+    ambilSieUntukKegiatan,
     bacaKonfigOprecAktif,
     bacaKonfigPanitiaAktif,
     simpanKonfigDraf,
     hapusKonfigDraf,
+    muatKonfigRekrutmen,
+    simpanKonfigRekrutmen,
     escapeHtml,
     urlAman,
     buatKodeReferensi,
     filterBidangOprec,
     filterKegiatanPanitia,
+    validasiJawabanTambahan,
     validasiFormOprec,
     validasiFormKepanitiaan,
+    renderFieldDinamisHtml,
     inisialisasiHalamanOprec,
     inisialisasiHalamanKepanitiaan,
   };

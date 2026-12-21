@@ -4894,6 +4894,7 @@ footer #footer-layanan-daftar a .material-symbols-outlined {
 .rekrutmen-section {
   padding: 2.5rem 0;
   background: var(--surface, #F8F9FF);
+  scroll-margin-top: 8rem;
 }
 @media (min-width: 768px) {
   .rekrutmen-section {
@@ -5515,6 +5516,155 @@ footer #footer-layanan-daftar a .material-symbols-outlined {
 .rekrutmen-alert__actions {
   margin-top: 0.85rem;
 }
+
+/* Status nonaktif, keadaan kosong, dan input dinamis */
+.rekrutmen-closed-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.85rem;
+  padding: 2.5rem 1.75rem;
+  border-radius: 1.25rem;
+  background: var(--surface-container-lowest, #FFFFFF);
+  border: 1px solid var(--surface-container-high, #DFE9FA);
+  box-shadow: 0 12px 32px -24px rgba(18, 28, 40, 0.25);
+}
+.rekrutmen-closed-card__icon {
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 1rem;
+  background: var(--surface-container-low, #EEF4FF);
+  color: var(--primary, #9E001F);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.rekrutmen-closed-card__icon .material-symbols-outlined {
+  font-size: 1.75rem;
+}
+.rekrutmen-closed-card h2 {
+  margin: 0;
+  font-size: 1.375rem;
+  font-weight: 800;
+  color: var(--on-surface, #121C28);
+}
+.rekrutmen-closed-card p {
+  margin: 0;
+  max-width: 38rem;
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  color: var(--secondary, #5C5E66);
+}
+.rekrutmen-closed-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+.rekrutmen-empty-state {
+  grid-column: 1 / -1;
+  padding: 2rem 1.5rem;
+  border-radius: 1rem;
+  border: 1px dashed var(--surface-variant, #D9E3F4);
+  background: var(--surface-container-lowest, #FFFFFF);
+  text-align: center;
+  color: var(--secondary, #5C5E66);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+.rekrutmen-empty-state strong {
+  display: block;
+  margin-bottom: 0.25rem;
+  color: var(--on-surface, #121C28);
+  font-weight: 700;
+}
+.rekrutmen-choice-group {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.15rem;
+}
+.rekrutmen-choice-item {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 44px;
+  padding: 0.55rem 0.85rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--surface-variant, #D9E3F4);
+  background: var(--surface, #F8F9FF);
+  cursor: pointer;
+  font-size: 0.9rem;
+  color: var(--on-surface, #121C28);
+}
+.rekrutmen-choice-item input[type="radio"],
+.rekrutmen-choice-item input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  min-height: 18px;
+  padding: 0;
+  flex-shrink: 0;
+  accent-color: var(--primary, #9E001F);
+}
+.rekrutmen-choice-item span {
+  font-weight: 500;
+  line-height: 1.4;
+}
+.rekrutmen-card__empty-note {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--secondary, #5C5E66);
+  font-style: italic;
+}
+.rekrutmen-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.85rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  background: var(--surface-container-low, #EEF4FF);
+  color: var(--on-surface, #121C28);
+  border: 1px solid var(--surface-container-high, #DFE9FA);
+}
+.rekrutmen-status-pill--aktif {
+  background: var(--primary, #9E001F);
+  color: var(--on-primary, #FFFFFF);
+  border-color: var(--primary, #9E001F);
+}
+.rekrutmen-form-divider {
+  grid-column: 1 / -1;
+  margin-top: 0.35rem;
+  padding-top: 1.15rem;
+  border-top: 1px solid var(--surface-container-high, #DFE9FA);
+}
+.rekrutmen-form-divider h3 {
+  margin: 0 0 0.15rem;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--on-surface, #121C28);
+}
+.rekrutmen-form-divider p {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--secondary, #5C5E66);
+}
+.rekrutmen-field-fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.rekrutmen-field-fieldset legend {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--on-surface, #121C28);
+  margin-bottom: 0.35rem;
+}
+
 
 
 

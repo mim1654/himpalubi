@@ -1482,10 +1482,10 @@
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-5 border-b border-surface-container">
               <div>
                 <div class="flex items-center gap-2 flex-wrap">
-                  <h2 class="text-lg font-bold text-on-surface tracking-tight">Ketentuan &amp; 7 Bidang OPREC Pengurus</h2>
-                  <span id="badge-draf-ketentuan-oprec" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-surface-container text-secondary">Draf Sementara</span>
+                  <h2 class="text-lg font-bold text-on-surface tracking-tight">Pengaturan Halaman &amp; Formulir OPREC Pengurus</h2>
+                  <span id="badge-draf-ketentuan-oprec" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-surface-container text-secondary">Belum Disimpan</span>
                 </div>
-                <p class="text-xs text-secondary mt-1">Atur deskripsi, jadwal, persyaratan, tahapan seleksi, dan rincian 7 bidang resmi HIMPALUBI. Perubahan disimpan sebagai draf lokal perangkat ini agar bisa langsung ditinjau di halaman OPREC.</p>
+                <p class="text-xs text-secondary mt-1">Atur status buka/tutup, seluruh teks informasi, manfaat, persyaratan, tahapan seleksi, 7 bidang resmi (atau tambah/ubah sesuai kebutuhan), serta pertanyaan tambahan formulir OPREC.</p>
               </div>
               <a href="../oprec-pengurus.html" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-surface-container-low hover:bg-surface-container border border-surface-container text-xs font-semibold text-on-surface transition-colors min-h-[44px] shrink-0 whitespace-nowrap self-start sm:self-auto">
                 <span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">visibility</span>
@@ -1493,61 +1493,137 @@
               </a>
             </div>
 
-            <form id="form-ketentuan-oprec" class="space-y-5">
+            <div id="oprec-dinamis-info-sql" class="form-message info hidden mb-4" role="status">
+              Tabel <code>pengaturan_rekrutmen_dinamis</code> belum tersedia di Supabase. Pengaturan saat ini tersimpan di browser perangkat ini. Jalankan <code>sql/migrasi_tahap31_pengaturan_dinamis_rekrutmen.sql</code> agar perubahan tampil untuk seluruh pengunjung.
+            </div>
+
+            <form id="form-ketentuan-oprec" class="space-y-6">
+              <div class="p-4 rounded-xl bg-surface border border-surface-container grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label for="ket_oprec_aktif" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Status Pelaksanaan OPREC Pengurus</label>
+                  <select id="ket_oprec_aktif" class="w-full px-4 py-2.5 bg-surface-container-lowest rounded-xl border border-surface-container text-sm text-on-surface min-h-[44px]">
+                    <option value="false">Nonaktif (Tutup Pendaftaran &amp; Sembunyikan Formulir)</option>
+                    <option value="true">Aktif (Buka Pendaftaran OPREC Pengurus)</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="ket_oprec_pesan_tutup" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Pesan Saat OPREC Nonaktif</label>
+                  <input type="text" id="ket_oprec_pesan_tutup" class="w-full px-4 py-2.5 bg-surface-container-lowest rounded-xl border border-surface-container text-sm text-on-surface min-h-[44px]" maxlength="500" placeholder="Pendaftaran OPREC Pengurus saat ini belum dibuka.">
+                </div>
+              </div>
+
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label for="ket_oprec_judul" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Judul Informasi OPREC</label>
-                  <input type="text" id="ket_oprec_judul" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" maxlength="160">
+                  <label for="ket_oprec_hero_judul" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Judul Utama (Hero)</label>
+                  <input type="text" id="ket_oprec_hero_judul" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface min-h-[44px]" maxlength="140">
                 </div>
                 <div>
                   <label for="ket_oprec_periode" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Periode Kepengurusan</label>
-                  <input type="text" id="ket_oprec_periode" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" maxlength="60" placeholder="Contoh: Periode 2026/2027">
+                  <input type="text" id="ket_oprec_periode" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface min-h-[44px]" maxlength="80" placeholder="Diisi sesuai periode berjalan">
+                </div>
+              </div>
+
+              <div>
+                <label for="ket_oprec_hero_lead" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Subjudul Singkat (Hero)</label>
+                <textarea id="ket_oprec_hero_lead" rows="2" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface" maxlength="400" placeholder="Kosongkan bila tidak ingin menampilkan subjudul"></textarea>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label for="ket_oprec_judul" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Judul Bagian Tentang</label>
+                  <input type="text" id="ket_oprec_judul" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface min-h-[44px]" maxlength="160">
+                </div>
+                <div>
+                  <label for="ket_oprec_jadwal" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Ringkasan Jadwal Pendaftaran</label>
+                  <input type="text" id="ket_oprec_jadwal" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface min-h-[44px]" maxlength="800" placeholder="Kosongkan bila jadwal belum ditetapkan">
                 </div>
               </div>
 
               <div>
                 <label for="ket_oprec_deskripsi" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Deskripsi Open Recruitment</label>
-                <textarea id="ket_oprec_deskripsi" rows="3" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" maxlength="1500"></textarea>
-              </div>
-
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label for="ket_oprec_jadwal" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Ringkasan Jadwal Pendaftaran</label>
-                  <textarea id="ket_oprec_jadwal" rows="2" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" maxlength="600"></textarea>
-                </div>
-                <div>
-                  <label for="ket_oprec_dokumen" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Ketentuan Berkas / Formulir</label>
-                  <textarea id="ket_oprec_dokumen" rows="2" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" maxlength="600"></textarea>
-                </div>
+                <textarea id="ket_oprec_deskripsi" rows="3" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface" maxlength="2000" placeholder="Tulis deskripsi resmi dari pengurus..."></textarea>
               </div>
 
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label for="ket_oprec_persyaratan" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Persyaratan Calon Pengurus (1 baris per poin)</label>
-                  <textarea id="ket_oprec_persyaratan" rows="5" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" maxlength="2000"></textarea>
+                  <textarea id="ket_oprec_persyaratan" rows="4" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface" maxlength="2500" placeholder="Isi tiap syarat di baris baru..."></textarea>
                 </div>
                 <div>
-                  <label for="ket_oprec_pengumuman" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Informasi Pengumuman Hasil Seleksi</label>
-                  <textarea id="ket_oprec_pengumuman" rows="5" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" maxlength="1000"></textarea>
+                  <label for="ket_oprec_dokumen" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Ketentuan Berkas / Pengantar Formulir</label>
+                  <textarea id="ket_oprec_dokumen" rows="4" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface" maxlength="800" placeholder="Kosongkan bila belum ada ketentuan berkas"></textarea>
                 </div>
               </div>
 
-              <div class="pt-2 border-t border-surface-container">
-                <div class="mb-3">
-                  <h3 class="text-sm font-bold text-on-surface">Daftar 7 Bidang Resmi Kepengurusan</h3>
-                  <p class="text-xs text-secondary mt-0.5">Ubah deskripsi, tugas utama, atau kualifikasi masing-masing bidang (pisahkan tiap poin tugas dan kualifikasi dengan baris baru).</p>
+              <div>
+                <label for="ket_oprec_pengumuman" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Informasi Pengumuman Hasil Seleksi</label>
+                <textarea id="ket_oprec_pengumuman" rows="2" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface" maxlength="1200" placeholder="Isi kanal atau jadwal pengumuman hasil seleksi..."></textarea>
+              </div>
+
+              <div class="pt-4 border-t border-surface-container">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                  <div>
+                    <h3 class="text-sm font-bold text-on-surface">Tujuan &amp; Manfaat Menjadi Pengurus</h3>
+                    <p class="text-xs text-secondary mt-0.5">Tambahkan kartu tujuan/manfaat bila ingin ditampilkan di halaman publik.</p>
+                  </div>
+                  <button type="button" id="btn-tambah-manfaat-oprec" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-surface-container-low hover:bg-surface-container border border-surface-container text-xs font-semibold text-on-surface min-h-[44px] cursor-pointer">
+                    <span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">add</span>
+                    <span>Tambah Manfaat</span>
+                  </button>
+                </div>
+                <div id="editor-manfaat-oprec-list" class="space-y-2.5"></div>
+              </div>
+
+              <div class="pt-4 border-t border-surface-container">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                  <div>
+                    <h3 class="text-sm font-bold text-on-surface">Tahapan &amp; Mekanisme Seleksi</h3>
+                    <p class="text-xs text-secondary mt-0.5">Susun langkah seleksi OPREC Pengurus beserta keterangan waktunya.</p>
+                  </div>
+                  <button type="button" id="btn-tambah-tahapan-oprec" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-surface-container-low hover:bg-surface-container border border-surface-container text-xs font-semibold text-on-surface min-h-[44px] cursor-pointer">
+                    <span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">add</span>
+                    <span>Tambah Tahapan</span>
+                  </button>
+                </div>
+                <div id="editor-tahapan-oprec-list" class="space-y-2.5"></div>
+              </div>
+
+              <div class="pt-4 border-t border-surface-container">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                  <div>
+                    <h3 class="text-sm font-bold text-on-surface">Daftar Bidang / Divisi Kepengurusan</h3>
+                    <p class="text-xs text-secondary mt-0.5">Kerangka awal memuat 7 nama bidang resmi HIMPALUBI tanpa isi karangan. Lengkapi deskripsi, tugas, dan kualifikasi sesuai SK periode berjalan.</p>
+                  </div>
+                  <button type="button" id="btn-tambah-bidang-oprec" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-surface-container-low hover:bg-surface-container border border-surface-container text-xs font-semibold text-on-surface min-h-[44px] cursor-pointer">
+                    <span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">add</span>
+                    <span>Tambah Bidang</span>
+                  </button>
                 </div>
                 <div id="editor-bidang-oprec-list" class="space-y-3"></div>
               </div>
 
+              <div class="pt-4 border-t border-surface-container">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                  <div>
+                    <h3 class="text-sm font-bold text-on-surface">Pertanyaan &amp; Kolom Tambahan Formulir OPREC</h3>
+                    <p class="text-xs text-secondary mt-0.5">Tambahkan kolom kustom (teks, paragraf, dropdown, pilihan tunggal/ganda, tautan, angka, tanggal), atur sifat wajib, serta petunjuk pengisian.</p>
+                  </div>
+                  <button type="button" id="btn-tambah-field-oprec" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-surface-container-low hover:bg-surface-container border border-surface-container text-xs font-semibold text-on-surface min-h-[44px] cursor-pointer">
+                    <span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">playlist_add</span>
+                    <span>Tambah Pertanyaan</span>
+                  </button>
+                </div>
+                <div id="editor-form-oprec-list" class="space-y-3"></div>
+              </div>
+
               <div class="flex flex-wrap items-center gap-3 pt-2">
-                <button type="submit" class="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-full bg-primary hover:bg-primary-container text-on-primary text-sm font-semibold shadow-sm transition-all min-h-[44px] cursor-pointer">
+                <button type="submit" id="btn-simpan-ketentuan-oprec" class="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-full bg-primary hover:bg-primary-container text-on-primary text-sm font-semibold shadow-sm transition-all min-h-[44px] cursor-pointer">
                   <span class="material-symbols-outlined text-[18px]" aria-hidden="true">save</span>
-                  <span>Simpan Draf Ketentuan OPREC</span>
+                  <span>Simpan Pengaturan OPREC</span>
                 </button>
                 <button type="button" id="btn-reset-ketentuan-oprec" class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-surface-container-low hover:bg-surface-container border border-surface-container text-sm font-semibold text-on-surface min-h-[44px] cursor-pointer">
                   <span class="material-symbols-outlined text-[18px]" aria-hidden="true">restart_alt</span>
-                  <span>Pulihkan Bawaan 7 Bidang</span>
+                  <span>Kosongkan ke Kerangka 7 Bidang</span>
                 </button>
               </div>
             </form>
@@ -1652,9 +1728,9 @@
                 <select id="filter-panitia-kegiatan" class="px-3 py-2 bg-surface-container-lowest rounded-xl border border-surface-container text-xs text-on-surface min-h-[44px] max-w-[16rem]">
                   <option value="semua">Semua kegiatan</option>
                 </select>
-                <label for="filter-panitia-divisi" class="sr-only">Filter divisi</label>
+                <label for="filter-panitia-divisi" class="sr-only">Filter sie</label>
                 <select id="filter-panitia-divisi" class="px-3 py-2 bg-surface-container-lowest rounded-xl border border-surface-container text-xs text-on-surface min-h-[44px]">
-                  <option value="semua">Semua divisi</option>
+                  <option value="semua">Semua sie</option>
                 </select>
                 <label for="filter-panitia-periode" class="sr-only">Filter periode</label>
                 <select id="filter-panitia-periode" class="px-3 py-2 bg-surface-container-lowest rounded-xl border border-surface-container text-xs text-on-surface min-h-[44px]">
@@ -1677,7 +1753,7 @@
                   <tr class="bg-surface-container-low border-b border-surface-container text-[11px] font-semibold text-secondary uppercase tracking-wider">
                     <th scope="col" class="py-3 px-4">Nama &amp; Referensi</th>
                     <th scope="col" class="py-3 px-4">Kegiatan &amp; Periode</th>
-                    <th scope="col" class="py-3 px-4">Divisi Dipilih</th>
+                    <th scope="col" class="py-3 px-4">Sie Dipilih</th>
                     <th scope="col" class="py-3 px-4">Tanggal Daftar</th>
                     <th scope="col" class="py-3 px-4">Status</th>
                     <th scope="col" class="py-3 px-4 text-right">Aksi</th>
@@ -1697,10 +1773,11 @@
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-5 border-b border-surface-container">
               <div>
                 <div class="flex items-center gap-2 flex-wrap">
-                  <h2 class="text-lg font-bold text-on-surface tracking-tight">Ketentuan &amp; Kegiatan Kepanitiaan</h2>
-                  <span id="badge-draf-ketentuan-panitia" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-surface-container text-secondary">Draf Sementara</span>
+                  <h2 class="text-lg font-bold text-on-surface tracking-tight">Pengaturan Kegiatan, Sie &amp; Formulir Kepanitiaan</h2>
+                  <span id="badge-status-kepanitiaan" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-surface-container text-secondary">Nonaktif</span>
+                  <span id="badge-draf-ketentuan-panitia" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-surface-container text-secondary">Belum Disimpan</span>
                 </div>
-                <p class="text-xs text-secondary mt-1">Atur daftar kegiatan yang membuka pendaftaran panitia, divisi/sie, persyaratan, serta mekanisme penerimaan. Disimpan sebagai draf lokal perangkat ini agar bisa langsung dilihat pada halaman Kepanitiaan.</p>
+                <p class="text-xs text-secondary mt-1">Tentukan status buka/tutup pendaftaran kepanitiaan, kegiatan apa saja yang dibuka beserta daftar sie masing-masing kegiatan, persyaratan, mekanisme, serta pertanyaan tambahan formulir.</p>
               </div>
               <a href="../pendaftaran-kepanitiaan.html" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-surface-container-low hover:bg-surface-container border border-surface-container text-xs font-semibold text-on-surface transition-colors min-h-[44px] shrink-0 whitespace-nowrap self-start sm:self-auto">
                 <span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">visibility</span>
@@ -1708,54 +1785,127 @@
               </a>
             </div>
 
-            <form id="form-ketentuan-kepanitiaan" class="space-y-5">
+            <div id="panitia-dinamis-info-sql" class="form-message info hidden mb-4" role="status">
+              Tabel <code>pengaturan_rekrutmen_dinamis</code> belum tersedia di Supabase. Pengaturan saat ini tersimpan di browser perangkat ini. Jalankan <code>sql/migrasi_tahap31_pengaturan_dinamis_rekrutmen.sql</code> agar perubahan tampil untuk seluruh pengunjung.
+            </div>
+
+            <form id="form-ketentuan-kepanitiaan" class="space-y-6">
+              <div class="p-4 rounded-xl bg-surface border border-surface-container grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label for="ket_panitia_aktif" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Status Pelaksanaan Pendaftaran Kepanitiaan</label>
+                  <select id="ket_panitia_aktif" class="w-full px-4 py-2.5 bg-surface-container-lowest rounded-xl border border-surface-container text-sm text-on-surface min-h-[44px]">
+                    <option value="false">Nonaktif (Tutup Pendaftaran &amp; Sembunyikan Formulir)</option>
+                    <option value="true">Aktif (Buka Pendaftaran Kepanitiaan)</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="ket_panitia_pesan_tutup" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Pesan Saat Kepanitiaan Nonaktif</label>
+                  <input type="text" id="ket_panitia_pesan_tutup" class="w-full px-4 py-2.5 bg-surface-container-lowest rounded-xl border border-surface-container text-sm text-on-surface min-h-[44px]" maxlength="500" placeholder="Pendaftaran kepanitiaan saat ini belum dibuka.">
+                </div>
+              </div>
+
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label for="ket_panitia_judul" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Judul Bagian Kegiatan</label>
-                  <input type="text" id="ket_panitia_judul" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" maxlength="160">
+                  <label for="ket_panitia_hero_judul" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Judul Utama (Hero)</label>
+                  <input type="text" id="ket_panitia_hero_judul" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface min-h-[44px]" maxlength="140">
                 </div>
                 <div>
                   <label for="ket_panitia_periode" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Periode / Tahun Kegiatan</label>
-                  <input type="text" id="ket_panitia_periode" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" maxlength="60" placeholder="Contoh: Periode Berjalan 2026">
+                  <input type="text" id="ket_panitia_periode" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface min-h-[44px]" maxlength="80" placeholder="Diisi sesuai periode berjalan">
                 </div>
               </div>
 
               <div>
-                <label for="ket_panitia_deskripsi" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Deskripsi Umum Kepanitiaan</label>
-                <textarea id="ket_panitia_deskripsi" rows="2" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" maxlength="1000"></textarea>
-              </div>
-
-              <div>
-                <label for="ket_panitia_kegiatan" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Daftar Kegiatan (1 baris per kegiatan)</label>
-                <textarea id="ket_panitia_kegiatan" rows="5" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-xs font-mono text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" maxlength="3000"></textarea>
-                <p class="text-[11px] text-secondary mt-1">Format tiap baris: <code>Nama Kegiatan | dibuka/akan-datang | Kategori | Jadwal | Lokasi | Divisi dibutuhkan</code></p>
-              </div>
-
-              <div>
-                <label for="ket_panitia_divisi" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Daftar Divisi / Sie Kepanitiaan (1 baris per divisi)</label>
-                <textarea id="ket_panitia_divisi" rows="5" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-xs font-mono text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" maxlength="3000"></textarea>
-                <p class="text-[11px] text-secondary mt-1">Format tiap baris: <code>Nama Divisi | Deskripsi singkat tugas</code></p>
+                <label for="ket_panitia_hero_lead" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Subjudul Singkat (Hero)</label>
+                <textarea id="ket_panitia_hero_lead" rows="2" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface" maxlength="400" placeholder="Kosongkan bila tidak ingin menampilkan subjudul"></textarea>
               </div>
 
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label for="ket_panitia_persyaratan" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Persyaratan Calon Panitia (1 baris per poin)</label>
-                  <textarea id="ket_panitia_persyaratan" rows="4" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" maxlength="2000"></textarea>
+                  <label for="ket_panitia_judul" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Judul Bagian Daftar Kegiatan</label>
+                  <input type="text" id="ket_panitia_judul" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface min-h-[44px]" maxlength="160">
                 </div>
                 <div>
-                  <label for="ket_panitia_pengumuman" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Informasi Mekanisme &amp; Pengumuman</label>
-                  <textarea id="ket_panitia_pengumuman" rows="4" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" maxlength="1000"></textarea>
+                  <label for="ket_panitia_deskripsi" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Deskripsi Singkat Agenda</label>
+                  <input type="text" id="ket_panitia_deskripsi" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface min-h-[44px]" maxlength="1000" placeholder="Kosongkan bila tidak perlu">
                 </div>
               </div>
 
+              <div class="pt-4 border-t border-surface-container">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                  <div>
+                    <h3 class="text-sm font-bold text-on-surface">Daftar Kegiatan yang Membuka Kepanitiaan</h3>
+                    <p class="text-xs text-secondary mt-0.5">Hanya kegiatan yang ditambahkan admin di sini yang akan muncul pada halaman publik. Setiap kegiatan dapat memiliki daftar <strong>Sie</strong> sendiri.</p>
+                  </div>
+                  <button type="button" id="btn-tambah-kegiatan-panitia" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-surface-container-low hover:bg-surface-container border border-surface-container text-xs font-semibold text-on-surface min-h-[44px] cursor-pointer">
+                    <span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">add</span>
+                    <span>Tambah Kegiatan</span>
+                  </button>
+                </div>
+                <div id="editor-kegiatan-panitia-list" class="space-y-3"></div>
+              </div>
+
+              <div class="pt-4 border-t border-surface-container">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                  <div>
+                    <h3 class="text-sm font-bold text-on-surface">Daftar Sie Kepanitiaan &amp; Rincian Tugas</h3>
+                    <p class="text-xs text-secondary mt-0.5">Opsional. Gunakan untuk menjelaskan tanggung jawab tiap sie di halaman publik (kepanitiaan memakai istilah <strong>Sie</strong>, bukan Divisi).</p>
+                  </div>
+                  <button type="button" id="btn-tambah-sie-panitia" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-surface-container-low hover:bg-surface-container border border-surface-container text-xs font-semibold text-on-surface min-h-[44px] cursor-pointer">
+                    <span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">add</span>
+                    <span>Tambah Sie</span>
+                  </button>
+                </div>
+                <div id="editor-sie-panitia-list" class="space-y-3"></div>
+              </div>
+
+              <div class="pt-4 border-t border-surface-container">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                  <div>
+                    <h3 class="text-sm font-bold text-on-surface">Alur &amp; Mekanisme Penerimaan Panitia</h3>
+                    <p class="text-xs text-secondary mt-0.5">Tambahkan tahapan penerimaan panitia bila diperlukan.</p>
+                  </div>
+                  <button type="button" id="btn-tambah-mekanisme-panitia" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-surface-container-low hover:bg-surface-container border border-surface-container text-xs font-semibold text-on-surface min-h-[44px] cursor-pointer">
+                    <span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">add</span>
+                    <span>Tambah Langkah</span>
+                  </button>
+                </div>
+                <div id="editor-mekanisme-panitia-list" class="space-y-2.5"></div>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-surface-container">
+                <div>
+                  <label for="ket_panitia_persyaratan" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Persyaratan Calon Panitia (1 baris per poin)</label>
+                  <textarea id="ket_panitia_persyaratan" rows="4" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface" maxlength="2500" placeholder="Isi tiap syarat di baris baru..."></textarea>
+                </div>
+                <div>
+                  <label for="ket_panitia_pengumuman" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Informasi Pengumuman Kepanitiaan</label>
+                  <textarea id="ket_panitia_pengumuman" rows="4" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface" maxlength="1200" placeholder="Isi kanal atau waktu pengumuman..."></textarea>
+                </div>
+              </div>
+
+              <div class="pt-4 border-t border-surface-container">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                  <div>
+                    <h3 class="text-sm font-bold text-on-surface">Pertanyaan &amp; Kolom Tambahan Formulir Kepanitiaan</h3>
+                    <p class="text-xs text-secondary mt-0.5">Tambahkan kolom kustom khusus formulir panitia (teks, paragraf, dropdown, pilihan tunggal/ganda, tautan, angka, tanggal), sifat wajib, dan petunjuk.</p>
+                  </div>
+                  <button type="button" id="btn-tambah-field-panitia" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-surface-container-low hover:bg-surface-container border border-surface-container text-xs font-semibold text-on-surface min-h-[44px] cursor-pointer">
+                    <span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">playlist_add</span>
+                    <span>Tambah Pertanyaan</span>
+                  </button>
+                </div>
+                <div id="editor-form-panitia-list" class="space-y-3"></div>
+              </div>
+
               <div class="flex flex-wrap items-center gap-3 pt-2">
-                <button type="submit" class="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-full bg-primary hover:bg-primary-container text-on-primary text-sm font-semibold shadow-sm transition-all min-h-[44px] cursor-pointer">
+                <button type="submit" id="btn-simpan-ketentuan-panitia" class="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-full bg-primary hover:bg-primary-container text-on-primary text-sm font-semibold shadow-sm transition-all min-h-[44px] cursor-pointer">
                   <span class="material-symbols-outlined text-[18px]" aria-hidden="true">save</span>
-                  <span>Simpan Draf Ketentuan Kepanitiaan</span>
+                  <span>Simpan Pengaturan Kepanitiaan</span>
                 </button>
                 <button type="button" id="btn-reset-ketentuan-panitia" class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-surface-container-low hover:bg-surface-container border border-surface-container text-sm font-semibold text-on-surface min-h-[44px] cursor-pointer">
                   <span class="material-symbols-outlined text-[18px]" aria-hidden="true">restart_alt</span>
-                  <span>Pulihkan Bawaan</span>
+                  <span>Kosongkan Pengaturan</span>
                 </button>
               </div>
             </form>
@@ -2474,8 +2624,8 @@
   <script src="../js/public.js?v=8.0"></script>
   <script src="../js/admin-export.js?v=1.0"></script>
   <script src="../js/admin.js?v=9.0"></script>
-  <script src="../js/rekrutmen.js?v=2.0"></script>
-  <script src="../js/admin-rekrutmen.js?v=2.0"></script>
+  <script src="../js/rekrutmen.js?v=3.0"></script>
+  <script src="../js/admin-rekrutmen.js?v=3.0"></script>
   <script>
     (async () => {
       try { pasangToolbarTebalSemua(); } catch (e) { console.error(e); }

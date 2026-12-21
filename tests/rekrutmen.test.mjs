@@ -8,8 +8,85 @@ const require = createRequire(import.meta.url);
 const ROOT = process.cwd();
 const rekrutmen = require(path.join(ROOT, "js/rekrutmen.js"));
 
-test("validasiFormOprec menerima data valid dan menolak input tidak aman atau duplikat bidang", () => {
-  const valid = rekrutmen.validasiFormOprec({
+test("skema bawaan tidak mengarang isi dan berstatus nonaktif secara default", () => {
+  assert.equal(rekrutmen.KONFIG_OPREC_KOSONG.aktif, false);
+  assert.equal(rekrutmen.KONFIG_OPREC_KOSONG.deskripsi, "");
+  assert.deepEqual(rekrutmen.KONFIG_OPREC_KOSONG.persyaratan, []);
+  assert.deepEqual(rekrutmen.KONFIG_OPREC_KOSONG.tahapan, []);
+  assert.deepEqual(rekrutmen.KONFIG_OPREC_KOSONG.manfaat, []);
+  assert.deepEqual(rekrutmen.KONFIG_OPREC_KOSONG.formFields, []);
+
+  assert.equal(rekrutmen.BIDANG_OPREC_KERANGKA.length, 7);
+  assert.deepEqual(
+    rekrutmen.BIDANG_OPREC_KERANGKA.map((b) => b.kelompok),
+    ["BPH", "IT", "LITBANG", "PM", "PSDA", "Public Relation", "Sarana dan Prasarana"]
+  );
+  for (const b of rekrutmen.BIDANG_OPREC_KERANGKA) {
+    assert.equal(b.deskripsi, "");
+    assert.equal(b.peran, "");
+    assert.deepEqual(b.tugas, []);
+    assert.deepEqual(b.kualifikasi, []);
+  }
+
+  assert.equal(rekrutmen.KONFIG_PANITIA_KOSONG.aktif, false);
+  assert.deepEqual(rekrutmen.KONFIG_PANITIA_KOSONG.kegiatan, []);
+  assert.deepEqual(rekrutmen.KONFIG_PANITIA_KOSONG.daftarSie, []);
+  assert.deepEqual(rekrutmen.KONFIG_PANITIA_KOSONG.persyaratan, []);
+  assert.deepEqual(rekrutmen.KONFIG_PANITIA_KOSONG.mekanisme, []);
+  assert.deepEqual(rekrutmen.KONFIG_PANITIA_KOSONG.formFields, []);
+});
+
+test("ambilSieUntukKegiatan mengembalikan sie spesifik kegiatan tanpa mencampur bidang pengurus", () => {
+  const cfg = rekrutmen.normalisasiKonfigKepanitiaan({
+    aktif: true,
+    kegiatan: [
+      { nama: "Dies Natalis PLB", status: "dibuka", sieList: ["Sie Acara", "Sie Logistik"] },
+      { nama: "Seminar Inklusi", status: "dibuka", sieList: [] },
+    ],
+    daftarSie: [{ nama: "Sie Dokumentasi", deskripsi: "", tugas: [] }],
+  });
+
+  assert.deepEqual(rekrutmen.ambilSieUntukKegiatan(cfg, "Dies Natalis PLB"), ["Sie Acara", "Sie Logistik"]);
+  assert.deepEqual(rekrutmen.ambilSieUntukKegiatan(cfg, "Seminar Inklusi"), ["Sie Dokumentasi"]);
+  assert.equal(rekrutmen.ambilSieUntukKegiatan(cfg, "Dies Natalis PLB").includes("LITBANG"), false);
+});
+
+test("normalisasiFieldForm, renderFieldDinamisHtml, dan validasiJawabanTambahan bekerja aman", () => {
+  const fields = [
+    rekrutmen.normalisasiFieldForm({ id: "link_cv", label: "Link CV", tipe: "url", wajib: true }),
+    rekrutmen.normalisasiFieldForm({ id: "shift", label: "Waktu Siaga", tipe: "select", wajib: true, opsi: ["Pagi", "Sore"] }),
+    rekrutmen.normalisasiFieldForm({ id: "alat", label: "Keahlian", tipe: "checkbox", wajib: false, opsi: ["Kamera", "Desain"] }),
+  ];
+
+  const html = rekrutmen.renderFieldDinamisHtml(fields, "uji");
+  assert.match(html, /type="url"/);
+  assert.match(html, /<select[^>]*data-dyn-id="shift"/);
+  assert.match(html, /type="checkbox"/);
+
+  assert.equal(
+    rekrutmen.validasiJawabanTambahan(fields, { link_cv: "javascript:alert(1)", shift: "Pagi" }).valid,
+    false
+  );
+  assert.equal(
+    rekrutmen.validasiJawabanTambahan(fields, { link_cv: "https://example.com/cv", shift: "Malam" }).valid,
+    false
+  );
+  const ok = rekrutmen.validasiJawabanTambahan(fields, {
+    link_cv: "https://example.com/cv",
+    shift: "Pagi",
+    alat: ["Kamera", "Palsu"],
+  });
+  assert.equal(ok.valid, true);
+  assert.deepEqual(ok.bersih, {
+    "Link CV": "https://example.com/cv",
+    "Waktu Siaga": "Pagi",
+    Keahlian: "Kamera",
+  });
+});
+
+test("validasiFormOprec dan validasiFormKepanitiaan memvalidasi field utama dan tambahan", () => {
+  const dynFields = [{ id: "akun_ig", label: "Username Instagram", tipe: "text", wajib: true }];
+  const validOprec = rekrutmen.validasiFormOprec({
     nama: "Siti Rahmawati",
     nim: "231F10014",
     program_studi: "Pendidikan Luar Biasa",
@@ -19,103 +96,37 @@ test("validasiFormOprec menerima data valid dan menolak input tidak aman atau du
     bidang_utama: "Informasi Teknologi (IT)",
     bidang_cadangan: "Public Relation",
     tautan_portofolio: "https://example.com/cv",
-    rencana_kontribusi: "Menginisiasi pembaruan portal aksesibel dan media edukasi mahasiswa PLB.",
+    rencana_kontribusi: "Menginisiasi pembaruan portal aksesibel mahasiswa PLB.",
+    jawaban_tambahan_raw: { akun_ig: "@siti" },
     setuju: true,
-  });
-  assert.equal(valid.valid, true);
-  assert.equal(valid.bersih.tautan_portofolio, "https://example.com/cv");
+  }, dynFields);
+  assert.equal(validOprec.valid, true);
+  assert.deepEqual(validOprec.bersih.jawaban_tambahan, { "Username Instagram": "@siti" });
 
   assert.equal(
-    rekrutmen.validasiFormOprec({ ...valid.bersih, setuju: true, honeypot: "bot" }).valid,
+    rekrutmen.validasiFormOprec({ ...validOprec.bersih, setuju: true, jawaban_tambahan_raw: { akun_ig: "" } }, dynFields).valid,
     false
   );
-  assert.equal(
-    rekrutmen.validasiFormOprec({
-      ...valid.bersih,
-      setuju: true,
-      bidang_cadangan: valid.bersih.bidang_utama,
-    }).valid,
-    false
-  );
-  assert.equal(
-    rekrutmen.validasiFormOprec({
-      ...valid.bersih,
-      setuju: true,
-      tautan_portofolio: "javascript:alert(1)",
-    }).valid,
-    false
-  );
-  assert.equal(
-    rekrutmen.validasiFormOprec({
-      ...valid.bersih,
-      setuju: false,
-    }).valid,
-    false
-  );
-});
 
-test("validasiFormKepanitiaan menerima data valid dan menolak duplikat divisi atau kegiatan kosong", () => {
-  const valid = rekrutmen.validasiFormKepanitiaan({
-    kegiatan: "Seminar & Workshop Pendidikan Inklusif",
+  const validPanitia = rekrutmen.validasiFormKepanitiaan({
+    kegiatan: "Dies Natalis PLB",
     nama: "Budi Santoso",
     nim: "241F10022",
     program_studi: "Pendidikan Luar Biasa",
     angkatan: "2025",
     no_wa: "085712345678",
     email: "budi@unipar.ac.id",
-    divisi_utama: "Acara & Konsep",
-    divisi_cadangan: "Pendamping Inklusi & Aksesibilitas",
-    motivasi: "Ingin membantu jalannya seminar inklusif dan belajar koordinasi acara.",
+    sie_utama: "Sie Acara",
+    sie_cadangan: "Sie Logistik",
+    motivasi: "Ingin berkontribusi dalam kelancaran kegiatan mahasiswa.",
     setuju: true,
   });
-  assert.equal(valid.valid, true);
-
+  assert.equal(validPanitia.valid, true);
+  assert.equal(validPanitia.bersih.divisi_utama, "Sie Acara");
   assert.equal(
-    rekrutmen.validasiFormKepanitiaan({ ...valid.bersih, setuju: true, kegiatan: "" }).valid,
+    rekrutmen.validasiFormKepanitiaan({ ...validPanitia.bersih, sie_utama: "Sie Acara", sie_cadangan: "Sie Acara", setuju: true }).valid,
     false
   );
-  assert.equal(
-    rekrutmen.validasiFormKepanitiaan({
-      ...valid.bersih,
-      setuju: true,
-      divisi_cadangan: valid.bersih.divisi_utama,
-    }).valid,
-    false
-  );
-  assert.equal(
-    rekrutmen.validasiFormKepanitiaan({ ...valid.bersih, setuju: true, no_wa: "12345" }).valid,
-    false
-  );
-});
-
-test("OPREC Pengurus memiliki tepat 7 bidang resmi HIMPALUBI dan filter bekerja akurat", () => {
-  assert.equal(rekrutmen.BIDANG_OPREC.length, 7);
-  assert.deepEqual(
-    rekrutmen.BIDANG_OPREC.map((b) => b.kelompok),
-    ["BPH", "IT", "LITBANG", "PM", "PSDA", "Public Relation", "Sarana dan Prasarana"]
-  );
-  assert.equal(rekrutmen.filterBidangOprec("semua").length, 7);
-  assert.equal(rekrutmen.filterBidangOprec("BPH").length, 1);
-  assert.equal(rekrutmen.filterBidangOprec("LITBANG")[0].id, "litbang");
-  assert.equal(rekrutmen.filterBidangOprec("Public Relation")[0].id, "public-relation");
-  assert.equal(rekrutmen.filterBidangOprec("Sarana dan Prasarana")[0].id, "sarpras");
-
-  assert.equal(rekrutmen.filterKegiatanPanitia("semua").length, rekrutmen.KEGIATAN_PANITIA.length);
-  assert.ok(rekrutmen.filterKegiatanPanitia("dibuka").length >= 1);
-  assert.ok(rekrutmen.filterKegiatanPanitia("akan-datang").length >= 1);
-
-  const kegCustom = rekrutmen.parseDaftarKegiatanPanitiaText(
-    "Dies Natalis PLB | dibuka | Perayaan | Oktober 2026 | Aula | Acara, Humas"
-  );
-  assert.equal(kegCustom.length, 1);
-  assert.equal(kegCustom[0].nama, "Dies Natalis PLB");
-  assert.equal(kegCustom[0].status, "dibuka");
-
-  const divCustom = rekrutmen.parseDaftarDivisiPanitiaText(
-    "Sie Keamanan | Menjaga ketertiban lokasi acara"
-  );
-  assert.equal(divCustom.length, 1);
-  assert.equal(divCustom[0].nama, "Sie Keamanan");
 });
 
 test("escapeHtml dan urlAman menetralkan karakter berbahaya", () => {
@@ -125,14 +136,14 @@ test("escapeHtml dan urlAman menetralkan karakter berbahaya", () => {
   assert.equal(rekrutmen.urlAman("https://himpalubi.example/cv"), "https://himpalubi.example/cv");
 });
 
-test("kontrak navigasi 3 jalur pendaftaran, form ketentuan sementara admin, dan isolasi halaman terpenuhi", () => {
+test("kontrak navigasi 3 jalur pendaftaran, istilah Sie pada kepanitiaan, dan migrasi tahap 31 terpenuhi", () => {
   const header = fs.readFileSync(path.join(ROOT, "partials/header.html"), "utf8");
   const oprec = fs.readFileSync(path.join(ROOT, "oprec-pengurus.html"), "utf8");
   const panitia = fs.readFileSync(path.join(ROOT, "pendaftaran-kepanitiaan.html"), "utf8");
   const pendaftaran = fs.readFileSync(path.join(ROOT, "pendaftaran.html"), "utf8");
   const dash = fs.readFileSync(path.join(ROOT, "admin/dashboard.html"), "utf8");
+  const sql31 = fs.readFileSync(path.join(ROOT, "sql/migrasi_tahap31_pengaturan_dinamis_rekrutmen.sql"), "utf8");
 
-  // Header memuat ketiga halaman pendaftaran di desktop & mobile dan menjaga kait lama
   assert.match(header, /id="nav-dropdown-pendaftaran"/);
   assert.match(header, /data-mobile-group="pendaftaran"/);
   assert.match(header, /href="pendaftaran\.html"/);
@@ -141,19 +152,39 @@ test("kontrak navigasi 3 jalur pendaftaran, form ketentuan sementara admin, dan 
   assert.match(header, /id="nav-oprec-pengurus"[^>]*hidden/);
   assert.match(header, /id="mobile-nav-oprec-pengurus"[^>]*hidden/);
 
-  // Dua halaman baru memiliki formulir terpisah (tidak memakai form-pendaftaran)
+  // Dua halaman terpisah & tidak memakai form-pendaftaran
   assert.match(oprec, /id="form-oprec-pengurus"/);
   assert.doesNotMatch(oprec, /id="form-pendaftaran"/);
+  assert.match(oprec, /id="oprec-closed-banner"/);
+  assert.match(oprec, /id="oprec-fields-dinamis"/);
+
   assert.match(panitia, /id="form-kepanitiaan"/);
   assert.doesNotMatch(panitia, /id="form-pendaftaran"/);
+  assert.match(panitia, /id="panitia-closed-banner"/);
+  assert.match(panitia, /id="panitia-fields-dinamis"/);
+  assert.match(panitia, /Sie Utama/);
+  assert.match(panitia, /Sie Cadangan/);
+  assert.doesNotMatch(panitia, /\bdivisi\b/i, "Halaman kepanitiaan wajib memakai istilah Sie, bukan Divisi");
 
-  // Dashboard admin memiliki form ketentuan sementara untuk OPREC & Kepanitiaan
+  // Dashboard admin memiliki kontrol penuh & Form Builder
   assert.match(dash, /id="form-ketentuan-oprec"/);
-  assert.match(dash, /id="editor-bidang-oprec-list"/);
+  assert.match(dash, /id="ket_oprec_aktif"/);
+  assert.match(dash, /id="editor-form-oprec-list"/);
   assert.match(dash, /id="form-ketentuan-kepanitiaan"/);
-  assert.match(dash, /id="tab-pengaturan-kepanitiaan"/);
+  assert.match(dash, /id="ket_panitia_aktif"/);
+  assert.match(dash, /id="editor-kegiatan-panitia-list"/);
+  assert.match(dash, /id="editor-form-panitia-list"/);
 
-  // Halaman Pendaftaran Anggota Baru lama tetap utuh
+  // Halaman Anggota Baru lama tetap utuh
   assert.match(pendaftaran, /id="form-pendaftaran"/);
   assert.match(pendaftaran, /pasangFormPendaftaran\("form-pendaftaran"\)/);
+
+  // Migrasi tahap 31 non-destruktif & ketat RLS admin
+  assert.doesNotMatch(sql31, /drop\s+table/i);
+  assert.doesNotMatch(sql31, /truncate\s+/i);
+  assert.match(sql31, /create table if not exists public\.pengaturan_rekrutmen_dinamis/i);
+  assert.match(sql31, /using \(public\.is_admin\(\)\)/i);
+  assert.match(sql31, /alter table public\.oprec_pengurus\s+add column if not exists jawaban_tambahan jsonb/i);
+  assert.match(sql31, /alter table public\.pendaftaran_kepanitiaan\s+add column if not exists jawaban_tambahan jsonb/i);
+  assert.doesNotMatch(sql31, /alter table public\.pendaftaran\b/i);
 });

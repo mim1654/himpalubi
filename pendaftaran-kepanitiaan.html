@@ -4,16 +4,16 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Pendaftaran Kepanitiaan HIMPALUBI UNIPAR Jember</title>
-<meta name="description" content="Pendaftaran kepanitiaan kegiatan HIMPALUBI UNIPAR Jember: daftar kegiatan aktif, posisi divisi panitia, tugas, persyaratan, jadwal, dan formulir pendaftaran.">
+<meta name="description" content="Pendaftaran kepanitiaan kegiatan HIMPALUBI UNIPAR Jember. Kegiatan, daftar sie, dan formulir dikendalikan penuh oleh admin.">
 <link rel="canonical" href="https://mim1654.github.io/himpalubi/pendaftaran-kepanitiaan.html">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Pendaftaran Kepanitiaan HIMPALUBI UNIPAR Jember">
-<meta property="og:description" content="Pendaftaran kepanitiaan kegiatan HIMPALUBI UNIPAR Jember: daftar kegiatan aktif, posisi divisi panitia, tugas, persyaratan, jadwal, dan formulir pendaftaran.">
+<meta property="og:description" content="Pendaftaran kepanitiaan kegiatan HIMPALUBI UNIPAR Jember. Kegiatan, daftar sie, dan formulir dikendalikan penuh oleh admin.">
 <meta property="og:image" content="https://mim1654.github.io/himpalubi/img/og-default.png">
 <meta property="og:url" content="https://mim1654.github.io/himpalubi/pendaftaran-kepanitiaan.html">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="Pendaftaran Kepanitiaan HIMPALUBI UNIPAR Jember">
-<meta name="twitter:description" content="Pendaftaran kepanitiaan kegiatan HIMPALUBI UNIPAR Jember: daftar kegiatan aktif, posisi divisi panitia, tugas, persyaratan, jadwal, dan formulir pendaftaran.">
+<meta name="twitter:description" content="Pendaftaran kepanitiaan kegiatan HIMPALUBI UNIPAR Jember. Kegiatan, daftar sie, dan formulir dikendalikan penuh oleh admin.">
 <meta name="twitter:image" content="https://mim1654.github.io/himpalubi/img/og-default.png">
 <link rel="icon" type="image/png" sizes="64x64" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/og-default.png">
@@ -22,7 +22,7 @@
   "@context": "https://schema.org",
   "@type": "WebPage",
   "name": "Pendaftaran Kepanitiaan HIMPALUBI UNIPAR Jember",
-  "description": "Pendaftaran kepanitiaan kegiatan HIMPALUBI UNIPAR Jember: daftar kegiatan aktif, posisi divisi panitia, tugas, persyaratan, jadwal, dan formulir pendaftaran.",
+  "description": "Pendaftaran kepanitiaan kegiatan HIMPALUBI UNIPAR Jember.",
   "url": "https://mim1654.github.io/himpalubi/pendaftaran-kepanitiaan.html",
   "publisher": {
     "@type": "Organization",
@@ -37,7 +37,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400..500,0..1,0" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=8.0">
+<link rel="stylesheet" href="css/style.css?v=8.1">
 <link rel="stylesheet" href="css/tailwind.css?v=1.0">
 <link rel="stylesheet" href="css/accessibility.css?v=1.1">
 <script src="js/accessibility/settings.js?v=1.0"></script>
@@ -56,9 +56,9 @@
         <span aria-current="page">Pendaftaran Kepanitiaan</span>
       </nav>
       <div>
-        <h1 class="page-hero__title">Pendaftaran Kepanitiaan Kegiatan HIMPALUBI</h1>
-        <p class="page-hero__lead">Terlibat langsung menyukseskan seminar, pengabdian masyarakat, dan agenda inklusif HIMPALUBI UNIPAR Jember lintas periode.</p>
-        <div class="rekrutmen-hero-actions">
+        <h1 id="panitia-hero-judul" class="page-hero__title">Pendaftaran Kepanitiaan HIMPALUBI</h1>
+        <p id="panitia-hero-lead" class="page-hero__lead" hidden></p>
+        <div id="panitia-hero-actions" class="rekrutmen-hero-actions" hidden>
           <a href="#bagian-form-kepanitiaan" class="rekrutmen-btn-primary">
             <span>Daftar Jadi Panitia</span>
             <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_downward</span>
@@ -93,18 +93,21 @@
     </div>
   </section>
 
-  <!-- Kegiatan yang Membuka Pendaftaran (Multi-Event / Periode Mendatang) -->
+  <!-- Pemberitahuan saat pendaftaran kepanitiaan nonaktif -->
+  <section id="panitia-closed-banner" class="rekrutmen-section" hidden></section>
+
+  <!-- Kegiatan yang Membuka Pendaftaran (diatur penuh oleh admin) -->
   <section id="daftar-kegiatan-panitia" class="rekrutmen-section" aria-labelledby="judul-kegiatan-panitia">
     <div class="rekrutmen-container">
       <div class="rekrutmen-head">
         <div>
           <span class="rekrutmen-eyebrow">Agenda Kepanitiaan</span>
           <h2 id="judul-kegiatan-panitia" class="rekrutmen-h2">Kegiatan yang Membuka Pendaftaran Panitia</h2>
-          <p id="panitia-deskripsi-teks" class="rekrutmen-text">Halaman ini dirancang untuk berbagai kegiatan HIMPALUBI pada periode saat ini maupun mendatang. Pilih kegiatan yang Anda minati agar langsung terpilih pada formulir pendaftaran.</p>
+          <p id="panitia-deskripsi-teks" class="rekrutmen-text" hidden></p>
         </div>
       </div>
 
-      <div id="panitia-kegiatan-filter" class="rekrutmen-chips" role="tablist" aria-label="Filter status kegiatan">
+      <div id="panitia-kegiatan-filter" class="rekrutmen-chips" role="tablist" aria-label="Filter status kegiatan" hidden>
         <button type="button" class="rekrutmen-chip is-active" role="tab" aria-selected="true" data-filter-kegiatan="semua">Semua Kegiatan</button>
         <button type="button" class="rekrutmen-chip" role="tab" aria-selected="false" data-filter-kegiatan="dibuka">Pendaftaran Dibuka</button>
         <button type="button" class="rekrutmen-chip" role="tab" aria-selected="false" data-filter-kegiatan="akan-datang">Akan Datang</button>
@@ -114,80 +117,61 @@
     </div>
   </section>
 
-  <!-- Posisi & Divisi Kepanitiaan -->
-  <section class="rekrutmen-section rekrutmen-section--alt" aria-labelledby="judul-divisi-panitia">
+  <!-- Daftar Sie Kepanitiaan (khusus istilah Sie, tampil bila diisi admin) -->
+  <section id="panitia-section-sie" class="rekrutmen-section rekrutmen-section--alt" aria-labelledby="judul-sie-panitia" hidden>
     <div class="rekrutmen-container">
       <div class="rekrutmen-head">
         <div>
-          <span class="rekrutmen-eyebrow">Posisi &amp; Sie</span>
-          <h2 id="judul-divisi-panitia" class="rekrutmen-h2">Divisi Kepanitiaan dan Tanggung Jawab</h2>
-          <p class="rekrutmen-text">Setiap kegiatan dapat menyesuaikan jumlah divisi sesuai skala acara. Pilih divisi yang paling sesuai dengan minat dan kekuatan Anda.</p>
+          <span class="rekrutmen-eyebrow">Pilihan Sie</span>
+          <h2 id="judul-sie-panitia" class="rekrutmen-h2">Sie Kepanitiaan dan Tanggung Jawab</h2>
         </div>
       </div>
 
-      <div id="panitia-divisi-grid" class="rekrutmen-card-grid"></div>
+      <div id="panitia-sie-grid" class="rekrutmen-card-grid"></div>
     </div>
   </section>
 
-  <!-- Persyaratan, Jadwal & Mekanisme Penerimaan -->
-  <section class="rekrutmen-section" aria-labelledby="judul-mekanisme-panitia">
+  <!-- Persyaratan, Mekanisme & Pengumuman (tampil bila diisi admin) -->
+  <section id="panitia-section-mekanisme" class="rekrutmen-section" aria-labelledby="judul-mekanisme-panitia" hidden>
     <div class="rekrutmen-container">
       <div class="rekrutmen-intro-grid">
-        <div class="rekrutmen-panel">
+        <div id="panitia-mekanisme-panel" class="rekrutmen-panel" hidden>
           <span class="rekrutmen-eyebrow">Mekanisme Penerimaan</span>
-          <h2 id="judul-mekanisme-panitia" class="rekrutmen-h2">Jadwal &amp; Alur Bergabung Menjadi Panitia</h2>
-          <div id="panitia-mekanisme-stack" class="rekrutmen-steps-stack">
-            <div class="rekrutmen-step-row">
-              <span class="rekrutmen-step__num">01</span>
-              <div>
-                <h3>Pilih Kegiatan &amp; Isi Formulir</h3>
-                <p>Tentukan kegiatan serta pilihan divisi utama dan cadangan sebelum batas waktu pendaftaran yang diumumkan panitia inti.</p>
-              </div>
-            </div>
-            <div class="rekrutmen-step-row">
-              <span class="rekrutmen-step__num">02</span>
-              <div>
-                <h3>Kurasi &amp; Konfirmasi Singkat</h3>
-                <p>Koordinator kegiatan meninjau ketersediaan waktu, minat divisi, serta kebutuhan kapasitas tiap sie.</p>
-              </div>
-            </div>
-            <div class="rekrutmen-step-row">
-              <span class="rekrutmen-step__num">03</span>
-              <div>
-                <h3>Pengumuman Pembagian Sie &amp; Rapat Perdana</h3>
-                <p>Panitia terpilih menerima tautan grup koordinasi melalui WhatsApp untuk mengikuti rapat perdana dan pembagian tugas teknis.</p>
-              </div>
-            </div>
-          </div>
+          <h2 id="judul-mekanisme-panitia" class="rekrutmen-h2">Alur Bergabung Menjadi Panitia</h2>
+          <div id="panitia-mekanisme-stack" class="rekrutmen-steps-stack"></div>
         </div>
 
-        <aside class="rekrutmen-panel rekrutmen-panel--tint" aria-labelledby="judul-syarat-panitia">
+        <aside id="panitia-persyaratan-panel" class="rekrutmen-panel rekrutmen-panel--tint" aria-labelledby="judul-syarat-panitia" hidden>
           <span class="rekrutmen-eyebrow">Persyaratan Panitia</span>
           <h2 id="judul-syarat-panitia" class="rekrutmen-h3">Ketentuan Calon Panitia</h2>
-          <ul id="panitia-persyaratan-list" class="rekrutmen-check-list">
-            <li>Mahasiswa aktif UNIPAR Jember (prioritas Program Studi Pendidikan Luar Biasa).</li>
-            <li>Berkomitmen menghadiri rapat koordinasi dan pelaksanaan kegiatan.</li>
-            <li>Bertanggung jawab atas tugas divisi dan terbuka bekerja sama.</li>
-            <li>Menjaga sikap ramah, inklusif, dan saling menghormati di lingkungan kegiatan.</li>
-            <li>Bersedia menyampaikan catatan kebutuhan aksesibilitas agar panitia dapat mendukung kenyamanan bersama.</li>
-          </ul>
+          <ul id="panitia-persyaratan-list" class="rekrutmen-check-list"></ul>
           <div class="rekrutmen-note">
             <span class="material-symbols-outlined text-[18px]" aria-hidden="true">info</span>
             <p>Ingin mendaftar sebagai pengurus tetap satu periode? Kunjungi <a href="oprec-pengurus.html">halaman OPREC Pengurus</a>.</p>
           </div>
         </aside>
       </div>
+
+      <div id="panitia-pengumuman-box" class="rekrutmen-announcement" hidden>
+        <div class="rekrutmen-announcement__icon" aria-hidden="true">
+          <span class="material-symbols-outlined">notifications_active</span>
+        </div>
+        <div>
+          <h3>Informasi Pengumuman Kepanitiaan</h3>
+          <p id="panitia-info-pengumuman-teks"></p>
+        </div>
+      </div>
     </div>
   </section>
 
-  <!-- Formulir Khusus Pendaftaran Kepanitiaan -->
-  <section id="bagian-form-kepanitiaan" class="rekrutmen-section rekrutmen-section--alt" aria-labelledby="judul-form-kepanitiaan">
+  <!-- Formulir Khusus Pendaftaran Kepanitiaan (hanya tampil bila status aktif dan ada kegiatan dibuka) -->
+  <section id="bagian-form-kepanitiaan" class="rekrutmen-section rekrutmen-section--alt" aria-labelledby="judul-form-kepanitiaan" hidden>
     <div class="rekrutmen-container rekrutmen-container--narrow">
       <div class="rekrutmen-form-card">
         <div class="rekrutmen-form-card__head">
           <span class="rekrutmen-eyebrow">Formulir Khusus Panitia</span>
           <h2 id="judul-form-kepanitiaan" class="rekrutmen-h2">Formulir Pendaftaran Kepanitiaan</h2>
-          <p class="rekrutmen-text">Formulir ini terpisah dari Pendaftaran Anggota Baru dan OPREC Pengurus. Anda dapat memilih kegiatan yang sedang dibuka maupun daftar tunggu kegiatan periode mendatang.</p>
+          <p class="rekrutmen-text">Formulir ini terpisah dari Pendaftaran Anggota Baru dan OPREC Pengurus.</p>
         </div>
 
         <div id="pesan-kepanitiaan" hidden role="alert" aria-live="polite"></div>
@@ -211,7 +195,7 @@
 
             <div class="rekrutmen-field">
               <label for="panitia_nim">Nomor Induk Mahasiswa (NIM) <span class="rekrutmen-req" aria-hidden="true">*</span></label>
-              <input type="text" id="panitia_nim" name="panitia_nim" required maxlength="20" placeholder="Contoh: 231F10014">
+              <input type="text" id="panitia_nim" name="panitia_nim" required maxlength="20" placeholder="Masukkan NIM">
             </div>
 
             <div class="rekrutmen-field">
@@ -235,13 +219,14 @@
             </div>
 
             <div class="rekrutmen-field">
-              <label for="panitia_divisi_utama">Divisi Utama <span class="rekrutmen-req" aria-hidden="true">*</span></label>
-              <select id="panitia_divisi_utama" name="panitia_divisi_utama" required></select>
+              <label for="panitia_sie_utama">Sie Utama <span class="rekrutmen-req" aria-hidden="true">*</span></label>
+              <select id="panitia_sie_utama" name="panitia_sie_utama" required></select>
+              <span id="panitia-sie-hint" class="rekrutmen-hint"></span>
             </div>
 
             <div class="rekrutmen-field">
-              <label for="panitia_divisi_cadangan">Divisi Cadangan</label>
-              <select id="panitia_divisi_cadangan" name="panitia_divisi_cadangan"></select>
+              <label for="panitia_sie_cadangan">Sie Cadangan</label>
+              <select id="panitia_sie_cadangan" name="panitia_sie_cadangan"></select>
             </div>
 
             <div class="rekrutmen-field">
@@ -256,29 +241,31 @@
 
             <div class="rekrutmen-field">
               <label for="panitia_aksesibilitas">Catatan Aksesibilitas (Opsional)</label>
-              <input type="text" id="panitia_aksesibilitas" name="panitia_aksesibilitas" maxlength="500" placeholder="Misal: preferensi komunikasi teks, akses ruang">
+              <input type="text" id="panitia_aksesibilitas" name="panitia_aksesibilitas" maxlength="500" placeholder="Opsional">
             </div>
 
             <div class="rekrutmen-field rekrutmen-field--full">
               <label for="panitia_pengalaman">Pengalaman Kepanitiaan Sebelumnya (Opsional)</label>
-              <textarea id="panitia_pengalaman" name="panitia_pengalaman" rows="3" maxlength="1500" placeholder="Ceritakan singkat jika pernah bergabung dalam kepanitiaan sebelumnya"></textarea>
+              <textarea id="panitia_pengalaman" name="panitia_pengalaman" rows="3" maxlength="1500" placeholder="Opsional"></textarea>
             </div>
 
             <div class="rekrutmen-field rekrutmen-field--full">
-              <label for="panitia_motivasi">Motivasi &amp; Alasan Memilih Divisi <span class="rekrutmen-req" aria-hidden="true">*</span></label>
-              <textarea id="panitia_motivasi" name="panitia_motivasi" rows="4" required maxlength="2000" placeholder="Tuliskan mengapa Anda tertarik membantu kegiatan dan divisi ini..."></textarea>
+              <label for="panitia_motivasi">Motivasi &amp; Alasan Memilih Sie <span class="rekrutmen-req" aria-hidden="true">*</span></label>
+              <textarea id="panitia_motivasi" name="panitia_motivasi" rows="4" required maxlength="2000" placeholder="Tuliskan alasan memilih kegiatan dan sie ini"></textarea>
             </div>
+
+            <div id="panitia-fields-dinamis" class="rekrutmen-form-grid rekrutmen-field--full"></div>
           </div>
 
           <div class="rekrutmen-consent">
             <input type="checkbox" id="panitia_setuju" name="panitia_setuju" required>
             <label for="panitia_setuju">
-              Saya menyatakan data yang diisi benar, bersedia berkoordinasi dengan panitia pelaksana, dan menyetujui pemrosesan data sesuai <a href="privasi.html" target="_blank" rel="noopener noreferrer">Kebijakan Privasi</a>.
+              Saya menyatakan data yang diisi benar dan menyetujui pemrosesan data sesuai <a href="privasi.html" target="_blank" rel="noopener noreferrer">Kebijakan Privasi</a>.
             </label>
           </div>
 
           <div class="rekrutmen-form-foot">
-            <p class="rekrutmen-hint">Ada pertanyaan soal jadwal atau divisi? <a href="kontak.html">Hubungi koordinator kegiatan</a>.</p>
+            <p class="rekrutmen-hint">Ada pertanyaan soal jadwal atau sie? <a href="kontak.html">Hubungi pengurus HIMPALUBI</a>.</p>
             <button type="submit" id="btn-kirim-kepanitiaan" class="rekrutmen-btn-primary">
               <span>Kirim Pendaftaran Panitia</span>
               <span class="material-symbols-outlined text-[18px]" aria-hidden="true">send</span>
@@ -297,7 +284,7 @@
 <script src="js/himpalubi-helpers.js?v=1.8"></script>
 <script src="js/public.js?v=8.0"></script>
 <script src="js/components.js?v=6.4"></script>
-<script src="js/rekrutmen.js?v=2.0"></script>
+<script src="js/rekrutmen.js?v=3.0"></script>
 <script>
   HimpalubiRekrutmen.inisialisasiHalamanKepanitiaan();
 </script>

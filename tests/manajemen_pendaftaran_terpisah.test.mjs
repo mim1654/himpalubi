@@ -136,15 +136,21 @@ test("susunRiwayatStatus dan mapper ekspor per kategori mempertahankan kolom man
   assert.equal(exA[0]["Pas Foto"], "Ada");
   assert.ok(!("Bidang Utama" in exA[0]));
 
-  const exO = Rekrutmen.susunBarisEksporOprec([{ id: "2", nama: "O", bidang_utama: "PSDM", tahapan_seleksi: "Wawancara", nilai_seleksi: 88.5 }]);
+  const exO = Rekrutmen.susunBarisEksporOprec([{ id: "2", nama: "O", bidang_utama: "PSDM", tahapan_seleksi: "Wawancara", nilai_seleksi: 88.5, jawaban_tambahan: { "Link CV": "https://example.com" } }]);
   assert.equal(exO[0]["Bidang Utama"], "PSDM");
   assert.equal(exO[0]["Nilai Seleksi"], "88.5");
+  assert.equal(exO[0]["Link CV"], "https://example.com");
   assert.ok(!("Kegiatan" in exO[0]));
 
-  const exK = Rekrutmen.susunBarisEksporKepanitiaan([{ id: "3", nama: "K", kegiatan: "Festival Biologi", divisi_utama: "Acara" }]);
+  const exK = Rekrutmen.susunBarisEksporKepanitiaan([{ id: "3", nama: "K", kegiatan: "Festival Biologi", divisi_utama: "Sie Acara", jawaban_tambahan: { Shift: "Pagi" } }]);
   assert.equal(exK[0]["Kegiatan"], "Festival Biologi");
-  assert.equal(exK[0]["Divisi Utama"], "Acara");
+  assert.equal(exK[0]["Sie Utama"], "Sie Acara");
+  assert.equal(exK[0]["Shift"], "Pagi");
   assert.ok(!("Nilai Seleksi" in exK[0]));
+
+  const colsK = Rekrutmen.ekstrakKolomDinamis([{ jawaban_tambahan: { Shift: "Pagi" } }], Rekrutmen.KOLOM_PANITIA_EKSPOR);
+  assert.ok(colsK.includes("Sie Utama"));
+  assert.ok(colsK.includes("Shift"));
 });
 
 test("migrasi SQL tahap 30 non-destruktif, menjaga RLS admin, audit log, dan bucket privat", () => {
