@@ -2430,6 +2430,43 @@ function umumkanPesan(el) {
 }
 
 let _statusPendaftaranTerbuka = false;
+let _cfgPendaftaranAktif = {
+  fotoWajib: true,
+  fotoMaksMb: 2,
+  fotoKetentuan: "",
+  oprecAktif: false,
+};
+let _blobUrlFotoPendaftar = "";
+
+function aturStatusTautanOprec(aktif) {
+  const tampil = aktif === true;
+  if (typeof window !== "undefined") window._oprecPengurusAktif = tampil;
+  ["nav-oprec-pengurus", "mobile-nav-oprec-pengurus"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.hidden = !tampil;
+    el.classList.toggle("hidden", !tampil);
+  });
+}
+
+async function sinkronTautanOprec() {
+  if (typeof window !== "undefined" && typeof window._oprecPengurusAktif === "boolean") {
+    aturStatusTautanOprec(window._oprecPengurusAktif);
+    return;
+  }
+  aturStatusTautanOprec(false);
+  try {
+    const res = await ambilPengaturan(false);
+    const data = res && !res.error ? res.data : null;
+    const Helpers = typeof window !== "undefined" ? window.HimpalubiHelpers : null;
+    const aktif = Helpers && typeof Helpers.parseStatusDibuka === "function"
+      ? Helpers.parseStatusDibuka(data && data.oprec_aktif, false)
+      : data?.oprec_aktif === true;
+    aturStatusTautanOprec(aktif);
+  } catch (_) {
+    aturStatusTautanOprec(false);
+  }
+}
 
 function terapkanVisibilitasPendaftaran(tampil, kelasTampil = "") {
   return (el) => {
@@ -2438,6 +2475,236 @@ function terapkanVisibilitasPendaftaran(tampil, kelasTampil = "") {
     el.classList.toggle("hidden", !tampil);
     if (kelasTampil) el.classList.toggle(kelasTampil, tampil);
   };
+}
+
+function aktifkanTabJalurPendaftaran(jalur, oprecAktif) {
+  const switchEl = document.getElementById("pendaftaran-jalur-switch");
+  const panelAnggota = document.getElementById("panel-jalur-anggota");
+  const panelOprec = document.getElementById("panel-jalur-oprec");
+  const btnAnggota = document.getElementById("tab-btn-jalur-anggota");
+  const btnOprec = document.getElementById("tab-btn-jalur-oprec");
+
+  const aktifOprec = oprecAktif === true && jalur === "oprec";
+  terapkanVisibilitasPendaftaran(oprecAktif === true)(switchEl);
+  terapkanVisibilitasPendaftaran(!aktifOprec)(panelAnggota);
+  terapkanVisibilitasPendaftaran(aktifOprec)(panelOprec);
+
+  if (btnAnggota) {
+    btnAnggota.classList.toggle("is-active", !aktifOprec);
+    btnAnggota.setAttribute("aria-selected", !aktifOprec ? "true" : "false");
+    btnAnggota.tabIndex = !aktifOprec ? 0 : -1;
+  }
+  if (btnOprec) {
+    btnOprec.classList.toggle("is-active", aktifOprec);
+    btnOprec.setAttribute("aria-selected", aktifOprec ? "true" : "false");
+    btnOprec.tabIndex = aktifOprec ? 0 : -1;
+  }
+}
+
+function pasangSwitcherJalurPendaftaran(oprecAktif) {
+  const switchEl = document.getElementById("pendaftaran-jalur-switch");
+  if (!switchEl) return;
+  const tombol = Array.from(switchEl.querySelectorAll(".pendaftaran-jalur-btn[data-jalur]"));
+  if (!switchEl.dataset.terpasang) {
+    switchEl.dataset.terpasang = "1";
+    tombol.forEach((btn, idx) => {
+      btn.addEventListener("click", () => {
+        aktifkanTabJalurPendaftaran(btn.dataset.jalur, _cfgPendaftaranAktif.oprecAktif);
+      });
+      btn.addEventListener("keydown", (e) => {
+        if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+        e.preventDefault();
+        let nextIdx = idx;
+        if (e.key === "ArrowRight") nextIdx = (idx + 1) % tombol.length;
+        else if (e.key === "ArrowLeft") nextIdx = (idx - 1 + tombol.length) % tombol.length;
+        else if (e.key === "Home") nextIdx = 0;
+        else if (e.key === "End") nextIdx = tombol.length - 1;
+        tombol[nextIdx].focus();
+        aktifkanTabJalurPendaftaran(tombol[nextIdx].dataset.jalur, _cfgPendaftaranAktif.oprecAktif);
+      });
+    });
+  }
+
+  let queryJalur = "";
+  try {
+    const params = new URLSearchParams(window.location.search);
+    queryJalur = params.get("jalur") || params.get("tab") || "";
+  } catch (_) {}
+
+  const Helpers = typeof window !== "undefined" ? window.HimpalubiHelpers : null;
+  const jalurAwal = Helpers && typeof Helpers.tentukanJalurPendaftaran === "function"
+    ? Helpers.tentukanJalurPendaftaran(oprecAktif === true, queryJalur)
+    : "anggota";
+  aktifkanTabJalurPendaftaran(jalurAwal, oprecAktif === true);
+}
+
+function terapkanPengaturanFotoPendaftaran(cfg) {
+  const fotoWajib = cfg.fotoWajib !== false;
+  const fotoMaksMb = Number.isFinite(Number(cfg.fotoMaksMb)) ? Math.min(5, Math.max(1, Number(cfg.fotoMaksMb))) : 2;
+  const inputFoto = document.getElementById("foto_pendaftar");
+  const tandaWajib = document.getElementById("foto-wajib-tanda");
+  const srWajib = document.getElementById("foto-wajib-sr");
+  const badge = document.getElementById("foto-status-badge");
+  const listEl = document.getElementById("pendaftaran-foto-ketentuan-list");
+  const batasEl = document.getElementById("pendaftaran-foto-batas-info");
+
+  if (inputFoto) inputFoto.required = fotoWajib;
+  if (tandaWajib) tandaWajib.hidden = !fotoWajib;
+  if (srWajib) srWajib.textContent = fotoWajib ? " (wajib diunggah)" : " (opsional)";
+  if (badge) {
+    badge.textContent = fotoWajib ? "Wajib" : "Opsional";
+    badge.classList.toggle("pendaftaran-foto-badge--opsional", !fotoWajib);
+  }
+  if (batasEl) {
+    batasEl.textContent = `Format JPG, PNG, atau WebP. Ukuran maksimal ${fotoMaksMb} MB.`;
+  }
+  if (listEl) {
+    const Helpers = typeof window !== "undefined" ? window.HimpalubiHelpers : null;
+    const baris = Helpers && typeof Helpers.pecahDaftarKetentuanFoto === "function"
+      ? Helpers.pecahDaftarKetentuanFoto(cfg.fotoKetentuan)
+      : [
+          "Pas foto terbaru dengan wajah terlihat jelas dan menghadap kamera.",
+          "Berpakaian rapi, sopan, dan berlatar belakang polos sesuai arahan panitia.",
+          "Gunakan file foto berformat JPG, PNG, atau WebP.",
+        ];
+    listEl.textContent = "";
+    baris.forEach((teks) => {
+      const li = document.createElement("li");
+      li.textContent = teks;
+      listEl.appendChild(li);
+    });
+  }
+}
+
+async function bacaMagicBytesFile(file) {
+  const slice = file.slice(0, 12);
+  if (typeof slice.arrayBuffer === "function") {
+    return new Uint8Array(await slice.arrayBuffer());
+  }
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(new Uint8Array(reader.result));
+    reader.onerror = () => reject(new Error("Gagal membaca file foto."));
+    reader.readAsArrayBuffer(slice);
+  });
+}
+
+async function validasiFileFotoPendaftarPenuh(file, maksMb) {
+  const Helpers = typeof window !== "undefined" ? window.HimpalubiHelpers : null;
+  if (Helpers && typeof Helpers.validasiMetadataFotoPendaftar === "function") {
+    const res = Helpers.validasiMetadataFotoPendaftar(file, maksMb);
+    if (!res.valid) return res;
+  } else if (!file || file.size <= 0) {
+    return { valid: false, alasan: "Pilih file pas foto terlebih dahulu." };
+  }
+  try {
+    const bytes = await bacaMagicBytesFile(file);
+    if (Helpers && typeof Helpers.apakahMagicBytesFotoValid === "function" && !Helpers.apakahMagicBytesFotoValid(bytes)) {
+      return { valid: false, alasan: "Isi file tidak dikenali sebagai gambar JPG, PNG, atau WebP yang valid." };
+    }
+  } catch (_) {
+    return { valid: false, alasan: "File foto tidak dapat dibaca. Coba pilih file lain." };
+  }
+  return { valid: true, alasan: "" };
+}
+
+function kompresFotoPendaftar(file, maxDimensi = 1200, kualitas = 0.85) {
+  return new Promise((resolve, reject) => {
+    const objUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        let width = img.naturalWidth || img.width;
+        let height = img.naturalHeight || img.height;
+        if (!width || !height) {
+          URL.revokeObjectURL(objUrl);
+          reject(new Error("Dimensi foto tidak valid."));
+          return;
+        }
+        if (width > maxDimensi || height > maxDimensi) {
+          if (width > height) {
+            height = Math.max(1, Math.round(height * (maxDimensi / width)));
+            width = maxDimensi;
+          } else {
+            width = Math.max(1, Math.round(width * (maxDimensi / height)));
+            height = maxDimensi;
+          }
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillRect(0, 0, width, height);
+        ctx.drawImage(img, 0, 0, width, height);
+        canvas.toBlob(
+          (blob) => {
+            URL.revokeObjectURL(objUrl);
+            if (!blob) {
+              reject(new Error("Gagal memproses file foto."));
+              return;
+            }
+            resolve(blob);
+          },
+          "image/jpeg",
+          kualitas
+        );
+      } catch (err) {
+        URL.revokeObjectURL(objUrl);
+        reject(err);
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objUrl);
+      reject(new Error("File gambar rusak atau tidak dapat dibaca."));
+    };
+    img.src = objUrl;
+  });
+}
+
+function formatUkuranFileFoto(bytes) {
+  if (!Number.isFinite(bytes) || bytes <= 0) return "";
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function tampilkanErrorFotoPendaftar(pesan) {
+  const el = document.getElementById("pesan-foto-pendaftar");
+  if (!el) return;
+  if (pesan) {
+    el.textContent = pesan;
+    terapkanVisibilitasPendaftaran(true)(el);
+  } else {
+    el.textContent = "";
+    terapkanVisibilitasPendaftaran(false)(el);
+  }
+}
+
+function bersihkanPratinjauFotoPendaftar(hapusError = true) {
+  const inputFoto = document.getElementById("foto_pendaftar");
+  const imgPreview = document.getElementById("preview-foto-pendaftar");
+  const placeholder = document.getElementById("placeholder-foto-pendaftar");
+  const namaEl = document.getElementById("nama-foto-pendaftar");
+  const btnHapus = document.getElementById("btn-hapus-foto-pendaftar");
+  const labelPilih = document.getElementById("label-btn-pilih-foto");
+
+  if (_blobUrlFotoPendaftar) {
+    try { URL.revokeObjectURL(_blobUrlFotoPendaftar); } catch (_) {}
+    _blobUrlFotoPendaftar = "";
+  }
+  if (inputFoto) {
+    inputFoto.value = "";
+    inputFoto.setCustomValidity("");
+  }
+  if (imgPreview) {
+    imgPreview.removeAttribute("src");
+    terapkanVisibilitasPendaftaran(false)(imgPreview);
+  }
+  terapkanVisibilitasPendaftaran(true)(placeholder);
+  if (namaEl) namaEl.textContent = "Belum ada foto yang dipilih.";
+  terapkanVisibilitasPendaftaran(false)(btnHapus);
+  if (labelPilih) labelPilih.textContent = "Pilih Pas Foto";
+  if (hapusError) tampilkanErrorFotoPendaftar("");
 }
 
 function terapkanTampilanPenutupanPendaftaran(form, cfg) {
@@ -2486,6 +2753,7 @@ async function muatPengaturanPendaftaran(paksaSegar = false) {
   }
 
   _statusPendaftaranTerbuka = false;
+  aktifkanTabJalurPendaftaran("anggota", false);
   if (fieldset) fieldset.disabled = true;
   form.hidden = true;
   form.classList.add("hidden");
@@ -2526,6 +2794,10 @@ async function muatPengaturanPendaftaran(paksaSegar = false) {
       catatan: String(data?.pendaftaran_catatan || "").trim() || "Pastikan seluruh data yang diisi telah sesuai dan dapat dihubungi melalui WhatsApp.",
       tombol: String(data?.pendaftaran_tombol || "").trim() || "Kirim Pendaftaran",
       pesanSukses: String(data?.pendaftaran_pesan_sukses || "").trim() || "Pendaftaran berhasil dikirim. Tim pengurus akan menghubungi kamu.",
+      fotoWajib: data?.pendaftaran_foto_wajib !== false,
+      fotoMaksMb: 2,
+      fotoKetentuan: String(data?.pendaftaran_foto_ketentuan || "").trim(),
+      oprecAktif: data?.oprec_aktif === true,
     };
     state = fetchError
       ? { mode: "error", tampilForm: false, tampilTutup: false, tampilInfo: false, cfg: cfgFallback }
@@ -2536,11 +2808,24 @@ async function muatPengaturanPendaftaran(paksaSegar = false) {
 
   if (state.mode === "error") {
     _statusPendaftaranTerbuka = false;
+    _cfgPendaftaranAktif = { fotoWajib: true, fotoMaksMb: 2, fotoKetentuan: "", oprecAktif: false };
+    aturStatusTautanOprec(false);
+    aktifkanTabJalurPendaftaran("anggota", false);
     terapkanVisibilitasPendaftaran(true)(errorBox);
     return state;
   }
 
   const cfg = state.cfg;
+  _cfgPendaftaranAktif = {
+    fotoWajib: cfg.fotoWajib !== false,
+    fotoMaksMb: cfg.fotoMaksMb || 2,
+    fotoKetentuan: cfg.fotoKetentuan || "",
+    oprecAktif: cfg.oprecAktif === true,
+  };
+  aturStatusTautanOprec(_cfgPendaftaranAktif.oprecAktif);
+  pasangSwitcherJalurPendaftaran(_cfgPendaftaranAktif.oprecAktif);
+  terapkanPengaturanFotoPendaftaran(_cfgPendaftaranAktif);
+
   const judulEl = document.getElementById("pendaftaran-hero-judul");
   if (judulEl && cfg.judul) judulEl.textContent = cfg.judul;
 
@@ -2612,6 +2897,73 @@ function pasangFormPendaftaran(formId) {
     });
   }
 
+  const inputFoto = form.querySelector("#foto_pendaftar");
+  const btnPilihFoto = document.getElementById("btn-pilih-foto-pendaftar");
+  const btnHapusFoto = document.getElementById("btn-hapus-foto-pendaftar");
+  const imgPreview = document.getElementById("preview-foto-pendaftar");
+  const placeholderFoto = document.getElementById("placeholder-foto-pendaftar");
+  const namaFotoEl = document.getElementById("nama-foto-pendaftar");
+  const labelPilihFoto = document.getElementById("label-btn-pilih-foto");
+
+  if (btnPilihFoto && inputFoto) {
+    btnPilihFoto.addEventListener("click", () => {
+      if (!inputFoto.disabled) inputFoto.click();
+    });
+  }
+  if (btnHapusFoto) {
+    btnHapusFoto.addEventListener("click", () => {
+      bersihkanPratinjauFotoPendaftar(true);
+      btnPilihFoto?.focus();
+    });
+  }
+  if (inputFoto) {
+    inputFoto.addEventListener("invalid", (ev) => {
+      ev.preventDefault();
+      tampilkanErrorFotoPendaftar("Unggah pas foto terlebih dahulu sesuai ketentuan panitia.");
+      btnPilihFoto?.focus();
+    });
+    inputFoto.addEventListener("change", async () => {
+      tampilkanErrorFotoPendaftar("");
+      inputFoto.setCustomValidity("");
+      const file = inputFoto.files && inputFoto.files[0];
+      if (!file) {
+        bersihkanPratinjauFotoPendaftar(true);
+        return;
+      }
+      const cek = await validasiFileFotoPendaftarPenuh(file, _cfgPendaftaranAktif.fotoMaksMb);
+      if (!cek.valid) {
+        bersihkanPratinjauFotoPendaftar(false);
+        tampilkanErrorFotoPendaftar(cek.alasan);
+        return;
+      }
+      if (_blobUrlFotoPendaftar) {
+        try { URL.revokeObjectURL(_blobUrlFotoPendaftar); } catch (_) {}
+      }
+      const objUrl = URL.createObjectURL(file);
+      _blobUrlFotoPendaftar = objUrl;
+      if (imgPreview) {
+        imgPreview.onerror = () => {
+          bersihkanPratinjauFotoPendaftar(false);
+          tampilkanErrorFotoPendaftar("File gambar rusak atau tidak dapat dibaca. Pilih foto lain.");
+        };
+        imgPreview.onload = () => {
+          terapkanVisibilitasPendaftaran(false)(placeholderFoto);
+          terapkanVisibilitasPendaftaran(true)(imgPreview);
+        };
+        imgPreview.src = objUrl;
+      }
+      if (namaFotoEl) {
+        const ukuran = formatUkuranFileFoto(file.size);
+        namaFotoEl.textContent = ukuran ? `${file.name} (${ukuran})` : file.name;
+      }
+      terapkanVisibilitasPendaftaran(true)(btnHapusFoto);
+      if (labelPilihFoto) labelPilihFoto.textContent = "Ganti Pas Foto";
+    });
+  }
+  form.addEventListener("reset", () => {
+    setTimeout(() => bersihkanPratinjauFotoPendaftar(true), 0);
+  });
+
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const pesanEl = document.getElementById("pesan-pendaftaran");
@@ -2622,6 +2974,7 @@ function pasangFormPendaftaran(formId) {
     }
 
     // Verifikasi ulang status terbaru sebelum mengirim data ke database (fail-closed saat gagal)
+    let cfgTerbaru = _cfgPendaftaranAktif;
     try {
       const cek = await ambilPengaturan(true);
       const Helpers = typeof window !== "undefined" ? window.HimpalubiHelpers : null;
@@ -2637,6 +2990,14 @@ function pasangFormPendaftaran(formId) {
       }
       if (Helpers && typeof Helpers.tentukanTampilanPendaftaran === "function") {
         const stTerbaru = Helpers.tentukanTampilanPendaftaran(cek.data, false);
+        cfgTerbaru = {
+          fotoWajib: stTerbaru.cfg.fotoWajib !== false,
+          fotoMaksMb: stTerbaru.cfg.fotoMaksMb || 2,
+          fotoKetentuan: stTerbaru.cfg.fotoKetentuan || "",
+          oprecAktif: stTerbaru.cfg.oprecAktif === true,
+        };
+        _cfgPendaftaranAktif = cfgTerbaru;
+        terapkanPengaturanFotoPendaftaran(cfgTerbaru);
         if (!stTerbaru.tampilForm) {
           terapkanTampilanPenutupanPendaftaran(form, stTerbaru.cfg);
           return;
@@ -2677,6 +3038,28 @@ function pasangFormPendaftaran(formId) {
       return;
     }
 
+    const fileFoto = inputFoto && inputFoto.files && inputFoto.files[0] ? inputFoto.files[0] : null;
+    if (cfgTerbaru.fotoWajib && !fileFoto) {
+      tampilkanErrorFotoPendaftar("Unggah pas foto terlebih dahulu sesuai ketentuan panitia.");
+      pesanEl.className = "form-message error";
+      pesanEl.textContent = "Pas foto wajib diunggah sebelum mengirim pendaftaran.";
+      umumkanPesan(pesanEl);
+      btnPilihFoto?.focus();
+      return;
+    }
+    if (fileFoto) {
+      const cekFoto = await validasiFileFotoPendaftarPenuh(fileFoto, cfgTerbaru.fotoMaksMb);
+      if (!cekFoto.valid) {
+        bersihkanPratinjauFotoPendaftar(false);
+        tampilkanErrorFotoPendaftar(cekFoto.alasan);
+        pesanEl.className = "form-message error";
+        pesanEl.textContent = cekFoto.alasan;
+        umumkanPesan(pesanEl);
+        btnPilihFoto?.focus();
+        return;
+      }
+    }
+
     // Persetujuan pengolahan data pribadi (wajib)
     if (form.setuju && !form.setuju.checked) {
       pesanEl.className = "form-message error";
@@ -2698,7 +3081,53 @@ function pasangFormPendaftaran(formId) {
     const tombol = form.querySelector("button[type=submit]");
     const labelBtn = document.getElementById("btn-submit-pendaftaran-label");
     const teksAsliTombol = labelBtn ? labelBtn.textContent : (tombol ? tombol.textContent : "Kirim Pendaftaran");
+    const pulihkanTombol = () => {
+      if (tombol) tombol.disabled = false;
+      if (labelBtn) labelBtn.textContent = teksAsliTombol;
+      else if (tombol) tombol.textContent = teksAsliTombol;
+    };
     if (tombol) tombol.disabled = true;
+
+    let fotoPath = null;
+    if (fileFoto) {
+      if (labelBtn) labelBtn.textContent = "Mengunggah foto...";
+      else if (tombol) tombol.textContent = "Mengunggah foto...";
+      try {
+        let blobJpeg = await kompresFotoPendaftar(fileFoto, 1200, 0.85);
+        if (blobJpeg.size > 5 * 1024 * 1024) {
+          blobJpeg = await kompresFotoPendaftar(fileFoto, 1000, 0.7);
+        }
+        if (blobJpeg.size > 5 * 1024 * 1024) {
+          throw new Error("Ukuran hasil kompresi foto masih melebihi 5 MB. Gunakan foto beresolusi lebih kecil.");
+        }
+        const Helpers = typeof window !== "undefined" ? window.HimpalubiHelpers : null;
+        const namaPath = Helpers && typeof Helpers.buatNamaFileFotoPendaftar === "function"
+          ? Helpers.buatNamaFileFotoPendaftar()
+          : `pendaftar/${Date.now()}-${Math.random().toString(36).slice(2, 12)}.jpg`;
+        const { error: errUpload } = await supabaseClient.storage
+          .from("foto_pendaftar")
+          .upload(namaPath, blobJpeg, { contentType: "image/jpeg", upsert: false });
+        if (errUpload) {
+          const msg = String(errUpload.message || "");
+          const bucketBelumAda = errUpload.statusCode === 404 || errUpload.statusCode === "404" || /bucket not found/i.test(msg);
+          throw new Error(
+            bucketBelumAda
+              ? "Fitur unggah pas foto belum aktif di server. Hubungi pengurus untuk menjalankan migrasi SQL tahap 28."
+              : "Gagal mengunggah pas foto. Periksa koneksi atau coba pilih file foto lain."
+          );
+        }
+        fotoPath = namaPath;
+      } catch (errFoto) {
+        pulihkanTombol();
+        const teksErr = errFoto && errFoto.message ? errFoto.message : "Gagal memproses pas foto.";
+        tampilkanErrorFotoPendaftar(teksErr);
+        pesanEl.className = "form-message error";
+        pesanEl.textContent = teksErr;
+        umumkanPesan(pesanEl);
+        return;
+      }
+    }
+
     if (labelBtn) labelBtn.textContent = "Mengirim...";
     else if (tombol) tombol.textContent = "Mengirim...";
 
@@ -2712,25 +3141,36 @@ function pasangFormPendaftaran(formId) {
       no_wa: form.no_wa.value.trim(),
       email: form.email.value.trim(),
       alasan: form.alasan.value.trim(),
+      foto_path: fotoPath,
     };
     if (form.setuju) payload.setuju_pada = new Date().toISOString();
 
     let { error } = await supabaseClient.from("pendaftaran").insert(payload);
     // Cadangan: jika kolom setuju_pada belum dibuat di database (SQL tahap 19 belum dijalankan), kirim tanpa kolom itu.
-    if (error && payload.setuju_pada && (error.code === "PGRST204" || /setuju_pada/.test(error.message || ""))) {
+    if (error && payload.setuju_pada && (error.code === "PGRST204" || /setuju_pada/.test(error.message || "")) && !/foto_path/.test(error.message || "")) {
       delete payload.setuju_pada;
       ({ error } = await supabaseClient.from("pendaftaran").insert(payload));
     }
+    // Jika foto tidak diunggah dan kolom foto_path belum ada (SQL tahap 28 belum dijalankan), kirim tanpa foto_path.
+    if (error && payload.foto_path === null && (error.code === "PGRST204" || error.code === "42703" || /foto_path/.test(error.message || ""))) {
+      delete payload.foto_path;
+      ({ error } = await supabaseClient.from("pendaftaran").insert(payload));
+    }
 
-    if (tombol) tombol.disabled = false;
-    if (labelBtn) labelBtn.textContent = teksAsliTombol;
-    else if (tombol) tombol.textContent = teksAsliTombol;
+    pulihkanTombol();
 
     if (error) {
+      // Catatan keamanan: pengguna anon sengaja tidak diberi izin DELETE pada bucket foto_pendaftar
+      // agar tidak dapat menghapus foto milik pendaftar lain bila pengiriman baris gagal.
+      const kolomFotoBelumAda = (error.code === "PGRST204" || error.code === "42703") && /foto_path/.test(error.message || "");
       pesanEl.className = "form-message error";
-      pesanEl.textContent = error.code === "23505"
-        ? "Pendaftaran tidak dapat diproses. Jika kamu merasa sudah mendaftar atau data ini keliru, hubungi pengurus."
-        : "Pendaftaran gagal terkirim. Coba lagi sebentar lagi.";
+      if (kolomFotoBelumAda) {
+        pesanEl.textContent = "Kolom pas foto pendaftaran belum aktif di database. Hubungi pengurus untuk menjalankan migrasi SQL tahap 28.";
+      } else if (error.code === "23505") {
+        pesanEl.textContent = "Pendaftaran tidak dapat diproses. Jika kamu merasa sudah mendaftar atau data ini keliru, hubungi pengurus.";
+      } else {
+        pesanEl.textContent = "Pendaftaran gagal terkirim. Coba lagi sebentar lagi.";
+      }
       umumkanPesan(pesanEl);
       console.error(error);
       return;

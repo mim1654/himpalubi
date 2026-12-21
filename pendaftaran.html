@@ -67,6 +67,17 @@
   <section class="w-full max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
     <div class="bg-surface-container-lowest rounded-2xl shadow-sm border border-surface-container p-5 sm:p-8 lg:p-10">
 
+      <div id="pendaftaran-jalur-switch" class="pendaftaran-jalur-switch hidden" role="tablist" aria-label="Pilih jalur pendaftaran" hidden>
+        <button type="button" id="tab-btn-jalur-anggota" class="pendaftaran-jalur-btn is-active" role="tab" aria-selected="true" aria-controls="panel-jalur-anggota" data-jalur="anggota">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">person_add</span>
+          <span>Pendaftaran Anggota Baru</span>
+        </button>
+        <button type="button" id="tab-btn-jalur-oprec" class="pendaftaran-jalur-btn" role="tab" aria-selected="false" aria-controls="panel-jalur-oprec" data-jalur="oprec">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">badge</span>
+          <span>Oprec Pengurus</span>
+        </button>
+      </div>
+
       <div id="pendaftaran-loading" class="pendaftaran-loading" aria-busy="true" aria-label="Memeriksa status pendaftaran anggota">
         <div class="flex flex-col gap-4 animate-pulse">
           <div class="h-6 w-48 rounded-lg bg-surface-container"></div>
@@ -78,6 +89,8 @@
           </div>
         </div>
       </div>
+
+      <div id="panel-jalur-anggota" class="pendaftaran-jalur-panel" role="tabpanel" aria-labelledby="tab-btn-jalur-anggota">
 
       <div id="pendaftaran-error-box" class="pendaftaran-error-box hidden" role="alert" hidden>
         <div class="pendaftaran-tutup-card__ikon">
@@ -188,13 +201,64 @@
             <label for="alasan" class="text-title-md font-semibold text-on-surface">Motivasi &amp; Alasan Bergabung <span class="text-primary-container" aria-hidden="true">*</span><span class="sr-only"> (wajib diisi)</span></label>
             <textarea id="alasan" name="alasan" rows="4" required maxlength="2000" class="w-full px-4 py-3 rounded-xl bg-surface border border-surface-container text-on-surface text-body-md focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 focus:outline-none transition-all placeholder:text-secondary" placeholder="Tuliskan motivasi, pengalaman, atau aspirasi kamu dalam berkontribusi di HIMPALUBI..."></textarea>
           </div>
+
+          <!-- Upload Pas Foto Pendaftar -->
+          <div class="flex flex-col gap-2 sm:col-span-2">
+            <div class="pendaftaran-foto-card">
+              <div class="pendaftaran-foto-card__head">
+                <label for="foto_pendaftar" class="text-title-md font-semibold text-on-surface">
+                  Pas Foto Pendaftar <span id="foto-wajib-tanda" class="text-primary-container" aria-hidden="true">*</span><span id="foto-wajib-sr" class="sr-only"> (wajib diunggah)</span>
+                </label>
+                <span id="foto-status-badge" class="pendaftaran-foto-badge">Wajib</span>
+              </div>
+
+              <div id="pendaftaran-foto-ketentuan-box" class="pendaftaran-foto-ketentuan">
+                <p class="pendaftaran-foto-ketentuan__judul">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">fact_check</span>
+                  <span>Ketentuan Foto dari Panitia</span>
+                </p>
+                <ul id="pendaftaran-foto-ketentuan-list" class="pendaftaran-foto-ketentuan__list">
+                  <li>Pas foto terbaru dengan wajah terlihat jelas dan menghadap kamera.</li>
+                  <li>Berpakaian rapi, sopan, dan berlatar belakang polos sesuai arahan panitia.</li>
+                  <li>Gunakan file foto berformat JPG, PNG, atau WebP.</li>
+                </ul>
+                <p id="pendaftaran-foto-batas-info" class="pendaftaran-foto-ketentuan__batas">Format JPG, PNG, atau WebP. Ukuran maksimal 2 MB.</p>
+              </div>
+
+              <div class="pendaftaran-foto-picker">
+                <div class="pendaftaran-foto-preview" id="wadah-preview-foto-pendaftar">
+                  <div id="placeholder-foto-pendaftar" class="pendaftaran-foto-preview__kosong" aria-hidden="true">
+                    <span class="material-symbols-outlined text-[28px]">portrait</span>
+                    <span>Pas Foto</span>
+                  </div>
+                  <img id="preview-foto-pendaftar" class="pendaftaran-foto-preview__img hidden" alt="Pratinjau pas foto yang dipilih" hidden>
+                </div>
+
+                <div class="pendaftaran-foto-meta">
+                  <input type="file" id="foto_pendaftar" name="foto_pendaftar" accept="image/jpeg,image/png,image/webp" required class="sr-only" aria-describedby="pendaftaran-foto-ketentuan-box pendaftaran-foto-batas-info pesan-foto-pendaftar">
+                  <div class="pendaftaran-foto-actions">
+                    <button type="button" id="btn-pilih-foto-pendaftar" class="pendaftaran-foto-btn-pilih">
+                      <span class="material-symbols-outlined text-[18px]" aria-hidden="true">upload_file</span>
+                      <span id="label-btn-pilih-foto">Pilih Pas Foto</span>
+                    </button>
+                    <button type="button" id="btn-hapus-foto-pendaftar" class="pendaftaran-foto-hapus hidden" hidden>
+                      <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+                      <span>Hapus Foto</span>
+                    </button>
+                  </div>
+                  <p id="nama-foto-pendaftar" class="pendaftaran-foto-nama">Belum ada foto yang dipilih.</p>
+                  <p id="pesan-foto-pendaftar" class="pendaftaran-foto-error hidden" role="alert" aria-live="assertive" hidden></p>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
 
         <!-- Persetujuan data pribadi -->
         <div class="flex items-start gap-3">
           <input type="checkbox" id="setuju" name="setuju" required class="mt-1 h-5 w-5 shrink-0 rounded border-surface-container accent-primary-container">
           <label for="setuju" class="text-body-md text-on-surface leading-relaxed">
-            Saya setuju data pada formulir ini diproses HIMPALUBI untuk keperluan keanggotaan, sesuai
+            Saya setuju data dan pas foto pada formulir ini diproses HIMPALUBI untuk keperluan keanggotaan, sesuai
             <a href="privasi.html" target="_blank" rel="noopener noreferrer" class="text-primary-container underline font-semibold">Kebijakan Privasi</a>.
             <span class="text-primary-container" aria-hidden="true">*</span><span class="sr-only"> (wajib dicentang)</span>
           </label>
@@ -212,6 +276,37 @@
 
         </fieldset>
       </form>
+      </div>
+
+      <div id="panel-jalur-oprec" class="pendaftaran-jalur-panel hidden" role="tabpanel" aria-labelledby="tab-btn-jalur-oprec" hidden>
+        <div class="oprec-placeholder-card">
+          <div class="oprec-placeholder-card__badge">
+            <span class="material-symbols-outlined text-[15px]" aria-hidden="true">badge</span>
+            <span>Open Recruitment Pengurus</span>
+          </div>
+          <div class="oprec-placeholder-card__ikon">
+            <span class="material-symbols-outlined text-[30px]" aria-hidden="true">groups</span>
+          </div>
+          <h2 class="text-xl sm:text-2xl font-bold text-on-surface">Open Recruitment Pengurus HIMPALUBI</h2>
+          <p class="oprec-placeholder-card__isi">
+            Halaman pendaftaran pengurus sudah diaktifkan oleh admin HIMPALUBI. Saat ini wadah Oprec Pengurus sedang disiapkan, dan formulir pendaftaran beserta pengaturan pilihan divisi, persyaratan, serta jadwal seleksi akan segera dilengkapi di halaman ini.
+          </p>
+          <div class="oprec-placeholder-card__status">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">schedule</span>
+            <span>Status: Tahap persiapan formulir &amp; ketentuan pengurus.</span>
+          </div>
+          <div class="pendaftaran-tutup-card__aksi">
+            <a href="struktur.html" class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-primary hover:bg-primary-container text-on-primary font-semibold text-sm transition-colors min-h-[44px]">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">account_tree</span>
+              <span>Lihat Struktur &amp; Divisi</span>
+            </a>
+            <a href="kontak.html" class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full border border-on-surface text-on-surface hover:bg-surface-container-low font-semibold text-sm transition-colors min-h-[44px]">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">mail</span>
+              <span>Hubungi Pengurus</span>
+            </a>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
 </main>

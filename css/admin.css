@@ -968,3 +968,42 @@ body.admin-shell {
 
 
 
+
+/* Pratinjau pas foto pendaftar pada modal detail admin */
+.admin-detail-foto-box {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.875rem 1rem;
+  border-radius: 0.875rem;
+  background: var(--adm-surface-low, #EFF4FF);
+  border: 1px solid var(--adm-surface-container, #E6EEFF);
+}
+.admin-detail-foto-box .pendaftaran-foto-preview {
+  width: 84px;
+  height: 112px;
+  flex-shrink: 0;
+  border-radius: 0.625rem;
+  border: 1px dashed var(--adm-surface-high, #DCE6F7);
+  background: var(--adm-surface-lowest, #FFFFFF);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.admin-detail-foto-box .pendaftaran-foto-preview__kosong {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  color: var(--adm-secondary, #5C5E66);
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+.admin-detail-foto-box .pendaftaran-foto-preview__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}

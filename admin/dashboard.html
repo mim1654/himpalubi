@@ -1022,6 +1022,10 @@
             <span class="material-symbols-outlined text-[18px]" aria-hidden="true">tune</span>
             <span>Pengaturan Halaman Pendaftaran</span>
           </button>
+          <button type="button" class="tab-btn" data-tab-target="tab-oprec-pengurus" role="tab" aria-selected="false">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">badge</span>
+            <span>Oprec Pengurus</span>
+          </button>
         </div>
 
         <div class="tab-panel aktif space-y-6" id="tab-daftar-pendaftar" role="tabpanel">
@@ -1071,6 +1075,9 @@
         <div class="tab-panel space-y-6" id="tab-pengaturan-pendaftaran" role="tabpanel" hidden>
           <div id="pendaftaran-info-sql" class="form-message info hidden" role="status">
             Kolom pengaturan halaman pendaftaran belum aktif di database Supabase. Jalankan berkas <code>sql/migrasi_tahap26_pengaturan_pendaftaran.sql</code> di SQL Editor Supabase agar perubahan halaman pendaftaran tersimpan permanen.
+          </div>
+          <div id="pendaftaran-info-sql-t28" class="form-message info hidden" role="status">
+            Kolom ketentuan pas foto dan bucket privat pendaftar belum aktif di Supabase. Jalankan berkas <code>sql/migrasi_tahap28_foto_dan_oprec.sql</code> di SQL Editor Supabase agar fitur unggah foto dan pengaturannya tersimpan permanen.
           </div>
           <div id="pesan-pengaturan-pendaftaran" aria-live="polite"></div>
 
@@ -1132,6 +1139,35 @@
                 <input type="text" id="pendaftaran_pesan_sukses" name="pendaftaran_pesan_sukses" maxlength="300" placeholder="Pendaftaran berhasil dikirim. Tim pengurus akan menghubungi kamu." class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
               </div>
 
+              <div class="md:col-span-2 pt-4 mt-2 border-t border-surface-container">
+                <h3 class="text-sm font-bold text-on-surface">Ketentuan Upload Pas Foto Pendaftar</h3>
+                <p class="text-xs text-secondary mt-0.5">Atur kewajiban, batas ukuran, dan aturan pas foto yang ditetapkan panitia atau pengurus.</p>
+              </div>
+
+              <div>
+                <label for="pendaftaran_foto_wajib" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Kewajiban Upload Foto</label>
+                <select id="pendaftaran_foto_wajib" name="pendaftaran_foto_wajib" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+                  <option value="true">Wajib mengunggah pas foto</option>
+                  <option value="false">Opsional (boleh dikosongkan)</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="pendaftaran_foto_maks_mb" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Batas Ukuran File Foto</label>
+                <select id="pendaftaran_foto_maks_mb" name="pendaftaran_foto_maks_mb" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+                  <option value="1">Maksimal 1 MB</option>
+                  <option value="2" selected>Maksimal 2 MB</option>
+                  <option value="3">Maksimal 3 MB</option>
+                  <option value="5">Maksimal 5 MB</option>
+                </select>
+              </div>
+
+              <div class="md:col-span-2">
+                <label for="pendaftaran_foto_ketentuan" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Ketentuan Foto dari Panitia / Pengurus</label>
+                <textarea id="pendaftaran_foto_ketentuan" name="pendaftaran_foto_ketentuan" rows="4" maxlength="1500" placeholder="Contoh:&#10;Pas foto terbaru ukuran 3x4 atau 4x6, wajah menghadap kamera.&#10;Latar belakang merah polos dan berpakaian rapi berkerah.&#10;Tidak menggunakan kacamata hitam atau filter berlebihan." class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"></textarea>
+                <p class="text-[11px] text-secondary mt-1">Tulis satu ketentuan per baris. Kosongkan untuk menampilkan ketentuan bawaan.</p>
+              </div>
+
               <div class="md:col-span-2 flex items-center gap-3 flex-wrap pt-2">
                 <button type="submit" class="px-6 py-2.5 rounded-full bg-primary hover:bg-primary-container text-on-primary text-sm font-semibold tracking-wide shadow-sm hover:shadow-md transition-all active:scale-[0.98] min-h-[44px] cursor-pointer">
                   Simpan Pengaturan Pendaftaran
@@ -1141,6 +1177,74 @@
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+
+        <div class="tab-panel space-y-6" id="tab-oprec-pengurus" role="tabpanel" hidden>
+          <div id="oprec-info-sql" class="form-message info hidden" role="status">
+            Kolom status <code>oprec_aktif</code> belum tersedia di database Supabase. Jalankan berkas <code>sql/migrasi_tahap28_foto_dan_oprec.sql</code> di SQL Editor Supabase agar tombol aktif/nonaktif Oprec Pengurus tersimpan permanen.
+          </div>
+          <div id="pesan-oprec-pengurus" aria-live="polite"></div>
+
+          <div class="bg-surface-container-lowest rounded-2xl p-6 border border-surface-container shadow-sm">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-5 border-b border-surface-container">
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h2 class="text-lg font-bold text-on-surface tracking-tight">Aktivasi Fitur Oprec Pengurus</h2>
+                  <span id="badge-status-oprec" class="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-semibold bg-surface-container text-secondary">Nonaktif</span>
+                </div>
+                <p class="text-xs text-secondary mt-1">Fitur Open Recruitment Pengurus hanya tampil di website jika diaktifkan oleh admin dari sini.</p>
+              </div>
+              <a href="../pendaftaran.html?jalur=oprec" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-surface-container-low hover:bg-surface-container border border-surface-container text-xs font-semibold text-on-surface transition-colors min-h-[44px] self-start sm:self-auto">
+                <span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">open_in_new</span>
+                <span>Lihat Halaman Oprec</span>
+              </a>
+            </div>
+
+            <form id="form-pengaturan-oprec" class="space-y-4">
+              <div>
+                <label for="oprec_aktif" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Status Fitur Oprec Pengurus</label>
+                <select id="oprec_aktif" name="oprec_aktif" class="w-full max-w-md px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+                  <option value="false">Nonaktif (Disembunyikan dari Website)</option>
+                  <option value="true">Aktif (Tampilkan Menu &amp; Halaman Oprec Pengurus)</option>
+                </select>
+                <p class="text-[11px] text-secondary mt-1">Saat nonaktif, tautan Oprec Pengurus di menu Tentang Kami dan tab di halaman pendaftaran disembunyikan dari pengunjung.</p>
+              </div>
+
+              <div class="pt-1">
+                <button type="submit" class="px-6 py-2.5 rounded-full bg-primary hover:bg-primary-container text-on-primary text-sm font-semibold tracking-wide shadow-sm hover:shadow-md transition-all active:scale-[0.98] min-h-[44px] cursor-pointer">
+                  Simpan Status Oprec
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="bg-surface-container-lowest rounded-2xl p-6 border border-surface-container shadow-sm">
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <div class="w-10 h-10 rounded-xl bg-primary-fixed text-primary flex items-center justify-center flex-shrink-0">
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">tune</span>
+                </div>
+                <span class="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-semibold bg-surface-container text-secondary">Segera Hadir</span>
+              </div>
+              <h3 class="text-sm font-bold text-on-surface">Pengaturan Formulir &amp; Divisi Oprec</h3>
+              <p class="text-xs text-secondary mt-1.5 leading-relaxed">
+                Tempat ini disiapkan untuk pengaturan detail pendaftaran pengurus pada tahap berikutnya, seperti pilihan divisi, persyaratan khusus, jadwal seleksi, dan kolom formulir.
+              </p>
+            </div>
+
+            <div class="bg-surface-container-lowest rounded-2xl p-6 border border-surface-container shadow-sm">
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <div class="w-10 h-10 rounded-xl bg-primary-fixed text-primary flex items-center justify-center flex-shrink-0">
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">groups</span>
+                </div>
+                <span class="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-semibold bg-surface-container text-secondary">Segera Hadir</span>
+              </div>
+              <h3 class="text-sm font-bold text-on-surface">Daftar Pendaftar Oprec Pengurus</h3>
+              <p class="text-xs text-secondary mt-1.5 leading-relaxed">
+                Daftar calon pengurus yang masuk, berkas lamaran, serta tombol verifikasi penerimaan akan ditampilkan di area ini setelah formulir Oprec Pengurus dilengkapi.
+              </p>
+            </div>
           </div>
         </div>
 
@@ -1950,6 +2054,8 @@
         pasangFormPengaturan("form-pengaturan");
         muatFormPengaturanPendaftaran();
         pasangFormPengaturanPendaftaran("form-pengaturan-pendaftaran");
+        muatFormPengaturanOprec();
+        pasangFormPengaturanOprec("form-pengaturan-oprec");
       } catch (e) { console.error(e); }
     })();
   </script>

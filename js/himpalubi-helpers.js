@@ -829,6 +829,12 @@
     };
   }
 
+  const KETENTUAN_FOTO_DEFAULT = [
+    "Pas foto terbaru dengan wajah terlihat jelas dan menghadap kamera.",
+    "Berpakaian rapi, sopan, dan berlatar belakang polos sesuai arahan panitia.",
+    "Gunakan file foto berformat JPG, PNG, atau WebP.",
+  ];
+
   const PENGATURAN_PENDAFTARAN_DEFAULT = {
     dibuka: true,
     judul: "Pendaftaran Anggota Baru HIMPALUBI",
@@ -838,7 +844,113 @@
     catatan: "Pastikan seluruh data yang diisi telah sesuai dan dapat dihubungi melalui WhatsApp.",
     tombol: "Kirim Pendaftaran",
     pesanSukses: "Pendaftaran berhasil dikirim. Tim pengurus akan menghubungi kamu.",
+    fotoWajib: true,
+    fotoMaksMb: 2,
+    fotoKetentuan: "",
+    oprecAktif: false,
   };
+
+  function normalisasiMaksMbFoto(nilai, defaultVal = 2) {
+    const n = Number.parseInt(String(nilai === undefined || nilai === null ? "" : nilai), 10);
+    if (!Number.isFinite(n)) return defaultVal;
+    return Math.min(5, Math.max(1, n));
+  }
+
+  function validasiMetadataFotoPendaftar(file, maksMb = 2) {
+    if (!file || typeof file !== "object") {
+      return { valid: false, alasan: "Pilih file pas foto terlebih dahulu." };
+    }
+    const batasMb = normalisasiMaksMbFoto(maksMb, 2);
+    const batasByte = batasMb * 1024 * 1024;
+    const nama = String(file.name || "").trim();
+    const tipe = String(file.type || "").trim().toLowerCase();
+    const ukuran = Number(file.size);
+    const mimeAman = /^image\/(jpeg|jpg|png|webp)$/;
+    const ekstensiAman = /\.(jpe?g|png|webp)$/i;
+
+    if (tipe) {
+      if (!mimeAman.test(tipe)) {
+        return { valid: false, alasan: "Format foto harus JPG, PNG, atau WebP." };
+      }
+      if (nama && /\.[a-z0-9]+$/i.test(nama) && !ekstensiAman.test(nama)) {
+        return { valid: false, alasan: "Ekstensi file foto harus .jpg, .jpeg, .png, atau .webp." };
+      }
+    } else if (!ekstensiAman.test(nama)) {
+      return { valid: false, alasan: "Format foto harus JPG, PNG, atau WebP." };
+    }
+
+    if (!Number.isFinite(ukuran) || ukuran <= 0) {
+      return { valid: false, alasan: "File foto kosong atau tidak dapat dibaca." };
+    }
+    if (ukuran > batasByte) {
+      return { valid: false, alasan: `Ukuran foto melebihi batas maksimal ${batasMb} MB.` };
+    }
+    return { valid: true, alasan: "" };
+  }
+
+  function apakahMagicBytesFotoValid(bytes) {
+    if (!bytes || typeof bytes.length !== "number" || bytes.length < 3) return false;
+    const b = bytes;
+    // JPEG: FF D8 FF
+    if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return true;
+    // PNG: 89 50 4E 47 0D 0A 1A 0A
+    if (
+      b.length >= 8 &&
+      b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47 &&
+      b[4] === 0x0d && b[5] === 0x0a && b[6] === 0x1a && b[7] === 0x0a
+    ) {
+      return true;
+    }
+    // WebP: RIFF....WEBP
+    if (
+      b.length >= 12 &&
+      b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 &&
+      b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50
+    ) {
+      return true;
+    }
+    return false;
+  }
+
+  function apakahPathFotoPendaftarAman(rawPath) {
+    return (
+      typeof rawPath === "string" &&
+      rawPath.length <= 160 &&
+      /^pendaftar\/[0-9]{10,16}-[a-z0-9]{6,16}\.jpg$/.test(rawPath)
+    );
+  }
+
+  function buatNamaFileFotoPendaftar(nowMs, randToken) {
+    const tsNum = Number.isFinite(Number(nowMs)) ? Math.floor(Number(nowMs)) : Date.now();
+    const ts = String(tsNum >= 1000000000 ? tsNum : Date.now()).slice(0, 16);
+    let token = String(randToken || "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 12);
+    while (token.length < 10) {
+      if (typeof globalThis !== "undefined" && globalThis.crypto && typeof globalThis.crypto.getRandomValues === "function") {
+        const arr = new Uint8Array(8);
+        globalThis.crypto.getRandomValues(arr);
+        token += Array.from(arr, (n) => (n % 36).toString(36)).join("");
+      } else {
+        token += Math.random().toString(36).slice(2, 10);
+      }
+      token = token.slice(0, 12);
+    }
+    return `pendaftar/${ts}-${token}.jpg`;
+  }
+
+  function pecahDaftarKetentuanFoto(rawText) {
+    const teks = typeof rawText === "string" ? rawText : "";
+    const baris = teks
+      .split(/\r?\n/)
+      .map((s) => s.trim().replace(/^[-*•·]+\s*/, "").trim())
+      .filter(Boolean);
+    return baris.length ? baris : [...KETENTUAN_FOTO_DEFAULT];
+  }
+
+  function tentukanJalurPendaftaran(oprecAktif, queryParam) {
+    if (oprecAktif !== true) return "anggota";
+    const q = String(queryParam || "").trim().toLowerCase();
+    return q === "oprec" || q === "pengurus" ? "oprec" : "anggota";
+  }
 
   function parseStatusDibuka(nilai, defaultVal = true) {
     if (nilai === undefined || nilai === null) return defaultVal;
@@ -869,6 +981,10 @@
       catatan: ambil("pendaftaran_catatan", PENGATURAN_PENDAFTARAN_DEFAULT.catatan),
       tombol: ambil("pendaftaran_tombol", PENGATURAN_PENDAFTARAN_DEFAULT.tombol),
       pesanSukses: ambil("pendaftaran_pesan_sukses", PENGATURAN_PENDAFTARAN_DEFAULT.pesanSukses),
+      fotoWajib: parseStatusDibuka(d.pendaftaran_foto_wajib, PENGATURAN_PENDAFTARAN_DEFAULT.fotoWajib),
+      fotoMaksMb: normalisasiMaksMbFoto(d.pendaftaran_foto_maks_mb, PENGATURAN_PENDAFTARAN_DEFAULT.fotoMaksMb),
+      fotoKetentuan: typeof d.pendaftaran_foto_ketentuan === "string" ? d.pendaftaran_foto_ketentuan.trim() : "",
+      oprecAktif: parseStatusDibuka(d.oprec_aktif, false),
     };
   }
 
@@ -905,6 +1021,7 @@
     DIVISI_STANDAR,
     KOLOM_PENDAFTAR_EXCEL,
     KOLOM_ANGGOTA_EXCEL,
+    KETENTUAN_FOTO_DEFAULT,
     PENGATURAN_PENDAFTARAN_DEFAULT,
     rapikanNama,
     klasifikasiDivisiStruktur,
@@ -945,6 +1062,13 @@
     teksKeHtmlEditorTebal,
     ringkasTeksDenganTebalHtml,
     toggleTeksTebalTextarea,
+    normalisasiMaksMbFoto,
+    validasiMetadataFotoPendaftar,
+    apakahMagicBytesFotoValid,
+    apakahPathFotoPendaftarAman,
+    buatNamaFileFotoPendaftar,
+    pecahDaftarKetentuanFoto,
+    tentukanJalurPendaftaran,
     parseStatusDibuka,
     normalisasiPengaturanPendaftaran,
     tentukanTampilanPendaftaran,

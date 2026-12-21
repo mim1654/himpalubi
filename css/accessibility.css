@@ -1753,7 +1753,9 @@ html[data-a11y-theme="kontras"] .nav-capsule .nav-capsule__btn-solid,
 html[data-a11y-theme="kontras"] .nav-capsule__mobile-btn-solid,
 html[data-a11y-theme="kontras"] .home-hero__btn-primary,
 html[data-a11y-theme="kontras"] .lomba-tombol--utama,
-html[data-a11y-theme="kontras"] .admin-nav-link[aria-current="page"] {
+html[data-a11y-theme="kontras"] .admin-nav-link[aria-current="page"],
+html[data-a11y-theme="kontras"] .pendaftaran-jalur-btn.is-active,
+html[data-a11y-theme="kontras"] .pendaftaran-foto-btn-pilih:hover {
   background-color: #FFE600 !important;
   color: #000000 !important;
   border: 2px solid #FFFFFF;
@@ -1766,8 +1768,21 @@ html[data-a11y-theme="kontras"] .bg-primary-container .text-on-primary,
 html[data-a11y-theme="kontras"] .bg-primary span,
 html[data-a11y-theme="kontras"] .bg-primary-container span,
 html[data-a11y-theme="kontras"] .home-hero__btn-primary span,
-html[data-a11y-theme="kontras"] .nav-capsule__btn-solid span {
+html[data-a11y-theme="kontras"] .nav-capsule__btn-solid span,
+html[data-a11y-theme="kontras"] .pendaftaran-jalur-btn.is-active span,
+html[data-a11y-theme="kontras"] .pendaftaran-foto-btn-pilih:hover span {
   color: #000000 !important;
+}
+
+html[data-a11y-theme="kontras"] .pendaftaran-jalur-switch,
+html[data-a11y-theme="kontras"] .pendaftaran-foto-card,
+html[data-a11y-theme="kontras"] .pendaftaran-foto-ketentuan,
+html[data-a11y-theme="kontras"] .pendaftaran-foto-preview,
+html[data-a11y-theme="kontras"] .pendaftaran-foto-hapus,
+html[data-a11y-theme="kontras"] .oprec-placeholder-card,
+html[data-a11y-theme="kontras"] .oprec-placeholder-card__status,
+html[data-a11y-theme="kontras"] .admin-detail-foto-box {
+  border-color: #FFFFFF;
 }
 
 html[data-a11y-theme="kontras"] .bg-primary-fixed,

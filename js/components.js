@@ -35,6 +35,7 @@ async function muatKomponen() {
         pasangScrollHeader();
         if (typeof pasangPencarian === "function") pasangPencarian("tombol-search");
         if (typeof muatTickerBerjalan === "function") muatTickerBerjalan();
+        if (typeof sinkronTautanOprec === "function") sinkronTautanOprec();
       }
     } catch (e) {
       console.error("Gagal memuat header", e);

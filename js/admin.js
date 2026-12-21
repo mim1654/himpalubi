@@ -4445,6 +4445,40 @@ function hapusKepengurusan(id) {
 // ================= PENDAFTARAN: KELOLA =================
 let _cachePendaftar = {};
 
+function apakahPathFotoPendaftarValid(fotoPath) {
+  if (typeof HimpalubiHelpers !== "undefined" && typeof HimpalubiHelpers.apakahPathFotoPendaftarAman === "function") {
+    return HimpalubiHelpers.apakahPathFotoPendaftarAman(fotoPath);
+  }
+  return typeof fotoPath === "string" && fotoPath.length <= 160 && /^pendaftar\/[0-9]{10,16}-[a-z0-9]{6,16}\.jpg$/.test(fotoPath);
+}
+
+async function buatSignedUrlFotoPendaftar(fotoPath) {
+  if (!apakahPathFotoPendaftarValid(fotoPath)) return "";
+  try {
+    const { data, error } = await supabaseClient.storage
+      .from("foto_pendaftar")
+      .createSignedUrl(fotoPath, 3600);
+    if (error || !data || !data.signedUrl) return "";
+    const parsed = new URL(data.signedUrl);
+    const originSupabase = typeof SUPABASE_URL === "string" ? new URL(SUPABASE_URL).origin : "";
+    if (parsed.protocol !== "https:" || parsed.username || parsed.password) return "";
+    if (originSupabase && parsed.origin !== originSupabase) return "";
+    return parsed.href;
+  } catch (e) {
+    console.error("Gagal membuat tautan sementara foto pendaftar:", e);
+    return "";
+  }
+}
+
+async function hapusFotoPendaftarDariStorage(fotoPath) {
+  if (!apakahPathFotoPendaftarValid(fotoPath)) return;
+  try {
+    await supabaseClient.storage.from("foto_pendaftar").remove([fotoPath]);
+  } catch (e) {
+    console.error("Gagal menghapus pas foto pendaftar dari Storage:", e);
+  }
+}
+
 async function muatTabelPendaftaran(page) {
   const el = document.getElementById("tabel-pendaftaran");
   if (!el) return;
@@ -4478,6 +4512,10 @@ async function muatTabelPendaftaran(page) {
 
   el.innerHTML = paged.map(p => {
     const isMenunggu = p.status === "Menunggu";
+    const adaFoto = apakahPathFotoPendaftarValid(p.foto_path);
+    const infoFoto = adaFoto
+      ? `<span class="mt-0.5 flex items-center gap-1 text-[11px] font-medium text-secondary"><span class="material-symbols-outlined text-[14px] text-primary" aria-hidden="true">photo_camera</span><span>Pas foto terlampir</span></span>`
+      : "";
     const tombolAksi = isMenunggu ? `
       <button type="button" onclick="konfirmasiStatusPendaftaran('${idJsAman(p.id)}','Diterima')" title="Terima Pendaftaran" aria-label="Terima Pendaftaran" class="w-11 h-11 rounded-lg flex items-center justify-center text-emerald-700 bg-emerald-50 hover:bg-emerald-100 transition-all active:scale-95 focus:ring-2 focus:ring-emerald-500/20 cursor-pointer">
         <span class="material-symbols-outlined text-[18px]">check</span>
@@ -4489,7 +4527,10 @@ async function muatTabelPendaftaran(page) {
 
     return `
       <tr class="hover:bg-surface-container-low/70 transition-colors border-b border-surface-container/60 last:border-b-0">
-        <td class="py-3.5 px-4 font-semibold text-on-surface">${escapeHtml(p.nama)}</td>
+        <td class="py-3.5 px-4 font-semibold text-on-surface">
+          <div>${escapeHtml(p.nama)}</div>
+          ${infoFoto}
+        </td>
         <td class="py-3.5 px-4 text-secondary text-xs">${escapeHtml(p.nim || "-")}</td>
         <td class="py-3.5 px-4 text-secondary text-xs">${escapeHtml(p.no_wa || "-")}</td>
         <td class="py-3.5 px-4 text-secondary text-xs whitespace-nowrap">${formatTanggal(p.created_at)}</td>
@@ -4552,6 +4593,19 @@ async function bukaModalDetailPendaftar(id) {
         </button>
       </div>
       
+      <div id="detail-pendaftar-foto-slot" class="admin-detail-foto-box mb-5">
+        <div class="pendaftaran-foto-preview">
+          <div class="pendaftaran-foto-preview__kosong" aria-hidden="true">
+            <span class="material-symbols-outlined text-[24px]">portrait</span>
+            <span>${apakahPathFotoPendaftarValid(data.foto_path) ? "Memuat" : "Kosong"}</span>
+          </div>
+        </div>
+        <div class="min-w-0 flex-1">
+          <p class="text-xs font-semibold text-secondary uppercase tracking-wider">Pas Foto Pendaftar</p>
+          <p class="text-xs text-on-surface mt-1">${apakahPathFotoPendaftarValid(data.foto_path) ? "Memuat tautan foto sementara..." : "Tidak ada pas foto yang dilampirkan."}</p>
+        </div>
+      </div>
+
       <div class="space-y-1">
         ${baris("Nama Lengkap", escapeHtml(data.nama))}
         ${baris("NIM", escapeHtml(data.nim || "-"))}
@@ -4582,6 +4636,66 @@ async function bukaModalDetailPendaftar(id) {
   `;
   document.body.appendChild(overlay);
   pasangFokusModalAdmin(overlay);
+
+  if (apakahPathFotoPendaftarValid(data.foto_path)) {
+    const slot = overlay.querySelector("#detail-pendaftar-foto-slot");
+    buatSignedUrlFotoPendaftar(data.foto_path).then((signedUrl) => {
+      if (!slot || !document.body.contains(overlay)) return;
+      slot.textContent = "";
+      const frame = document.createElement("div");
+      frame.className = "pendaftaran-foto-preview";
+      const info = document.createElement("div");
+      info.className = "min-w-0 flex-1 space-y-2";
+      const judul = document.createElement("p");
+      judul.className = "text-xs font-semibold text-secondary uppercase tracking-wider";
+      judul.textContent = "Pas Foto Pendaftar";
+      info.appendChild(judul);
+
+      if (!signedUrl) {
+        const kosong = document.createElement("div");
+        kosong.className = "pendaftaran-foto-preview__kosong";
+        kosong.textContent = "Gagal";
+        frame.appendChild(kosong);
+        const ket = document.createElement("p");
+        ket.className = "text-xs text-secondary";
+        ket.textContent = "Pas foto belum dapat dimuat saat ini.";
+        info.appendChild(ket);
+      } else {
+        const img = document.createElement("img");
+        img.className = "pendaftaran-foto-preview__img";
+        img.alt = `Pas foto ${data.nama || "pendaftar"}`;
+        img.src = signedUrl;
+        img.onerror = () => {
+          frame.textContent = "";
+          const kosong = document.createElement("div");
+          kosong.className = "pendaftaran-foto-preview__kosong";
+          kosong.textContent = "Gagal";
+          frame.appendChild(kosong);
+        };
+        frame.appendChild(img);
+
+        const tautan = document.createElement("a");
+        tautan.href = signedUrl;
+        tautan.target = "_blank";
+        tautan.rel = "noopener noreferrer";
+        tautan.className = "inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-surface-container-lowest hover:bg-surface-container border border-surface-container text-xs font-semibold text-on-surface transition-colors min-h-[44px]";
+        const ikon = document.createElement("span");
+        ikon.className = "material-symbols-outlined text-[16px] text-primary";
+        ikon.setAttribute("aria-hidden", "true");
+        ikon.textContent = "open_in_new";
+        const teks = document.createElement("span");
+        teks.textContent = "Buka Foto Ukuran Penuh";
+        tautan.append(ikon, teks);
+        info.appendChild(tautan);
+
+        const catatan = document.createElement("p");
+        catatan.className = "text-[11px] text-secondary";
+        catatan.textContent = "Tautan bersifat sementara (berlaku 1 jam) dan hanya dapat diakses admin.";
+        info.appendChild(catatan);
+      }
+      slot.append(frame, info);
+    });
+  }
 
   const tombolTutup = document.getElementById("tombol-tutup-detail-pendaftar");
   const tombolTutupBawah = document.getElementById("tombol-tutup-detail-bawah");
@@ -4815,6 +4929,9 @@ function hapusPendaftar(id) {
     onKonfirmasi: async () => {
       const { error } = await supabaseClient.from("pendaftaran").delete().eq("id", id);
       if (error) { tampilkanToast("Gagal menghapus data pendaftar.", "gagal"); console.error(error); return; }
+      if (apakahPathFotoPendaftarValid(data?.foto_path)) {
+        await hapusFotoPendaftarDariStorage(data.foto_path);
+      }
       tampilkanToast("Data pendaftar berhasil dihapus.", "sukses");
       muatTabelPendaftaran();
       muatOpsiAngkatanPendaftar();
@@ -5555,6 +5672,8 @@ function _normalisasiPengaturanPendaftaran(data) {
   if (typeof valRaw === "boolean") dibuka = valRaw;
   else if (typeof valRaw === "number") dibuka = valRaw !== 0;
   else if (typeof valRaw === "string" && ["false", "0", "tutup", "ditutup", "closed", "no", "tidak"].includes(valRaw.trim().toLowerCase())) dibuka = false;
+  const maksRaw = Number.parseInt(String(d.pendaftaran_foto_maks_mb ?? "2"), 10);
+  const fotoMaksMb = Number.isFinite(maksRaw) ? Math.min(5, Math.max(1, maksRaw)) : 2;
   return {
     dibuka,
     judul: String(d.pendaftaran_judul || "").trim() || "Pendaftaran Anggota Baru HIMPALUBI",
@@ -5564,6 +5683,10 @@ function _normalisasiPengaturanPendaftaran(data) {
     catatan: String(d.pendaftaran_catatan || "").trim() || "Pastikan seluruh data yang diisi telah sesuai dan dapat dihubungi melalui WhatsApp.",
     tombol: String(d.pendaftaran_tombol || "").trim() || "Kirim Pendaftaran",
     pesanSukses: String(d.pendaftaran_pesan_sukses || "").trim() || "Pendaftaran berhasil dikirim. Tim pengurus akan menghubungi kamu.",
+    fotoWajib: d.pendaftaran_foto_wajib !== false,
+    fotoMaksMb,
+    fotoKetentuan: String(d.pendaftaran_foto_ketentuan || "").trim(),
+    oprecAktif: d.oprec_aktif === true,
   };
 }
 
@@ -5587,9 +5710,12 @@ async function muatFormPengaturanPendaftaran() {
   if (!form) return;
   const { data, error } = await supabaseClient.from("pengaturan").select("*").eq("id", 1).maybeSingle();
   const bannerSql = document.getElementById("pendaftaran-info-sql");
+  const bannerSqlT28 = document.getElementById("pendaftaran-info-sql-t28");
   if (!error && data) {
     const kolomAda = "pendaftaran_dibuka" in data;
+    const kolomT28Ada = "pendaftaran_foto_wajib" in data;
     if (bannerSql) bannerSql.classList.toggle("hidden", kolomAda);
+    if (bannerSqlT28) bannerSqlT28.classList.toggle("hidden", kolomT28Ada);
   }
   const cfg = _normalisasiPengaturanPendaftaran(data || {});
   if (form.pendaftaran_dibuka) form.pendaftaran_dibuka.value = cfg.dibuka ? "true" : "false";
@@ -5600,6 +5726,13 @@ async function muatFormPengaturanPendaftaran() {
   if (form.pendaftaran_catatan) form.pendaftaran_catatan.value = cfg.catatan;
   if (form.pendaftaran_tombol) form.pendaftaran_tombol.value = cfg.tombol;
   if (form.pendaftaran_pesan_sukses) form.pendaftaran_pesan_sukses.value = cfg.pesanSukses;
+  if (form.pendaftaran_foto_wajib) form.pendaftaran_foto_wajib.value = cfg.fotoWajib ? "true" : "false";
+  if (form.pendaftaran_foto_maks_mb) {
+    const opsi = ["1", "2", "3", "5"];
+    const nilaiStr = String(cfg.fotoMaksMb || 2);
+    form.pendaftaran_foto_maks_mb.value = opsi.includes(nilaiStr) ? nilaiStr : "2";
+  }
+  if (form.pendaftaran_foto_ketentuan) form.pendaftaran_foto_ketentuan.value = cfg.fotoKetentuan;
 
   _snapshotPengaturanPendaftaran = ambilSnapshotFormPengaturan(form);
   perbaruiTombolBatalPengaturanPendaftaran();
@@ -5628,6 +5761,8 @@ function pasangFormPengaturanPendaftaran(formId) {
     const labelAsli = tombol ? tombol.textContent : "Simpan Pengaturan Pendaftaran";
     if (tombol) { tombol.disabled = true; tombol.textContent = "Menyimpan..."; }
 
+    const maksRaw = Number.parseInt(form.pendaftaran_foto_maks_mb ? form.pendaftaran_foto_maks_mb.value : "2", 10);
+    const fotoMaksMb = Number.isFinite(maksRaw) ? Math.min(5, Math.max(1, maksRaw)) : 2;
     const payload = {
       pendaftaran_dibuka: form.pendaftaran_dibuka.value === "true",
       pendaftaran_judul: form.pendaftaran_judul.value.trim(),
@@ -5637,16 +5772,23 @@ function pasangFormPengaturanPendaftaran(formId) {
       pendaftaran_catatan: form.pendaftaran_catatan.value.trim(),
       pendaftaran_tombol: form.pendaftaran_tombol.value.trim(),
       pendaftaran_pesan_sukses: form.pendaftaran_pesan_sukses.value.trim(),
+      pendaftaran_foto_wajib: form.pendaftaran_foto_wajib ? form.pendaftaran_foto_wajib.value === "true" : true,
+      pendaftaran_foto_maks_mb: fotoMaksMb,
+      pendaftaran_foto_ketentuan: form.pendaftaran_foto_ketentuan ? form.pendaftaran_foto_ketentuan.value.trim() : "",
     };
 
     const { error } = await supabaseClient.from("pengaturan").update(payload).eq("id", 1);
     if (tombol) { tombol.disabled = false; tombol.textContent = labelAsli; }
 
     if (error) {
-      const kolomBelumAda = error.code === "PGRST204" || error.code === "42703" || /pendaftaran_/.test(error.message || "");
-      const teksError = kolomBelumAda
-        ? "Kolom pengaturan pendaftaran belum tersedia di database. Jalankan SQL tahap 26 di Supabase terlebih dahulu."
-        : "Gagal menyimpan pengaturan halaman pendaftaran.";
+      const msg = error.message || "";
+      const kolomT28BelumAda = (error.code === "PGRST204" || error.code === "42703") && /pendaftaran_foto_/.test(msg);
+      const kolomBelumAda = error.code === "PGRST204" || error.code === "42703" || /pendaftaran_/.test(msg);
+      const teksError = kolomT28BelumAda
+        ? "Kolom ketentuan pas foto belum tersedia di database. Jalankan SQL tahap 28 di Supabase terlebih dahulu."
+        : (kolomBelumAda
+          ? "Kolom pengaturan pendaftaran belum tersedia di database. Jalankan SQL tahap 26 di Supabase terlebih dahulu."
+          : "Gagal menyimpan pengaturan halaman pendaftaran.");
       if (pesanEl) {
         pesanEl.className = "form-message error";
         pesanEl.textContent = teksError;
@@ -5658,6 +5800,8 @@ function pasangFormPengaturanPendaftaran(formId) {
 
     const bannerSql = document.getElementById("pendaftaran-info-sql");
     if (bannerSql) bannerSql.classList.add("hidden");
+    const bannerSqlT28 = document.getElementById("pendaftaran-info-sql-t28");
+    if (bannerSqlT28) bannerSqlT28.classList.add("hidden");
     _snapshotPengaturanPendaftaran = ambilSnapshotFormPengaturan(form);
     perbaruiTombolBatalPengaturanPendaftaran();
     if (pesanEl) {
@@ -5665,6 +5809,71 @@ function pasangFormPengaturanPendaftaran(formId) {
       pesanEl.textContent = "Pengaturan halaman pendaftaran berhasil disimpan dan langsung aktif di website.";
     }
     tampilkanToast("Pengaturan halaman pendaftaran berhasil disimpan.", "sukses");
+  });
+}
+
+// ================= OPREC PENGURUS (WADAH & SAKELAR AKTIVASI) =================
+function perbaruiBadgeStatusOprec(aktif) {
+  const badge = document.getElementById("badge-status-oprec");
+  if (!badge) return;
+  const on = aktif === true;
+  badge.textContent = on ? "Aktif" : "Nonaktif";
+  badge.className = on
+    ? "inline-flex items-center px-3 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700"
+    : "inline-flex items-center px-3 py-1 rounded-full text-[11px] font-semibold bg-surface-container text-secondary";
+}
+
+async function muatFormPengaturanOprec() {
+  const form = document.getElementById("form-pengaturan-oprec");
+  if (!form) return;
+  const { data, error } = await supabaseClient.from("pengaturan").select("*").eq("id", 1).maybeSingle();
+  const bannerSql = document.getElementById("oprec-info-sql");
+  if (!error && data && bannerSql) {
+    bannerSql.classList.toggle("hidden", "oprec_aktif" in data);
+  }
+  const cfg = _normalisasiPengaturanPendaftaran(data || {});
+  if (form.oprec_aktif) form.oprec_aktif.value = cfg.oprecAktif ? "true" : "false";
+  perbaruiBadgeStatusOprec(cfg.oprecAktif);
+}
+
+function pasangFormPengaturanOprec(formId) {
+  const form = document.getElementById(formId);
+  if (!form) return;
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const pesanEl = document.getElementById("pesan-oprec-pengurus");
+    const tombol = form.querySelector("button[type=submit]");
+    const labelAsli = tombol ? tombol.textContent : "Simpan Status Oprec";
+    if (tombol) { tombol.disabled = true; tombol.textContent = "Menyimpan..."; }
+
+    const aktif = form.oprec_aktif && form.oprec_aktif.value === "true";
+    const { error } = await supabaseClient.from("pengaturan").update({ oprec_aktif: aktif }).eq("id", 1);
+    if (tombol) { tombol.disabled = false; tombol.textContent = labelAsli; }
+
+    if (error) {
+      const kolomBelumAda = error.code === "PGRST204" || error.code === "42703" || /oprec_aktif/.test(error.message || "");
+      const teksError = kolomBelumAda
+        ? "Kolom oprec_aktif belum tersedia di database. Jalankan SQL tahap 28 di Supabase terlebih dahulu."
+        : "Gagal menyimpan status Oprec Pengurus.";
+      if (pesanEl) {
+        pesanEl.className = "form-message error";
+        pesanEl.textContent = teksError;
+      }
+      tampilkanToast(teksError, "gagal");
+      console.error(error);
+      return;
+    }
+
+    const bannerSql = document.getElementById("oprec-info-sql");
+    if (bannerSql) bannerSql.classList.add("hidden");
+    perbaruiBadgeStatusOprec(aktif);
+    if (pesanEl) {
+      pesanEl.className = "form-message success";
+      pesanEl.textContent = aktif
+        ? "Fitur Oprec Pengurus diaktifkan. Menu dan halaman wadah Oprec sekarang tampil di website."
+        : "Fitur Oprec Pengurus dinonaktifkan dan disembunyikan dari website.";
+    }
+    tampilkanToast(aktif ? "Oprec Pengurus diaktifkan." : "Oprec Pengurus dinonaktifkan.", "sukses");
   });
 }
 
