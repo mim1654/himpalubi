@@ -64,7 +64,7 @@ jobs:
       contents: read
       id-token: write
     env:
-      ALAMAT_SITUS: ${{ vars.GSC_SITE_URL || 'https://mim1654.github.io/himpalubi/' }}
+      ALAMAT_SITUS: ${{ vars.GSC_SITE_URL || 'https://himpalubi-org.github.io/' }}
       KUNCI_ADA: ${{ secrets.GSC_SERVICE_ACCOUNT_JSON != '' }}
     steps:
       - name: Periksa secret
