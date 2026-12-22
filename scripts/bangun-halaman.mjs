@@ -19,7 +19,7 @@ const { formatTeksDenganTebalHtml, bersihkanPenandaTebal } = require("../js/himp
 const AKAR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const KELUAR = join(AKAR, "_site");
 const INFO = join(AKAR, "build");
-const BASE = (process.env.SITE_BASE_URL || "https://mim1654.github.io/himpalubi/").replace(/\/?$/, "/");
+const BASE = (process.env.SITE_BASE_URL || "https://himpalubi-org.github.io/").replace(/\/?$/, "/");
 const NAMA_ORG = "HIMPALUBI UNIPAR";
 
 // Berkas/folder di root repo yang TIDAK ikut dipublikasikan
