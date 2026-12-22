@@ -8,7 +8,7 @@
 // =====================================================================
 import { createSign } from "node:crypto";
 
-const PROPERTI = process.env.SITE_URL || "https://mim1654.github.io/himpalubi/";
+const PROPERTI = process.env.SITE_URL || "https://himpalubi-org.github.io/";
 const SITEMAP = process.env.SITEMAP_URL || PROPERTI.replace(/\/?$/, "/") + "sitemap.xml";
 const API = (process.env.GSC_API_BASE || "https://www.googleapis.com").replace(/\/$/, "");
 const COBA_LAGI = Number(process.env.RETRY_KALI || 6);

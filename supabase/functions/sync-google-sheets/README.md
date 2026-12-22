@@ -12,7 +12,7 @@ Seluruh kredensial Google Service Account dan ID Spreadsheet disimpan aman di **
 ## 2. Simpan Rahasia di Supabase Secrets
 ```bash
 supabase secrets set \
-  ALLOWED_ORIGIN="https://mim1654.github.io" \
+  ALLOWED_ORIGIN="https://himpalubi-org.github.io" \
   GOOGLE_SERVICE_ACCOUNT_EMAIL="nama-sa@project.iam.gserviceaccount.com" \
   GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n" \
   GOOGLE_SHEET_ID_OPREC="ID_SPREADSHEET_PENGURUS" \

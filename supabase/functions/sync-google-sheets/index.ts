@@ -10,14 +10,14 @@
 //   GOOGLE_SHEET_TAB_OPREC      (opsional, default: "OPREC Pengurus")
 //   GOOGLE_SHEET_TAB_PANITIA    (opsional, default: "OPREC Panitia")
 //   SYNC_WEBHOOK_SECRET         (opsional, untuk trigger otomatis server/cron)
-//   ALLOWED_ORIGIN              (opsional, default: "https://mim1654.github.io")
+//   ALLOWED_ORIGIN              (opsional, default: "https://himpalubi-org.github.io")
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.117.3";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-const ALLOWED_ORIGIN = Deno.env.get("ALLOWED_ORIGIN") ?? "https://mim1654.github.io";
+const ALLOWED_ORIGIN = Deno.env.get("ALLOWED_ORIGIN") ?? "https://himpalubi-org.github.io";
 
 const SA_EMAIL = Deno.env.get("GOOGLE_SERVICE_ACCOUNT_EMAIL") ?? "";
 const SA_PRIVATE_KEY = (Deno.env.get("GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY") ?? "").replace(/\\n/g, "\n");
