@@ -206,7 +206,7 @@ test("validasiMetadataDokumenRekrutmen menerima PDF/JPG/PNG/WebP <= 5 MB dan men
   assert.equal(rekrutmen.validasiMetadataDokumenRekrutmen({ type: "application/pdf", size: 6 * 1024 * 1024 }).valid, false);
 });
 
-test("pengumuman-oprec hanya mengeluarkan field non-PII dan menyembunyikan penempatan jika belum Diterima", () => {
+test("pengumuman-oprec hanya mengeluarkan field non-PII dan hanya menampilkan peserta Diterima", () => {
   const pengumuman = require(path.join(ROOT, "js/pengumuman-oprec.js"));
   const diterima = pengumuman.normalisasiBarisPengumuman({
     kode_referensi: "OPR-2026-001",
@@ -231,24 +231,35 @@ test("pengumuman-oprec hanya mengeluarkan field non-PII dan menyembunyikan penem
   assert.ok(!("nilai_seleksi" in diterima));
   assert.ok(!("catatan_internal" in diterima));
 
-  const cadangan = pengumuman.normalisasiBarisPengumuman({
+  // Cadangan, Tidak Diterima, Ditolak, dan Menunggu tidak boleh tampil di publik
+  assert.equal(pengumuman.normalisasiBarisPengumuman({
     kode_referensi: "OPR-2026-002",
     nama: "Bima Sakti",
     status: "Cadangan",
     penempatan_akhir: "IT",
-    jabatan_penempatan: "Anggota",
-  }, false);
-  assert.equal(cadangan.kode_referensi, null);
-  assert.equal(cadangan.penempatan_akhir, null);
-  assert.equal(cadangan.jabatan_penempatan, null);
+  }, true), null);
+  assert.equal(pengumuman.normalisasiBarisPengumuman({
+    nama: "Roni",
+    status: "Tidak Diterima",
+  }, true), null);
+  assert.equal(pengumuman.normalisasiBarisPengumuman({
+    nama: "Sinta",
+    status: "Ditolak",
+  }, true), null);
+  assert.equal(pengumuman.normalisasiBarisPengumuman({
+    nama: "Draft",
+    status: "Menunggu",
+  }, true), null);
 
-  const ditolak = pengumuman.normalisasiBarisPengumuman({ nama: "Roni", status: "Ditolak", penempatan_akhir: "BPH" }, true);
-  assert.equal(ditolak.status_hasil, "Tidak Diterima");
-  assert.equal(ditolak.penempatan_akhir, null);
-  assert.equal(pengumuman.normalisasiBarisPengumuman({ nama: "Draft", status: "Menunggu" }, true), null);
-
-  assert.equal(pengumuman.filterLokalHasilPengumuman([diterima, cadangan], { kata: "OPR-2026-001" }).length, 1);
-  assert.equal(pengumuman.filterLokalHasilPengumuman([diterima, cadangan], { status: "Cadangan" }).length, 1);
+  // filterLokalHasilPengumuman juga selalu menyaring hanya Diterima
+  const barisCampur = [
+    diterima,
+    { kode_referensi: "OPR-2026-002", nama: "Bima Sakti", status_hasil: "Cadangan" },
+    { kode_referensi: "OPR-2026-003", nama: "Roni", status_hasil: "Tidak Diterima" },
+  ];
+  assert.equal(pengumuman.filterLokalHasilPengumuman(barisCampur).length, 1);
+  assert.equal(pengumuman.filterLokalHasilPengumuman(barisCampur, { kata: "OPR-2026-001" }).length, 1);
+  assert.equal(pengumuman.filterLokalHasilPengumuman(barisCampur, { kata: "Bima" }).length, 0);
 });
 
 test("kontrak keamanan tahap 32: RPC aman, migrasi non-destruktif, dan edge function Google Sheets bebas kredensial di frontend", () => {
@@ -264,10 +275,16 @@ test("kontrak keamanan tahap 32: RPC aman, migrasi non-destruktif, dan edge func
   assert.doesNotMatch(sql32, /alter table public\.pendaftaran\b/i);
   assert.match(sql32, /create or replace function public\.info_publikasi_oprec/i);
   assert.match(sql32, /create or replace function public\.cari_hasil_oprec/i);
+  assert.match(sql32, /and lower\(o\.status\) = 'diterima'/i);
+  assert.match(sql32, /and lower\(k\.status\) = 'diterima'/i);
+  assert.doesNotMatch(sql32, /in \('diterima', 'cadangan', 'tidak diterima', 'ditolak'\)/i);
   assert.match(sql32, /security definer/i);
   assert.match(sql32, /set search_path = public/i);
 
   assert.match(pubHtml, /id="daftar-hasil-oprec"/);
+  assert.doesNotMatch(pubHtml, /id="stat-hasil-cadangan"/);
+  assert.doesNotMatch(pubHtml, /id="stat-hasil-tidak"/);
+  assert.doesNotMatch(pubHtml, /id="filter_hasil_status"/);
   assert.match(pubJs, /rpc\("info_publikasi_oprec"/);
   assert.match(pubJs, /rpc\("cari_hasil_oprec"/);
   assert.doesNotMatch(pubJs, /\.from\("oprec_pengurus"\)/);

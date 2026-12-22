@@ -22,36 +22,28 @@
     return null;
   }
 
-  // Pastikan hanya kolom non-PII yang pernah diproses/ditampilkan
+  // Hanya peserta berstatus Diterima dan kolom non-PII yang diproses/ditampilkan
   function normalisasiBarisPengumuman(raw, tampilKode = true) {
     const r = raw && typeof raw === "object" ? raw : {};
     const statusRaw = String(r.status_hasil || r.status || "").trim();
-    const low = statusRaw.toLowerCase();
-    let statusHasil = "Tidak Diterima";
-    if (low === "diterima") statusHasil = "Diterima";
-    else if (low === "cadangan") statusHasil = "Cadangan";
-    else if (low === "tidak diterima" || low === "ditolak") statusHasil = "Tidak Diterima";
-    else return null;
+    if (statusRaw.toLowerCase() !== "diterima") return null;
 
-    const diterima = statusHasil === "Diterima";
     return {
       kode_referensi: tampilKode ? (String(r.kode_referensi || "").trim() || null) : null,
       nama: String(r.nama || "").trim(),
       kegiatan: String(r.kegiatan || "").trim() || null,
       periode: String(r.periode || "").trim() || null,
-      status_hasil: statusHasil,
-      penempatan_akhir: diterima ? (String(r.penempatan_akhir || "").trim() || null) : null,
-      jabatan_penempatan: diterima ? (String(r.jabatan_penempatan || "").trim() || null) : null,
+      status_hasil: "Diterima",
+      penempatan_akhir: String(r.penempatan_akhir || "").trim() || null,
+      jabatan_penempatan: String(r.jabatan_penempatan || "").trim() || null,
     };
   }
 
-  function filterLokalHasilPengumuman(rows, { kata = "", status = "semua", kegiatan = "semua" } = {}) {
+  function filterLokalHasilPengumuman(rows, { kata = "", kegiatan = "semua" } = {}) {
     const q = String(kata || "").trim().toLowerCase();
-    const st = String(status || "semua").trim().toLowerCase();
     const kg = String(kegiatan || "semua").trim().toLowerCase();
     return (Array.isArray(rows) ? rows : []).filter((r) => {
-      if (!r) return false;
-      if (st && st !== "semua" && r.status_hasil.toLowerCase() !== st) return false;
+      if (!r || String(r.status_hasil || "").toLowerCase() !== "diterima") return false;
       if (kg && kg !== "semua" && String(r.kegiatan || "").toLowerCase() !== kg) return false;
       if (q) {
         const namaOk = r.nama.toLowerCase().includes(q);
@@ -62,15 +54,8 @@
     });
   }
 
-  function badgeStatusHasil(status) {
-    const low = String(status || "").toLowerCase();
-    if (low === "diterima") {
-      return `<span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">Diterima</span>`;
-    }
-    if (low === "cadangan") {
-      return `<span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">Cadangan</span>`;
-    }
-    return `<span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-surface-container text-secondary">Tidak Diterima</span>`;
+  function badgeStatusHasil() {
+    return `<span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">Diterima</span>`;
   }
 
   const pureApi = {
@@ -117,23 +102,17 @@
     const wrap = document.getElementById("daftar-hasil-oprec");
     if (!wrap) return;
     const kata = document.getElementById("cari_hasil_kata")?.value || "";
-    const status = document.getElementById("filter_hasil_status")?.value || "semua";
     const kegiatan = document.getElementById("filter_hasil_kegiatan")?.value || "semua";
     const isPanitia = state.jenis === "kepanitiaan";
     const tampilKode = state.info?.tampil_kode !== false;
 
-    const filtered = filterLokalHasilPengumuman(state.rows, { kata, status, kegiatan });
+    const filtered = filterLokalHasilPengumuman(state.rows, { kata, kegiatan });
 
-    const jmlDiterima = filtered.filter((r) => r.status_hasil === "Diterima").length;
-    const jmlCadangan = filtered.filter((r) => r.status_hasil === "Cadangan").length;
-    const jmlTidak = filtered.filter((r) => r.status_hasil === "Tidak Diterima").length;
-    const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-    setTxt("stat-hasil-diterima", `${jmlDiterima} Diterima`);
-    setTxt("stat-hasil-cadangan", `${jmlCadangan} Cadangan`);
-    setTxt("stat-hasil-tidak", `${jmlTidak} Tidak Diterima`);
+    const elStat = document.getElementById("stat-hasil-diterima");
+    if (elStat) elStat.textContent = `${filtered.length} Diterima`;
 
     if (!filtered.length) {
-      wrap.innerHTML = `<div class="rekrutmen-empty-state" style="border:0;border-radius:0;"><strong>Tidak ada hasil yang cocok.</strong>${state.rows.length ? "Ubah kata kunci pencarian atau filter status." : "Belum ada hasil seleksi yang diterbitkan pada kategori ini."}</div>`;
+      wrap.innerHTML = `<div class="rekrutmen-empty-state" style="border:0;border-radius:0;"><strong>Tidak ada hasil yang cocok.</strong>${state.rows.length ? "Ubah kata kunci pencarian atau filter kegiatan." : "Belum ada peserta diterima yang diterbitkan pada kategori ini."}</div>`;
       return;
     }
 
@@ -227,7 +206,7 @@
       const hasilRes = await sb.rpc("cari_hasil_oprec", {
         p_jenis: state.jenis,
         p_kata: "",
-        p_status: "semua",
+        p_status: "diterima",
         p_kegiatan: "semua",
       });
 
@@ -245,7 +224,8 @@
       document.getElementById("pengumuman-konten-panel").hidden = false;
       document.getElementById("judul-cek-hasil").textContent = info.judul || "Daftar Hasil Seleksi";
       const metaParts = [];
-      if (info.periode) metaParts.push(`Periode ${info.periode}`);
+      const periodeTeks = String(info.periode || "").trim();
+      if (periodeTeks) metaParts.push(/^periode\b/i.test(periodeTeks) ? periodeTeks : `Periode ${periodeTeks}`);
       if (info.tanggal_pengumuman) {
         metaParts.push(`Diterbitkan ${new Date(info.tanggal_pengumuman).toLocaleDateString("id-ID", { dateStyle: "long" })}`);
       }
@@ -277,7 +257,6 @@
       renderTabelHasil();
     });
     document.getElementById("cari_hasil_kata")?.addEventListener("input", renderTabelHasil);
-    document.getElementById("filter_hasil_status")?.addEventListener("change", renderTabelHasil);
     document.getElementById("filter_hasil_kegiatan")?.addEventListener("change", renderTabelHasil);
 
     void muatPengumuman(awal);

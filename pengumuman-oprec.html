@@ -30,8 +30,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
 
+  <link rel="stylesheet" href="css/style.css?v=8.2">
   <link rel="stylesheet" href="css/tailwind.css?v=1.1">
-  <link rel="stylesheet" href="css/style.css?v=7.9">
 </head>
 <body class="bg-surface text-on-surface antialiased font-sans flex flex-col min-h-screen overflow-x-clip">
 <a href="#konten" class="skip-link">Langsung ke konten</a>
@@ -51,7 +51,7 @@
       </nav>
       <div>
         <h1 id="pengumuman-hero-judul" class="page-hero__title">Pengumuman Hasil Seleksi OPREC</h1>
-        <p id="pengumuman-hero-lead" class="page-hero__lead">Hanya hasil akhir yang telah disetujui dan dipublikasikan oleh admin yang ditampilkan pada halaman ini. Data pribadi pendaftar tetap terlindungi.</p>
+        <p id="pengumuman-hero-lead" class="page-hero__lead">Hanya peserta yang dinyatakan diterima dan telah dipublikasikan oleh admin yang ditampilkan pada halaman ini. Data pribadi pendaftar tetap terlindungi.</p>
       </div>
       <figure class="braille" data-braille="hasil"></figure>
     </div>
@@ -106,8 +106,6 @@
             </div>
             <div class="flex flex-wrap gap-2 text-xs font-semibold">
               <span id="stat-hasil-diterima" class="px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">0 Diterima</span>
-              <span id="stat-hasil-cadangan" class="px-3 py-1.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">0 Cadangan</span>
-              <span id="stat-hasil-tidak" class="px-3 py-1.5 rounded-full bg-surface-container text-secondary">0 Tidak Diterima</span>
             </div>
           </div>
 
@@ -115,15 +113,6 @@
             <div class="rekrutmen-field rekrutmen-search-row__query">
               <label for="cari_hasil_kata">Cari Nama atau Kode Pendaftaran</label>
               <input type="search" id="cari_hasil_kata" placeholder="Ketik nama lengkap atau kode (contoh: OPR-2026-...)" autocomplete="off">
-            </div>
-            <div class="rekrutmen-field rekrutmen-search-row__filter">
-              <label for="filter_hasil_status">Filter Status</label>
-              <select id="filter_hasil_status">
-                <option value="semua">Semua Status</option>
-                <option value="diterima">Diterima</option>
-                <option value="cadangan">Cadangan</option>
-                <option value="tidak diterima">Tidak Diterima</option>
-              </select>
             </div>
             <div id="wrap-filter-kegiatan-hasil" class="rekrutmen-field rekrutmen-search-row__filter" hidden>
               <label for="filter_hasil_kegiatan">Filter Kegiatan</label>
@@ -157,7 +146,7 @@
 <script src="js/himpalubi-helpers.js?v=1.8"></script>
 <script src="js/public.js?v=8.0"></script>
 <script src="js/components.js?v=6.4"></script>
-<script src="js/pengumuman-oprec.js?v=1.0"></script>
+<script src="js/pengumuman-oprec.js?v=1.1"></script>
 <script>
   HimpalubiPengumumanOprec.inisialisasi();
 </script>

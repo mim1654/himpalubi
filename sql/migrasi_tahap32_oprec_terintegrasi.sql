@@ -371,24 +371,19 @@ begin
       o.nama,
       null::text as kegiatan,
       coalesce(o.periode, ''),
-      case when lower(o.status) = 'ditolak' then 'Tidak Diterima' else o.status end as status_hasil,
-      case when lower(o.status) = 'diterima' then coalesce(nullif(btrim(o.penempatan_akhir), ''), o.bidang_utama) else null::text end,
-      case when lower(o.status) = 'diterima' then nullif(btrim(o.jabatan_penempatan), '') else null::text end
+      'Diterima'::text as status_hasil,
+      coalesce(nullif(btrim(o.penempatan_akhir), ''), o.bidang_utama),
+      nullif(btrim(o.jabatan_penempatan), '')
     from public.oprec_pengurus o
     where o.publikasi_status = 'terbit'
-      and lower(o.status) in ('diterima', 'cadangan', 'tidak diterima', 'ditolak')
+      and lower(o.status) = 'diterima'
       and (
         v_kata = ''
         or lower(o.nama) like '%' || v_kata || '%'
         or (v_tampil_kode and lower(o.kode_referensi) like '%' || v_kata || '%')
       )
-      and (
-        v_status = 'semua' or v_status = ''
-        or (case when lower(o.status) = 'ditolak' then 'tidak diterima' else lower(o.status) end) = v_status
-      )
-    order by
-      case lower(o.status) when 'diterima' then 1 when 'cadangan' then 2 else 3 end,
-      o.nama asc;
+      and (v_status = 'semua' or v_status = '' or v_status = 'diterima')
+    order by o.nama asc;
   else
     return query
     select
@@ -396,29 +391,23 @@ begin
       k.nama,
       k.kegiatan,
       coalesce(k.periode, ''),
-      case when lower(k.status) = 'ditolak' then 'Tidak Diterima' else k.status end as status_hasil,
-      case when lower(k.status) = 'diterima' then coalesce(nullif(btrim(k.penempatan_akhir), ''), k.divisi_utama) else null::text end,
-      case when lower(k.status) = 'diterima' then nullif(btrim(k.jabatan_penempatan), '') else null::text end
+      'Diterima'::text as status_hasil,
+      coalesce(nullif(btrim(k.penempatan_akhir), ''), k.divisi_utama),
+      nullif(btrim(k.jabatan_penempatan), '')
     from public.pendaftaran_kepanitiaan k
     where k.publikasi_status = 'terbit'
-      and lower(k.status) in ('diterima', 'cadangan', 'tidak diterima', 'ditolak')
+      and lower(k.status) = 'diterima'
       and (
         v_kata = ''
         or lower(k.nama) like '%' || v_kata || '%'
         or (v_tampil_kode and lower(k.kode_referensi) like '%' || v_kata || '%')
       )
-      and (
-        v_status = 'semua' or v_status = ''
-        or (case when lower(k.status) = 'ditolak' then 'tidak diterima' else lower(k.status) end) = v_status
-      )
+      and (v_status = 'semua' or v_status = '' or v_status = 'diterima')
       and (
         v_kegiatan = 'semua' or v_kegiatan = ''
         or lower(k.kegiatan) = v_kegiatan
       )
-    order by
-      k.kegiatan asc,
-      case lower(k.status) when 'diterima' then 1 when 'cadangan' then 2 else 3 end,
-      k.nama asc;
+    order by k.kegiatan asc, k.nama asc;
   end if;
 end;
 $$;

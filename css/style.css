@@ -4931,10 +4931,15 @@ footer #footer-layanan-daftar a .material-symbols-outlined {
   }
 }
 .rekrutmen-search-row {
+  width: 100%;
+  max-width: none;
   margin-top: 1.25rem;
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
+}
+.rekrutmen-search-row [hidden] {
+  display: none !important;
 }
 @media (min-width: 768px) {
   .rekrutmen-search-row {
@@ -4942,11 +4947,11 @@ footer #footer-layanan-daftar a .material-symbols-outlined {
     align-items: flex-end;
   }
   .rekrutmen-search-row__query {
-    flex: 1 1 auto;
-    min-width: 15rem;
+    flex: 1 1 0%;
+    min-width: 16rem;
   }
   .rekrutmen-search-row__filter {
-    flex: 0 0 12.5rem;
+    flex: 0 0 14rem;
   }
   .rekrutmen-search-row__action {
     flex: 0 0 auto;

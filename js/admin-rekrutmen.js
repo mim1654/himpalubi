@@ -581,7 +581,7 @@
 
   function bukaModalPratinjauPublikasi(jenis, rows, info) {
     const isOprec = jenis === "oprec";
-    const siapTerbit = (Array.isArray(rows) ? rows : []).filter((r) => apakahStatusFinalPublik(r.status) && teksKecil(r.publikasi_status) === "terbit");
+    const siapTerbit = (Array.isArray(rows) ? rows : []).filter((r) => teksKecil(r.status) === "diterima" && teksKecil(r.publikasi_status) === "terbit");
     const tampilKode = info?.pengumumanTampilKode !== false;
     const overlay = document.createElement("div");
     overlay.id = `modal-pratinjau-pub-${jenis}`;
@@ -594,7 +594,7 @@
           <div>
             <p class="text-[11px] font-bold text-primary uppercase tracking-wider">Pratinjau Publik Aman (${isOprec ? "OPREC Pengurus" : "Kepanitiaan"})</p>
             <h3 class="text-lg font-bold text-on-surface mt-0.5">${esc(info?.pengumumanJudul || (isOprec ? "Pengumuman Hasil OPREC Pengurus" : "Pengumuman Hasil Kepanitiaan"))}</h3>
-            <p class="text-xs text-secondary mt-1">Hanya menampilkan kolom non-pribadi yang akan dilihat pengunjung website. NIM, kontak, jawaban, dan catatan internal tidak disertakan.</p>
+            <p class="text-xs text-secondary mt-1">Hanya menampilkan peserta berstatus Diterima tanpa data pribadi. Peserta Cadangan dan Tidak Diterima tidak ditampilkan kepada publik.</p>
           </div>
           <button type="button" data-close-modal class="w-11 h-11 rounded-xl hover:bg-surface-container-low text-secondary flex items-center justify-center cursor-pointer" aria-label="Tutup"><span class="material-symbols-outlined">close</span></button>
         </div>
@@ -613,22 +613,20 @@
               </thead>
               <tbody class="divide-y divide-surface-container">
                 ${siapTerbit.map((r) => {
-                  const statusTampil = teksKecil(r.status) === "ditolak" ? "Tidak Diterima" : r.status;
-                  const diterima = teksKecil(statusTampil) === "diterima";
-                  const penempatan = diterima ? [r.penempatan_akhir, r.jabatan_penempatan].filter(Boolean).join(" • ") : "-";
+                  const penempatan = [r.penempatan_akhir, r.jabatan_penempatan].filter(Boolean).join(" • ");
                   return `<tr>
                     ${tampilKode ? `<td class="py-2.5 px-3 text-secondary">${esc(r.kode_referensi || "-")}</td>` : ""}
                     <td class="py-2.5 px-3 font-semibold text-on-surface">${esc(r.nama || "-")}</td>
                     ${!isOprec ? `<td class="py-2.5 px-3 text-secondary">${esc(r.kegiatan || "-")}</td>` : ""}
-                    <td class="py-2.5 px-3">${badgeStatusRekrutmen(statusTampil)}</td>
+                    <td class="py-2.5 px-3">${badgeStatusRekrutmen("Diterima")}</td>
                     <td class="py-2.5 px-3 text-on-surface">${esc(penempatan || "-")}</td>
                   </tr>`;
                 }).join("")}
               </tbody>
             </table>
           </div>
-          <p class="text-[11px] text-secondary">${siapTerbit.length} peserta berstatus final &amp; Terbit.</p>
-        ` : `<p class="text-xs text-secondary italic p-4 rounded-xl bg-surface border border-surface-container">Belum ada pendaftar dengan keputusan final (Diterima, Cadangan, Tidak Diterima) yang disetel ke status publikasi Terbit.</p>`}
+          <p class="text-[11px] text-secondary">${siapTerbit.length} peserta Diterima &amp; Terbit.</p>
+        ` : `<p class="text-xs text-secondary italic p-4 rounded-xl bg-surface border border-surface-container">Belum ada pendaftar berstatus Diterima yang disetel ke status publikasi Terbit.</p>`}
         <div class="flex justify-end pt-2 border-t border-surface-container">
           <button type="button" data-close-modal class="px-5 py-2.5 rounded-full bg-surface-container text-xs font-semibold text-on-surface cursor-pointer min-h-[44px]">Tutup Pratinjau</button>
         </div>
@@ -641,9 +639,9 @@
   function terbitkanSemuaFinal(jenis) {
     const isOprec = jenis === "oprec";
     const rows = isOprec ? state.oprec : state.kepanitiaan;
-    const targetRows = rows.filter((r) => apakahStatusFinalPublik(r.status) && teksKecil(r.publikasi_status) !== "terbit");
+    const targetRows = rows.filter((r) => teksKecil(r.status) === "diterima" && teksKecil(r.publikasi_status) !== "terbit");
     if (!targetRows.length) {
-      toast("Tidak ada keputusan final berstatus Draft yang perlu diterbitkan.", "info");
+      toast("Tidak ada peserta Diterima berstatus Draft yang perlu diterbitkan.", "info");
       return;
     }
     const lakukan = async () => {
@@ -657,16 +655,16 @@
       await catatLogPendaftaran({
         jenis: isOprec ? "oprec_pengurus" : "kepanitiaan",
         aksi: "terbitkan_massal",
-        ringkasan: `Menerbitkan ${ids.length} keputusan final`,
+        ringkasan: `Menerbitkan ${ids.length} peserta diterima`,
       });
-      toast(`${ids.length} keputusan final diubah ke Terbit.`, "sukses");
+      toast(`${ids.length} peserta Diterima diubah ke Terbit.`, "sukses");
       if (isOprec) await muatTabelOprec();
       else await muatTabelKepanitiaan();
     };
     if (typeof tampilkanModalKonfirmasi === "function") {
       tampilkanModalKonfirmasi({
-        judul: `Terbitkan ${targetRows.length} Keputusan Final?`,
-        pesan: `Seluruh pendaftar ${isOprec ? "OPREC Pengurus" : "Kepanitiaan"} yang sudah berstatus Diterima, Cadangan, atau Tidak Diterima akan diubah menjadi Terbit. Pastikan penempatan akhir sudah benar sebelum mengaktifkan publikasi ke website.`,
+        judul: `Terbitkan ${targetRows.length} Peserta Diterima?`,
+        pesan: `Seluruh pendaftar ${isOprec ? "OPREC Pengurus" : "Kepanitiaan"} yang berstatus Diterima akan diubah menjadi Terbit. Peserta Cadangan dan Tidak Diterima tetap tidak ditampilkan di halaman pengumuman publik.`,
         teksKonfirmasi: "Ya, Ubah ke Terbit",
         teksBatal: "Batal",
         tipe: "primary",
