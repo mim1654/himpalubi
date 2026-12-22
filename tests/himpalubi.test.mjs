@@ -232,7 +232,7 @@ test("navigasi periode struktur memetakan slug URL dan halaman sebelum/sesudah t
 test("susunTautanBagikanArtikel membangun tautan langsung WhatsApp, Facebook, Instagram, TikTok, dan X tanpa em dash", () => {
   const bagikan = helpers.susunTautanBagikanArtikel({
     judul: "Pelatihan Bahasa Isyarat",
-    url: "https://mim1654.github.io/himpalubi/detail.html?id=12",
+    url: "https://himpalubi-org.github.io/detail.html?id=12",
   });
   assert.ok(bagikan.whatsapp.startsWith("https://api.whatsapp.com/send?text="));
   assert.ok(bagikan.facebook.startsWith("https://www.facebook.com/sharer/sharer.php?u="));
@@ -244,8 +244,8 @@ test("susunTautanBagikanArtikel membangun tautan langsung WhatsApp, Facebook, In
 
 test("buatUrlCallbackOauth dan ekstrakPayloadCallbackOauth menangani PKCE code, implicit hash, dan error secara aman", () => {
   assert.equal(
-    helpers.buatUrlCallbackOauth("https://mim1654.github.io/himpalubi/admin/login.html?akses=ditolak#bagian"),
-    "https://mim1654.github.io/himpalubi/admin/auth-callback.html"
+    helpers.buatUrlCallbackOauth("https://himpalubi-org.github.io/admin/login.html?akses=ditolak#bagian"),
+    "https://himpalubi-org.github.io/admin/auth-callback.html"
   );
   assert.equal(
     helpers.buatUrlCallbackOauth("https://ais-dev.run.app/admin/daftar.html"),
