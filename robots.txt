@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /admin/
 
-Sitemap: https://mim1654.github.io/himpalubi/sitemap.xml
+Sitemap: https://himpalubi-org.github.io/sitemap.xml
