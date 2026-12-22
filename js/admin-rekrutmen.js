@@ -19,23 +19,31 @@
 
   const KOLOM_OPREC_EKSPOR = [
     "No", "Kode Referensi", "Nama", "NIM", "Program Studi", "Angkatan", "Periode",
-    "No. WhatsApp", "Email", "Bidang Utama", "Bidang Cadangan", "Pengalaman",
-    "Rencana Kontribusi", "Portofolio", "Tahapan Seleksi", "Status Administrasi",
-    "Status Wawancara", "Nilai Seleksi", "Status Seleksi", "Catatan Tim Seleksi", "Waktu Daftar (WIB)",
+    "No. WhatsApp", "Email", "Bidang Utama", "Bidang Cadangan", "Alasan Memilih",
+    "Motivasi", "Kompetensi", "Pengalaman", "Rencana Kontribusi", "Portofolio",
+    "Tahapan Seleksi", "Status Administrasi", "Status Wawancara", "Nilai Seleksi",
+    "Status Seleksi", "Penempatan Akhir", "Jabatan Penempatan", "Status Publikasi",
+    "Catatan Tim Seleksi", "Catatan Internal", "Status Sync Sheets",
+    "Waktu Daftar (WIB)", "Waktu Pembaruan (WIB)",
   ];
 
   const KOLOM_PANITIA_EKSPOR = [
     "No", "Kode Referensi", "Kegiatan", "Periode", "Nama", "NIM", "Program Studi",
-    "Angkatan", "No. WhatsApp", "Email", "Sie Utama", "Sie Cadangan",
+    "Angkatan", "No. WhatsApp", "Email", "Sie Utama", "Sie Cadangan", "Alasan Memilih",
     "Pengalaman", "Ketersediaan", "Catatan Aksesibilitas", "Motivasi",
-    "Status Penerimaan", "Catatan Koordinator", "Waktu Daftar (WIB)",
+    "Status Penerimaan", "Penempatan Akhir (Sie)", "Jabatan Penempatan", "Status Publikasi",
+    "Catatan Koordinator", "Catatan Internal", "Status Sync Sheets",
+    "Waktu Daftar (WIB)", "Waktu Pembaruan (WIB)",
   ];
 
   const STATUS_OPREC_LIST = [
+    "Belum Diseleksi",
     "Menunggu",
     "Lolos Administrasi",
     "Wawancara",
     "Diterima",
+    "Cadangan",
+    "Tidak Diterima",
     "Ditolak",
   ];
 
@@ -47,9 +55,12 @@
   ];
 
   const STATUS_PANITIA_LIST = [
+    "Belum Diseleksi",
     "Menunggu",
     "Dipertimbangkan",
     "Diterima",
+    "Cadangan",
+    "Tidak Diterima",
     "Ditolak",
   ];
 
@@ -150,6 +161,34 @@
     });
   }
 
+  function urutkanPendaftar(rows, mode = "terbaru") {
+    const arr = Array.isArray(rows) ? rows.slice() : [];
+    const asc = teksKecil(mode) === "terlama";
+    return arr.sort((a, b) => {
+      const ta = Date.parse(a?.created_at || "") || 0;
+      const tb = Date.parse(b?.created_at || "") || 0;
+      return asc ? ta - tb : tb - ta;
+    });
+  }
+
+  function hitungStatSyncSheets(rows) {
+    let ok = 0;
+    let wait = 0;
+    let fail = 0;
+    for (const r of Array.isArray(rows) ? rows : []) {
+      const st = teksKecil(r?.sheets_sync_status);
+      if (st === "synced" || st === "tersinkron" || st === "ok") ok += 1;
+      else if (st === "failed" || st === "gagal" || st === "error") fail += 1;
+      else wait += 1;
+    }
+    return { ok, wait, fail, total: ok + wait + fail };
+  }
+
+  function apakahStatusFinalPublik(status) {
+    const st = teksKecil(status);
+    return ["diterima", "cadangan", "tidak diterima", "ditolak"].includes(st);
+  }
+
   function kelompokkanKepanitiaanPerKegiatan(rows) {
     const peta = new Map();
     for (const r of Array.isArray(rows) ? rows : []) {
@@ -161,7 +200,7 @@
       g.total += 1;
       const st = teksKecil(r?.status);
       if (st === "diterima") g.diterima += 1;
-      else if (st === "ditolak") g.ditolak += 1;
+      else if (st === "ditolak" || st === "tidak diterima") g.ditolak += 1;
       else g.menunggu += 1;
       g.items.push(r);
     }
@@ -271,6 +310,9 @@
         Email: p.email || "",
         "Bidang Utama": p.bidang_utama || "",
         "Bidang Cadangan": p.bidang_cadangan || "",
+        "Alasan Memilih": p.alasan_memilih || "",
+        Motivasi: p.motivasi || "",
+        Kompetensi: p.kompetensi || "",
         Pengalaman: p.pengalaman || "",
         "Rencana Kontribusi": p.rencana_kontribusi || "",
         Portofolio: p.tautan_portofolio || "",
@@ -279,8 +321,14 @@
         "Status Wawancara": p.status_wawancara || "Belum Dijadwalkan",
         "Nilai Seleksi": p.nilai_seleksi !== null && p.nilai_seleksi !== undefined ? String(p.nilai_seleksi) : "",
         "Status Seleksi": p.status || "Menunggu",
+        "Penempatan Akhir": p.penempatan_akhir || "",
+        "Jabatan Penempatan": p.jabatan_penempatan || "",
+        "Status Publikasi": teksKecil(p.publikasi_status) === "terbit" ? "Terbit" : "Draft",
         "Catatan Tim Seleksi": p.catatan_admin || "",
+        "Catatan Internal": p.catatan_internal || "",
+        "Status Sync Sheets": p.sheets_sync_status || "pending",
         "Waktu Daftar (WIB)": formatWaktuWibSafe(p.created_at),
+        "Waktu Pembaruan (WIB)": formatWaktuWibSafe(p.updated_at || p.created_at),
       };
       const jt = p && p.jawaban_tambahan && typeof p.jawaban_tambahan === "object" ? p.jawaban_tambahan : null;
       if (jt) {
@@ -307,13 +355,20 @@
         Email: p.email || "",
         "Sie Utama": p.divisi_utama || "",
         "Sie Cadangan": p.divisi_cadangan || "",
+        "Alasan Memilih": p.alasan_memilih || "",
         Pengalaman: p.pengalaman || "",
         Ketersediaan: p.ketersediaan || "",
         "Catatan Aksesibilitas": p.catatan_aksesibilitas || "",
         Motivasi: p.motivasi || "",
         "Status Penerimaan": p.status || "Menunggu",
+        "Penempatan Akhir (Sie)": p.penempatan_akhir || "",
+        "Jabatan Penempatan": p.jabatan_penempatan || "",
+        "Status Publikasi": teksKecil(p.publikasi_status) === "terbit" ? "Terbit" : "Draft",
         "Catatan Koordinator": p.catatan_admin || "",
+        "Catatan Internal": p.catatan_internal || "",
+        "Status Sync Sheets": p.sheets_sync_status || "pending",
         "Waktu Daftar (WIB)": formatWaktuWibSafe(p.created_at),
+        "Waktu Pembaruan (WIB)": formatWaktuWibSafe(p.updated_at || p.created_at),
       };
       const jt = p && p.jawaban_tambahan && typeof p.jawaban_tambahan === "object" ? p.jawaban_tambahan : null;
       if (jt) {
@@ -339,6 +394,9 @@
     filterPendaftarAnggota,
     filterPendaftarOprec,
     filterPendaftarKepanitiaan,
+    urutkanPendaftar,
+    hitungStatSyncSheets,
+    apakahStatusFinalPublik,
     kelompokkanKepanitiaanPerKegiatan,
     susunRiwayatStatus,
     hitungRingkasanPendaftaranGabungan,
@@ -362,14 +420,16 @@
     anggota: [],
     oprec: [],
     kepanitiaan: [],
+    konfigOprec: null,
+    konfigKepanitiaan: null,
     oprecTersedia: true,
     kepanitiaanTersedia: true,
     halamanAnggota: 1,
     halamanOprec: 1,
     halamanKepanitiaan: 1,
     filterAnggota: { status: "semua", verifikasi: "semua", angkatan: "semua", kata: "" },
-    filterOprec: { bidang: "semua", periode: "semua", status: "semua", kata: "" },
-    filterKepanitiaan: { kegiatan: "semua", divisi: "semua", periode: "semua", status: "semua", kata: "" },
+    filterOprec: { bidang: "semua", periode: "semua", status: "semua", urut: "terbaru", kata: "" },
+    filterKepanitiaan: { kegiatan: "semua", divisi: "semua", periode: "semua", status: "semua", urut: "terbaru", kata: "" },
     perHalaman: 10,
   };
 
@@ -402,6 +462,22 @@
     }
   }
 
+  function isoKeInputLokal(iso) {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  function inputLokalKeIso(val) {
+    const s = String(val || "").trim();
+    if (!s) return "";
+    const d = new Date(s);
+    if (Number.isNaN(d.getTime())) return "";
+    return d.toISOString();
+  }
+
   function badgeStatusRekrutmen(status) {
     const s = String(status || "Menunggu").trim();
     const sl = s.toLowerCase();
@@ -410,9 +486,12 @@
     if (sl === "diterima") {
       cls = "bg-emerald-50 text-emerald-700 border-emerald-200";
       ikon = "check_circle";
-    } else if (sl === "ditolak") {
+    } else if (sl === "ditolak" || sl === "tidak diterima") {
       cls = "bg-rose-50 text-rose-700 border-rose-200";
       ikon = "cancel";
+    } else if (sl === "cadangan") {
+      cls = "bg-amber-50 text-amber-800 border-amber-200";
+      ikon = "bookmark";
     } else if (sl === "lolos administrasi" || sl === "lengkap") {
       cls = "bg-emerald-50 text-emerald-700 border-emerald-200";
       ikon = "verified";
@@ -421,6 +500,182 @@
       ikon = "record_voice_over";
     }
     return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold border whitespace-nowrap ${cls}"><span class="material-symbols-outlined text-[13px]" aria-hidden="true">${ikon}</span>${esc(s)}</span>`;
+  }
+
+  function badgePublikasi(status) {
+    const terbit = teksKecil(status) === "terbit";
+    return terbit
+      ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-primary border border-rose-200 whitespace-nowrap">Terbit</span>`
+      : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-surface-container text-secondary whitespace-nowrap">Draft</span>`;
+  }
+
+  function badgeSyncSheets(status, errMsg) {
+    const st = teksKecil(status);
+    if (st === "synced" || st === "tersinkron" || st === "ok") {
+      return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap"><span class="material-symbols-outlined text-[13px]" aria-hidden="true">cloud_done</span>Tersinkron</span>`;
+    }
+    if (st === "failed" || st === "gagal" || st === "error") {
+      const tip = errMsg ? ` title="${esc(errMsg)}"` : "";
+      return `<span${tip} class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 whitespace-nowrap"><span class="material-symbols-outlined text-[13px]" aria-hidden="true">sync_problem</span>Gagal</span>`;
+    }
+    if (st === "disabled" || st === "nonaktif") {
+      return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-surface-container text-secondary whitespace-nowrap">Nonaktif</span>`;
+    }
+    return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-surface-container-low text-secondary border border-surface-container whitespace-nowrap"><span class="material-symbols-outlined text-[13px]" aria-hidden="true">schedule</span>Menunggu</span>`;
+  }
+
+  function renderStatSyncSheets(jenis, rows, lastIso) {
+    const prefix = jenis === "oprec" ? "sheets-oprec" : "sheets-panitia";
+    const stat = hitungStatSyncSheets(rows);
+    const set = (id, val) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = String(val);
+    };
+    set(`${prefix}-ok`, stat.ok);
+    set(`${prefix}-wait`, stat.wait);
+    set(`${prefix}-fail`, stat.fail);
+    const lastEl = document.getElementById(`${prefix}-last`);
+    if (lastEl) {
+      lastEl.textContent = lastIso ? `Sinkron terakhir: ${formatWaktuWibSafe(lastIso)} WIB` : "Belum ada sinkronisasi.";
+    }
+  }
+
+  async function panggilSyncSheets(jenis, mode, recordId = null) {
+    const target = jenis === "oprec" ? "oprec_pengurus" : "pendaftaran_kepanitiaan";
+    const btnIds = jenis === "oprec"
+      ? ["btn-sheets-oprec-retry", "btn-sheets-oprec-full"]
+      : ["btn-sheets-panitia-retry", "btn-sheets-panitia-full"];
+    btnIds.forEach((id) => {
+      const b = document.getElementById(id);
+      if (b) b.disabled = true;
+    });
+    try {
+      const { data, error } = await supabaseClient.functions.invoke("sync-google-sheets", {
+        body: { jenis, table: target, mode, id: recordId },
+      });
+      if (error) {
+        toast(`Sinkronisasi Google Sheets belum tersedia: ${error.message || "Pastikan Edge Function sync-google-sheets sudah di-deploy."}`, "info");
+        return { ok: false, error };
+      }
+      const berhasil = Number(data?.synced ?? data?.berhasil ?? 0);
+      const gagal = Number(data?.failed ?? data?.gagal ?? 0);
+      toast(
+        gagal > 0
+          ? `Sinkronisasi selesai: ${berhasil} berhasil, ${gagal} gagal.`
+          : `Sinkronisasi Google Sheets selesai (${berhasil} baris diperbarui).`,
+        gagal > 0 ? "info" : "sukses"
+      );
+      if (jenis === "oprec") await muatTabelOprec();
+      else await muatTabelKepanitiaan();
+      return { ok: true, data };
+    } catch (err) {
+      toast(`Gagal menghubungi fungsi sinkronisasi Google Sheets: ${err?.message || "Periksa koneksi."}`, "info");
+      return { ok: false, error: err };
+    } finally {
+      btnIds.forEach((id) => {
+        const b = document.getElementById(id);
+        if (b) b.disabled = false;
+      });
+    }
+  }
+
+  function bukaModalPratinjauPublikasi(jenis, rows, info) {
+    const isOprec = jenis === "oprec";
+    const siapTerbit = (Array.isArray(rows) ? rows : []).filter((r) => apakahStatusFinalPublik(r.status) && teksKecil(r.publikasi_status) === "terbit");
+    const tampilKode = info?.pengumumanTampilKode !== false;
+    const overlay = document.createElement("div");
+    overlay.id = `modal-pratinjau-pub-${jenis}`;
+    overlay.className = "fixed inset-0 z-50 flex items-center justify-center p-4 bg-on-surface/50 backdrop-blur-xs";
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-modal", "true");
+    overlay.innerHTML = `
+      <div class="admin-modal-card w-full max-w-2xl bg-surface-container-lowest rounded-2xl p-6 sm:p-8 shadow-2xl border border-surface-container space-y-4">
+        <div class="flex items-start justify-between gap-3 pb-3 border-b border-surface-container">
+          <div>
+            <p class="text-[11px] font-bold text-primary uppercase tracking-wider">Pratinjau Publik Aman (${isOprec ? "OPREC Pengurus" : "Kepanitiaan"})</p>
+            <h3 class="text-lg font-bold text-on-surface mt-0.5">${esc(info?.pengumumanJudul || (isOprec ? "Pengumuman Hasil OPREC Pengurus" : "Pengumuman Hasil Kepanitiaan"))}</h3>
+            <p class="text-xs text-secondary mt-1">Hanya menampilkan kolom non-pribadi yang akan dilihat pengunjung website. NIM, kontak, jawaban, dan catatan internal tidak disertakan.</p>
+          </div>
+          <button type="button" data-close-modal class="w-11 h-11 rounded-xl hover:bg-surface-container-low text-secondary flex items-center justify-center cursor-pointer" aria-label="Tutup"><span class="material-symbols-outlined">close</span></button>
+        </div>
+        ${info?.pengumumanPesan ? `<div class="p-3.5 rounded-xl bg-surface border border-surface-container text-xs text-on-surface whitespace-pre-line">${esc(info.pengumumanPesan)}</div>` : ""}
+        ${siapTerbit.length ? `
+          <div class="overflow-x-auto border border-surface-container rounded-xl">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr class="bg-surface-container-low border-b border-surface-container text-[11px] text-secondary uppercase">
+                  ${tampilKode ? `<th class="py-2.5 px-3">Kode</th>` : ""}
+                  <th class="py-2.5 px-3">Nama</th>
+                  ${!isOprec ? `<th class="py-2.5 px-3">Kegiatan</th>` : ""}
+                  <th class="py-2.5 px-3">Status</th>
+                  <th class="py-2.5 px-3">Penempatan Akhir</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-surface-container">
+                ${siapTerbit.map((r) => {
+                  const statusTampil = teksKecil(r.status) === "ditolak" ? "Tidak Diterima" : r.status;
+                  const diterima = teksKecil(statusTampil) === "diterima";
+                  const penempatan = diterima ? [r.penempatan_akhir, r.jabatan_penempatan].filter(Boolean).join(" • ") : "-";
+                  return `<tr>
+                    ${tampilKode ? `<td class="py-2.5 px-3 text-secondary">${esc(r.kode_referensi || "-")}</td>` : ""}
+                    <td class="py-2.5 px-3 font-semibold text-on-surface">${esc(r.nama || "-")}</td>
+                    ${!isOprec ? `<td class="py-2.5 px-3 text-secondary">${esc(r.kegiatan || "-")}</td>` : ""}
+                    <td class="py-2.5 px-3">${badgeStatusRekrutmen(statusTampil)}</td>
+                    <td class="py-2.5 px-3 text-on-surface">${esc(penempatan || "-")}</td>
+                  </tr>`;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+          <p class="text-[11px] text-secondary">${siapTerbit.length} peserta berstatus final &amp; Terbit.</p>
+        ` : `<p class="text-xs text-secondary italic p-4 rounded-xl bg-surface border border-surface-container">Belum ada pendaftar dengan keputusan final (Diterima, Cadangan, Tidak Diterima) yang disetel ke status publikasi Terbit.</p>`}
+        <div class="flex justify-end pt-2 border-t border-surface-container">
+          <button type="button" data-close-modal class="px-5 py-2.5 rounded-full bg-surface-container text-xs font-semibold text-on-surface cursor-pointer min-h-[44px]">Tutup Pratinjau</button>
+        </div>
+      </div>`;
+    document.body.appendChild(overlay);
+    const close = pasangModalTutup(overlay);
+    overlay.querySelectorAll("[data-close-modal]").forEach((b) => b.addEventListener("click", close));
+  }
+
+  function terbitkanSemuaFinal(jenis) {
+    const isOprec = jenis === "oprec";
+    const rows = isOprec ? state.oprec : state.kepanitiaan;
+    const targetRows = rows.filter((r) => apakahStatusFinalPublik(r.status) && teksKecil(r.publikasi_status) !== "terbit");
+    if (!targetRows.length) {
+      toast("Tidak ada keputusan final berstatus Draft yang perlu diterbitkan.", "info");
+      return;
+    }
+    const lakukan = async () => {
+      const table = isOprec ? "oprec_pengurus" : "pendaftaran_kepanitiaan";
+      const ids = targetRows.map((r) => r.id);
+      const { error } = await supabaseClient.from(table).update({ publikasi_status: "terbit" }).in("id", ids);
+      if (error) {
+        toast(apakahKolomBelumAda(error) ? "Jalankan migrasi tahap 32 terlebih dahulu untuk memakai fitur publikasi." : "Gagal menerbitkan keputusan secara massal.", "gagal");
+        return;
+      }
+      await catatLogPendaftaran({
+        jenis: isOprec ? "oprec_pengurus" : "kepanitiaan",
+        aksi: "terbitkan_massal",
+        ringkasan: `Menerbitkan ${ids.length} keputusan final`,
+      });
+      toast(`${ids.length} keputusan final diubah ke Terbit.`, "sukses");
+      if (isOprec) await muatTabelOprec();
+      else await muatTabelKepanitiaan();
+    };
+    if (typeof tampilkanModalKonfirmasi === "function") {
+      tampilkanModalKonfirmasi({
+        judul: `Terbitkan ${targetRows.length} Keputusan Final?`,
+        pesan: `Seluruh pendaftar ${isOprec ? "OPREC Pengurus" : "Kepanitiaan"} yang sudah berstatus Diterima, Cadangan, atau Tidak Diterima akan diubah menjadi Terbit. Pastikan penempatan akhir sudah benar sebelum mengaktifkan publikasi ke website.`,
+        teksKonfirmasi: "Ya, Ubah ke Terbit",
+        teksBatal: "Batal",
+        tipe: "primary",
+        ikon: "done_all",
+        onKonfirmasi: lakukan,
+      });
+    } else {
+      lakukan();
+    }
   }
 
   async function ambilEmailAdminSaatIni() {
@@ -1054,17 +1309,18 @@
     isiSelectOpsi(document.getElementById("filter-oprec-periode"), ekstrakNilaiUnik(state.oprec, (r) => periodeBaris(r)), "Semua periode", state.filterOprec.periode);
 
     renderBarisOprec();
+    renderStatSyncSheets("oprec", state.oprec, state.konfigOprec?.sheetsTerakhirSinkron);
     perbaruiBadgeDanRingkasan();
   }
 
   function renderBarisOprec() {
     const tbody = document.getElementById("tabel-oprec-pengurus");
     if (!tbody) return;
-    const filtered = filterPendaftarOprec(state.oprec, state.filterOprec);
+    const filtered = urutkanPendaftar(filterPendaftarOprec(state.oprec, state.filterOprec), state.filterOprec.urut);
     const total = filtered.length;
     const statEl = document.getElementById("stat-oprec-ringkas");
     if (statEl) {
-      const m = filtered.filter((x) => ["menunggu", "lolos administrasi", "wawancara"].includes(teksKecil(x.status || "Menunggu"))).length;
+      const m = filtered.filter((x) => !apakahStatusFinalPublik(x.status || "Menunggu")).length;
       const d = filtered.filter((x) => teksKecil(x.status) === "diterima").length;
       statEl.textContent = `${total} pendaftar ditampilkan (${m} diproses, ${d} diterima)`;
     }
@@ -1082,25 +1338,35 @@
 
     tbody.innerHTML = slice.map((p) => {
       const idEsc = esc(p.id);
+      const pindah = Boolean(p.penempatan_akhir && teksKecil(p.penempatan_akhir) !== teksKecil(p.bidang_utama));
       return `
         <tr class="hover:bg-surface-container-low/70 transition-colors border-b border-surface-container/60 last:border-b-0">
-          <td class="py-3.5 px-4 font-semibold text-on-surface" data-label="Nama">
+          <td class="py-3.5 px-4 font-semibold text-on-surface" data-label="Nama & Kode">
             <div>${esc(p.nama)}</div>
-            <div class="text-[11px] font-normal text-secondary">${esc(p.kode_referensi || "")} ${p.nim ? "• " + esc(p.nim) : ""}</div>
+            <div class="text-[11px] font-normal text-secondary">${esc(p.kode_referensi || "")}${p.nim ? " • " + esc(p.nim) : ""}</div>
+            <div class="text-[11px] font-normal text-secondary">${fmtTgl(p.created_at)}</div>
           </td>
-          <td class="py-3.5 px-4 text-xs text-on-surface" data-label="Bidang">
+          <td class="py-3.5 px-4 text-xs text-on-surface" data-label="Pilihan Awal">
             <div class="font-semibold">${esc(p.bidang_utama || "-")}</div>
             ${p.bidang_cadangan ? `<div class="text-[11px] text-secondary">Cad: ${esc(p.bidang_cadangan)}</div>` : ""}
           </td>
-          <td class="py-3.5 px-4 text-xs text-secondary" data-label="Periode">${esc(periodeBaris(p))}</td>
-          <td class="py-3.5 px-4 text-xs text-secondary" data-label="Tahapan">
-            <div>${esc(p.tahapan_seleksi || "Administrasi")}</div>
-            ${p.nilai_seleksi !== null && p.nilai_seleksi !== undefined && p.nilai_seleksi !== "" ? `<span class="text-[11px] font-semibold text-primary">Nilai: ${esc(p.nilai_seleksi)}</span>` : ""}
+          <td class="py-3.5 px-4 text-xs text-on-surface" data-label="Penempatan Akhir">
+            ${p.penempatan_akhir
+              ? `<div class="font-semibold text-on-surface">${esc(p.penempatan_akhir)}</div>
+                 ${p.jabatan_penempatan ? `<div class="text-[11px] text-secondary">${esc(p.jabatan_penempatan)}</div>` : ""}
+                 ${pindah ? `<span class="inline-flex items-center mt-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-primary border border-rose-200">Dipindahkan</span>` : ""}`
+              : `<span class="text-secondary italic">Belum ditentukan</span>`}
           </td>
-          <td class="py-3.5 px-4" data-label="Status">${badgeStatusRekrutmen(p.status || "Menunggu")}</td>
+          <td class="py-3.5 px-4" data-label="Status & Publikasi">
+            <div class="flex flex-col items-start gap-1">
+              ${badgeStatusRekrutmen(p.status || "Menunggu")}
+              ${badgePublikasi(p.publikasi_status)}
+            </div>
+          </td>
+          <td class="py-3.5 px-4" data-label="Sync Sheets">${badgeSyncSheets(p.sheets_sync_status, p.sheets_sync_error)}</td>
           <td class="py-3.5 px-4 text-right" data-label="Aksi">
             <div class="inline-flex items-center gap-1 justify-end">
-              <button type="button" data-oprec-detail="${idEsc}" title="Detail & Seleksi" aria-label="Detail ${esc(p.nama)}" class="w-11 h-11 rounded-lg flex items-center justify-center text-on-surface bg-surface-container-low hover:bg-surface-container hover:text-primary cursor-pointer"><span class="material-symbols-outlined text-[18px]">visibility</span></button>
+              <button type="button" data-oprec-detail="${idEsc}" title="Detail, Seleksi & Penempatan" aria-label="Detail ${esc(p.nama)}" class="w-11 h-11 rounded-lg flex items-center justify-center text-on-surface bg-surface-container-low hover:bg-surface-container hover:text-primary cursor-pointer"><span class="material-symbols-outlined text-[18px]">visibility</span></button>
               <button type="button" data-oprec-hapus="${idEsc}" title="Hapus Data" aria-label="Hapus ${esc(p.nama)}" class="w-11 h-11 rounded-lg flex items-center justify-center text-error bg-rose-50 hover:bg-rose-100 cursor-pointer"><span class="material-symbols-outlined text-[18px]">delete</span></button>
             </div>
           </td>
@@ -1125,6 +1391,11 @@
     if (!p) { toast("Data pendaftar OPREC tidak ditemukan.", "gagal"); return; }
     const logs = await muatAuditLogUntukPendaftar("oprec_pengurus", p.id);
     const portofolioAman = urlAmanHttp(p.tautan_portofolio);
+    const opsiBidang = Array.from(new Set([
+      ...(state.konfigOprec?.daftarBidang || []).map((b) => String(b?.nama || b?.kelompok || "").trim()).filter(Boolean),
+      p.bidang_utama,
+      p.bidang_cadangan,
+    ].filter(Boolean)));
 
     const overlay = document.createElement("div");
     overlay.id = "modal-detail-oprec";
@@ -1132,7 +1403,7 @@
     overlay.setAttribute("role", "dialog");
     overlay.setAttribute("aria-modal", "true");
     overlay.innerHTML = `
-      <div class="w-full max-w-2xl bg-surface-container-lowest rounded-2xl p-6 sm:p-8 shadow-2xl border border-surface-container max-h-[92vh] overflow-y-auto">
+      <div class="admin-modal-card w-full max-w-2xl bg-surface-container-lowest rounded-2xl p-6 sm:p-8 shadow-2xl border border-surface-container">
         <div class="flex items-start justify-between gap-3 pb-4 mb-5 border-b border-surface-container">
           <div>
             <p class="text-[11px] font-bold text-primary uppercase tracking-wider">OPREC Pengurus &bull; ${esc(p.kode_referensi || p.id)}</p>
@@ -1142,14 +1413,17 @@
           <button type="button" data-close-modal class="w-11 h-11 rounded-xl hover:bg-surface-container-low text-secondary flex items-center justify-center cursor-pointer" aria-label="Tutup"><span class="material-symbols-outlined">close</span></button>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs mb-5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs mb-4">
           <div class="p-3 rounded-xl bg-surface border border-surface-container"><span class="text-secondary block">NIM</span><strong class="text-on-surface">${esc(p.nim || "-")}</strong></div>
           <div class="p-3 rounded-xl bg-surface border border-surface-container"><span class="text-secondary block">Kontak</span><strong class="text-on-surface">${esc(p.no_wa || "-")} &bull; ${esc(p.email || "-")}</strong></div>
-          <div class="p-3 rounded-xl bg-surface border border-surface-container"><span class="text-secondary block">Bidang Utama</span><strong class="text-on-surface">${esc(p.bidang_utama || "-")}</strong></div>
-          <div class="p-3 rounded-xl bg-surface border border-surface-container"><span class="text-secondary block">Bidang Cadangan</span><strong class="text-on-surface">${esc(p.bidang_cadangan || "-")}</strong></div>
+          <div class="p-3 rounded-xl bg-surface border border-surface-container"><span class="text-secondary block">Pilihan Awal (Utama)</span><strong class="text-on-surface">${esc(p.bidang_utama || "-")}</strong></div>
+          <div class="p-3 rounded-xl bg-surface border border-surface-container"><span class="text-secondary block">Pilihan Awal (Cadangan)</span><strong class="text-on-surface">${esc(p.bidang_cadangan || "-")}</strong></div>
         </div>
 
         <div class="space-y-3 mb-5 text-xs">
+          ${p.alasan_memilih ? `<div class="p-3.5 rounded-xl bg-surface-container-low border border-surface-container"><p class="font-bold text-secondary uppercase tracking-wider mb-1">Alasan Memilih Bidang / Divisi</p><p class="text-on-surface whitespace-pre-line leading-relaxed">${esc(p.alasan_memilih)}</p></div>` : ""}
+          ${p.motivasi ? `<div class="p-3.5 rounded-xl bg-surface-container-low border border-surface-container"><p class="font-bold text-secondary uppercase tracking-wider mb-1">Motivasi Bergabung</p><p class="text-on-surface whitespace-pre-line leading-relaxed">${esc(p.motivasi)}</p></div>` : ""}
+          ${p.kompetensi ? `<div class="p-3.5 rounded-xl bg-surface-container-low border border-surface-container"><p class="font-bold text-secondary uppercase tracking-wider mb-1">Kompetensi / Kemampuan</p><p class="text-on-surface whitespace-pre-line leading-relaxed">${esc(p.kompetensi)}</p></div>` : ""}
           <div class="p-3.5 rounded-xl bg-surface-container-low border border-surface-container">
             <p class="font-bold text-secondary uppercase tracking-wider mb-1">Pengalaman Organisasi / Kepanitiaan</p>
             <p class="text-on-surface whitespace-pre-line leading-relaxed">${esc(p.pengalaman || "-")}</p>
@@ -1169,15 +1443,43 @@
             </div>
           </div>
           ${renderJawabanTambahanHtml(p.jawaban_tambahan)}
+          <div class="p-3.5 rounded-xl bg-surface border border-surface-container flex flex-wrap items-center justify-between gap-2">
+            <div class="space-y-1">
+              <p class="font-bold text-secondary uppercase tracking-wider">Status Google Sheets</p>
+              <div>${badgeSyncSheets(p.sheets_sync_status, p.sheets_sync_error)}</div>
+              ${p.sheets_sync_error ? `<p class="text-[11px] text-error">${esc(p.sheets_sync_error)}</p>` : ""}
+            </div>
+            <button type="button" id="btn-sync-satu-oprec" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-surface-container-low hover:bg-surface-container border border-surface-container text-xs font-semibold text-on-surface cursor-pointer min-h-[44px]">
+              <span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">sync</span>
+              <span>Sinkronkan ke Sheets</span>
+            </button>
+          </div>
         </div>
 
         <form id="form-seleksi-oprec" class="space-y-4 pt-4 border-t border-surface-container">
-          <h4 class="text-xs font-bold text-on-surface uppercase tracking-wider">Proses Seleksi &amp; Penilaian</h4>
+          <h4 class="text-xs font-bold text-on-surface uppercase tracking-wider">Keputusan Seleksi &amp; Penempatan Akhir</h4>
+          <p class="text-[11px] text-secondary">Pilihan awal pendaftar bersifat preferensi. Admin dapat menetapkan penempatan akhir yang sama maupun berbeda sesuai hasil seleksi.</p>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             <div>
               <label for="oprec_sel_status" class="block text-[11px] font-semibold text-secondary uppercase mb-1">Hasil / Status Seleksi</label>
               <select id="oprec_sel_status" class="w-full px-3 py-2.5 bg-surface rounded-xl border border-surface-container text-xs text-on-surface min-h-[44px]">
                 ${STATUS_OPREC_LIST.map((v) => `<option value="${esc(v)}" ${(p.status || "Menunggu") === v ? "selected" : ""}>${esc(v)}</option>`).join("")}
+              </select>
+            </div>
+            <div>
+              <label for="oprec_sel_penempatan" class="block text-[11px] font-semibold text-secondary uppercase mb-1">Penempatan Akhir</label>
+              <input type="text" id="oprec_sel_penempatan" list="dl-penempatan-oprec" maxlength="120" value="${esc(p.penempatan_akhir || "")}" placeholder="Bidang / Divisi final" class="w-full px-3 py-2.5 bg-surface rounded-xl border border-surface-container text-xs text-on-surface min-h-[44px]">
+              <datalist id="dl-penempatan-oprec">${opsiBidang.map((b) => `<option value="${esc(b)}"></option>`).join("")}</datalist>
+            </div>
+            <div>
+              <label for="oprec_sel_jabatan" class="block text-[11px] font-semibold text-secondary uppercase mb-1">Jabatan / Posisi (Opsional)</label>
+              <input type="text" id="oprec_sel_jabatan" maxlength="120" value="${esc(p.jabatan_penempatan || "")}" placeholder="Mis. Anggota / Sekretaris" class="w-full px-3 py-2.5 bg-surface rounded-xl border border-surface-container text-xs text-on-surface min-h-[44px]">
+            </div>
+            <div>
+              <label for="oprec_sel_publikasi" class="block text-[11px] font-semibold text-secondary uppercase mb-1">Status Publikasi</label>
+              <select id="oprec_sel_publikasi" class="w-full px-3 py-2.5 bg-surface rounded-xl border border-surface-container text-xs text-on-surface min-h-[44px]">
+                <option value="draft" ${teksKecil(p.publikasi_status) !== "terbit" ? "selected" : ""}>Draft (Privat Admin)</option>
+                <option value="terbit" ${teksKecil(p.publikasi_status) === "terbit" ? "selected" : ""}>Terbit (Siap Diumumkan)</option>
               </select>
             </div>
             <div>
@@ -1207,10 +1509,32 @@
               <input type="text" id="oprec_sel_periode" maxlength="40" value="${esc(p.periode || "")}" placeholder="Mis. 2026/2027" class="w-full px-3 py-2.5 bg-surface rounded-xl border border-surface-container text-xs text-on-surface min-h-[44px]">
             </div>
           </div>
-          <div>
-            <label for="oprec_sel_catatan" class="block text-[11px] font-semibold text-secondary uppercase mb-1">Catatan &amp; Evaluasi Tim Seleksi</label>
-            <textarea id="oprec_sel_catatan" rows="2" maxlength="1000" placeholder="Catatan wawancara, rekomendasi divisi, atau alasan keputusan..." class="w-full px-3 py-2 bg-surface rounded-xl border border-surface-container text-xs text-on-surface">${esc(p.catatan_admin || "")}</textarea>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="oprec_sel_catatan" class="block text-[11px] font-semibold text-secondary uppercase mb-1">Catatan &amp; Evaluasi Tim Seleksi</label>
+              <textarea id="oprec_sel_catatan" rows="2" maxlength="1000" placeholder="Catatan wawancara atau pertimbangan bidang..." class="w-full px-3 py-2 bg-surface rounded-xl border border-surface-container text-xs text-on-surface">${esc(p.catatan_admin || "")}</textarea>
+            </div>
+            <div>
+              <label for="oprec_sel_catatan_internal" class="block text-[11px] font-semibold text-secondary uppercase mb-1">Catatan Internal (Tidak Dipublikasikan)</label>
+              <textarea id="oprec_sel_catatan_internal" rows="2" maxlength="1000" placeholder="Catatan rahasia panitia seleksi..." class="w-full px-3 py-2 bg-surface rounded-xl border border-surface-container text-xs text-on-surface">${esc(p.catatan_internal || "")}</textarea>
+            </div>
           </div>
+
+          <details class="rounded-xl border border-surface-container bg-surface/60 overflow-hidden">
+            <summary class="px-4 py-3 text-xs font-semibold text-on-surface cursor-pointer min-h-[44px] flex items-center gap-2">
+              <span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">edit</span>
+              <span>Ubah Identitas Pendaftar</span>
+            </summary>
+            <div class="p-4 pt-3 border-t border-surface-container grid grid-cols-1 sm:grid-cols-2 gap-3 bg-surface-container-lowest">
+              <div><label for="oprec_edit_nama" class="block text-[11px] font-semibold text-secondary uppercase mb-1">Nama Lengkap</label><input type="text" id="oprec_edit_nama" value="${esc(p.nama || "")}" maxlength="120" class="w-full px-3 py-2 bg-surface rounded-xl border border-surface-container text-xs text-on-surface min-h-[44px]"></div>
+              <div><label for="oprec_edit_nim" class="block text-[11px] font-semibold text-secondary uppercase mb-1">NIM</label><input type="text" id="oprec_edit_nim" value="${esc(p.nim || "")}" maxlength="32" class="w-full px-3 py-2 bg-surface rounded-xl border border-surface-container text-xs text-on-surface min-h-[44px]"></div>
+              <div><label for="oprec_edit_prodi" class="block text-[11px] font-semibold text-secondary uppercase mb-1">Program Studi</label><input type="text" id="oprec_edit_prodi" value="${esc(p.program_studi || "")}" maxlength="100" class="w-full px-3 py-2 bg-surface rounded-xl border border-surface-container text-xs text-on-surface min-h-[44px]"></div>
+              <div><label for="oprec_edit_angkatan" class="block text-[11px] font-semibold text-secondary uppercase mb-1">Angkatan</label><input type="text" id="oprec_edit_angkatan" value="${esc(p.angkatan || "")}" maxlength="16" class="w-full px-3 py-2 bg-surface rounded-xl border border-surface-container text-xs text-on-surface min-h-[44px]"></div>
+              <div><label for="oprec_edit_wa" class="block text-[11px] font-semibold text-secondary uppercase mb-1">No. WhatsApp</label><input type="text" id="oprec_edit_wa" value="${esc(p.no_wa || "")}" maxlength="24" class="w-full px-3 py-2 bg-surface rounded-xl border border-surface-container text-xs text-on-surface min-h-[44px]"></div>
+              <div><label for="oprec_edit_email" class="block text-[11px] font-semibold text-secondary uppercase mb-1">Email</label><input type="email" id="oprec_edit_email" value="${esc(p.email || "")}" maxlength="120" class="w-full px-3 py-2 bg-surface rounded-xl border border-surface-container text-xs text-on-surface min-h-[44px]"></div>
+            </div>
+          </details>
+
           <div class="pt-2">
             <p class="text-[11px] font-bold text-secondary uppercase tracking-wider mb-2">Riwayat Perubahan Status &amp; Audit</p>
             ${renderRiwayatHtml(p.riwayat_status, logs)}
@@ -1228,10 +1552,16 @@
     overlay.querySelector("#btn-unduh-dok-oprec")?.addEventListener("click", () => {
       unduhDokumenTunggal("dokumen_rekrutmen", p.dokumen_path, `oprec-${p.bidang_utama}-${p.nama}-${p.nim || p.kode_referensi}`, "oprec_pengurus", p.id, p.nama);
     });
+    overlay.querySelector("#btn-sync-satu-oprec")?.addEventListener("click", () => {
+      panggilSyncSheets("oprec", "single", p.id);
+    });
 
     overlay.querySelector("#form-seleksi-oprec")?.addEventListener("submit", async (e) => {
       e.preventDefault();
       const statusBaru = overlay.querySelector("#oprec_sel_status").value;
+      const penempatanAkhir = overlay.querySelector("#oprec_sel_penempatan").value.trim() || null;
+      const jabatanPenempatan = overlay.querySelector("#oprec_sel_jabatan").value.trim() || null;
+      const publikasiStatus = overlay.querySelector("#oprec_sel_publikasi").value === "terbit" ? "terbit" : "draft";
       const adminSt = overlay.querySelector("#oprec_sel_admin").value;
       const wawanSt = overlay.querySelector("#oprec_sel_wawancara").value;
       const tahapan = overlay.querySelector("#oprec_sel_tahapan").value;
@@ -1239,16 +1569,33 @@
       const nilai = nilaiRaw === "" ? null : Math.max(0, Math.min(100, Number(nilaiRaw)));
       const periode = overlay.querySelector("#oprec_sel_periode").value.trim() || null;
       const catatan = overlay.querySelector("#oprec_sel_catatan").value.trim();
+      const catatanInternal = overlay.querySelector("#oprec_sel_catatan_internal").value.trim() || null;
+
+      const namaBaru = overlay.querySelector("#oprec_edit_nama").value.trim() || p.nama;
+      const nimBaru = overlay.querySelector("#oprec_edit_nim").value.trim() || p.nim;
+      const prodiBaru = overlay.querySelector("#oprec_edit_prodi").value.trim() || p.program_studi;
+      const angkatanBaru = overlay.querySelector("#oprec_edit_angkatan").value.trim() || p.angkatan;
+      const waBaru = overlay.querySelector("#oprec_edit_wa").value.trim() || p.no_wa;
+      const emailBaru = overlay.querySelector("#oprec_edit_email").value.trim() || p.email;
 
       const admin = await ambilEmailAdminSaatIni();
+      const infoPenempatan = penempatanAkhir && teksKecil(penempatanAkhir) !== teksKecil(p.bidang_utama)
+        ? `Pilihan awal: ${p.bidang_utama || "-"} → Penempatan akhir: ${penempatanAkhir}`
+        : (penempatanAkhir ? `Penempatan akhir: ${penempatanAkhir}` : `Tahap: ${tahapan}`);
       const riwayatBaru = susunRiwayatStatus(p.riwayat_status, {
         dari: p.status || "Menunggu",
         ke: statusBaru,
         oleh: admin.email,
-        catatan: catatan || `Tahap: ${tahapan}`,
+        catatan: [infoPenempatan, catatan].filter(Boolean).join(" • "),
       });
 
-      let { error } = await supabaseClient.from("oprec_pengurus").update({
+      const payloadDasar = {
+        nama: namaBaru,
+        nim: nimBaru,
+        program_studi: prodiBaru,
+        angkatan: angkatanBaru,
+        no_wa: waBaru,
+        email: emailBaru,
         status: statusBaru,
         status_administrasi: adminSt,
         status_wawancara: wawanSt,
@@ -1257,23 +1604,38 @@
         periode,
         catatan_admin: catatan,
         riwayat_status: riwayatBaru,
+      };
+      let { error } = await supabaseClient.from("oprec_pengurus").update({
+        ...payloadDasar,
+        penempatan_akhir: penempatanAkhir,
+        jabatan_penempatan: jabatanPenempatan,
+        catatan_internal: catatanInternal,
+        publikasi_status: publikasiStatus,
+        updated_at: new Date().toISOString(),
+        updated_by: admin.id,
       }).eq("id", p.id);
 
       if (error && apakahKolomBelumAda(error)) {
-        const resFallback = await supabaseClient.from("oprec_pengurus").update({ status: statusBaru }).eq("id", p.id);
-        error = resFallback.error;
-        if (!error) toast("Status utama tersimpan. Jalankan migrasi tahap 30 untuk fitur penilaian lengkap.", "info");
+        const res30 = await supabaseClient.from("oprec_pengurus").update(payloadDasar).eq("id", p.id);
+        error = res30.error;
+        if (!error) {
+          toast("Seleksi dasar tersimpan. Jalankan migrasi tahap 32 untuk menyimpan penempatan akhir & publikasi.", "info");
+        } else if (apakahKolomBelumAda(error)) {
+          const resFallback = await supabaseClient.from("oprec_pengurus").update({ status: statusBaru }).eq("id", p.id);
+          error = resFallback.error;
+          if (!error) toast("Status utama tersimpan. Jalankan migrasi tahap 30 & 32 untuk fitur lengkap.", "info");
+        }
       }
 
       if (error) { toast("Gagal menyimpan seleksi OPREC.", "gagal"); return; }
       await catatLogPendaftaran({
         jenis: "oprec_pengurus",
         pendaftarId: p.id,
-        namaPendaftar: p.nama,
+        namaPendaftar: namaBaru,
         aksi: "ubah_seleksi",
-        ringkasan: `Status: ${statusBaru}, Tahap: ${tahapan}${nilai !== null ? ", Nilai: " + nilai : ""}`,
+        ringkasan: `Status: ${statusBaru} (${publikasiStatus}) • ${infoPenempatan}${nilai !== null ? " • Nilai: " + nilai : ""}`,
       });
-      toast(`Seleksi OPREC ${p.nama} diperbarui.`, "sukses");
+      toast(`Seleksi & penempatan OPREC ${namaBaru} diperbarui.`, "sukses");
       close();
       await muatTabelOprec();
     });
@@ -1390,6 +1752,7 @@
     bind("filter-oprec-bidang", "bidang");
     bind("filter-oprec-periode", "periode");
     bind("filter-oprec-status", "status");
+    bind("urut-oprec", "urut");
     document.getElementById("cari-oprec")?.addEventListener("input", (e) => {
       state.filterOprec.kata = e.target.value;
       state.halamanOprec = 1;
@@ -1441,6 +1804,7 @@
 
     renderGrupKegiatanKepanitiaan();
     renderBarisKepanitiaan();
+    renderStatSyncSheets("kepanitiaan", state.kepanitiaan, state.konfigKepanitiaan?.sheetsTerakhirSinkron);
     perbaruiBadgeDanRingkasan();
   }
 
@@ -1481,11 +1845,11 @@
   function renderBarisKepanitiaan() {
     const tbody = document.getElementById("tabel-kepanitiaan");
     if (!tbody) return;
-    const filtered = filterPendaftarKepanitiaan(state.kepanitiaan, state.filterKepanitiaan);
+    const filtered = urutkanPendaftar(filterPendaftarKepanitiaan(state.kepanitiaan, state.filterKepanitiaan), state.filterKepanitiaan.urut);
     const total = filtered.length;
     const statEl = document.getElementById("stat-kepanitiaan-ringkas");
     if (statEl) {
-      const m = filtered.filter((x) => !["diterima", "ditolak"].includes(teksKecil(x.status))).length;
+      const m = filtered.filter((x) => !apakahStatusFinalPublik(x.status || "Menunggu")).length;
       const d = filtered.filter((x) => teksKecil(x.status) === "diterima").length;
       statEl.textContent = `${total} pendaftar ditampilkan (${m} menunggu/proses, ${d} diterima)`;
     }
@@ -1503,25 +1867,35 @@
 
     tbody.innerHTML = slice.map((p) => {
       const idEsc = esc(p.id);
+      const pindah = Boolean(p.penempatan_akhir && teksKecil(p.penempatan_akhir) !== teksKecil(p.divisi_utama));
       return `
         <tr class="hover:bg-surface-container-low/70 transition-colors border-b border-surface-container/60 last:border-b-0">
-          <td class="py-3.5 px-4 font-semibold text-on-surface" data-label="Nama">
+          <td class="py-3.5 px-4 font-semibold text-on-surface" data-label="Nama & Kode">
             <div>${esc(p.nama)}</div>
-            <div class="text-[11px] font-normal text-secondary">${esc(p.kode_referensi || "")} ${p.nim ? "• " + esc(p.nim) : ""}</div>
+            <div class="text-[11px] font-normal text-secondary">${esc(p.kode_referensi || "")}${p.nim ? " • " + esc(p.nim) : ""}</div>
+            <div class="text-[11px] font-normal text-secondary">${fmtTgl(p.created_at)}</div>
           </td>
-          <td class="py-3.5 px-4 text-xs text-on-surface" data-label="Kegiatan">
+          <td class="py-3.5 px-4 text-xs text-on-surface" data-label="Kegiatan & Pilihan Awal">
             <div class="font-semibold">${esc(p.kegiatan || "-")}</div>
-            <div class="text-[11px] text-secondary">${esc(periodeBaris(p))}</div>
+            <div class="text-[11px] text-secondary">${esc(p.divisi_utama || "-")}${p.divisi_cadangan ? " / Cad: " + esc(p.divisi_cadangan) : ""}</div>
           </td>
-          <td class="py-3.5 px-4 text-xs text-on-surface" data-label="Sie">
-            <div class="font-medium">${esc(p.divisi_utama || "-")}</div>
-            ${p.divisi_cadangan ? `<div class="text-[11px] text-secondary">Cad: ${esc(p.divisi_cadangan)}</div>` : ""}
+          <td class="py-3.5 px-4 text-xs text-on-surface" data-label="Penempatan Akhir (Sie)">
+            ${p.penempatan_akhir
+              ? `<div class="font-semibold text-on-surface">${esc(p.penempatan_akhir)}</div>
+                 ${p.jabatan_penempatan ? `<div class="text-[11px] text-secondary">${esc(p.jabatan_penempatan)}</div>` : ""}
+                 ${pindah ? `<span class="inline-flex items-center mt-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-primary border border-rose-200">Dipindahkan</span>` : ""}`
+              : `<span class="text-secondary italic">Belum ditentukan</span>`}
           </td>
-          <td class="py-3.5 px-4 text-xs text-secondary whitespace-nowrap" data-label="Tanggal">${fmtTgl(p.created_at)}</td>
-          <td class="py-3.5 px-4" data-label="Status">${badgeStatusRekrutmen(p.status || "Menunggu")}</td>
+          <td class="py-3.5 px-4" data-label="Status & Publikasi">
+            <div class="flex flex-col items-start gap-1">
+              ${badgeStatusRekrutmen(p.status || "Menunggu")}
+              ${badgePublikasi(p.publikasi_status)}
+            </div>
+          </td>
+          <td class="py-3.5 px-4" data-label="Sync Sheets">${badgeSyncSheets(p.sheets_sync_status, p.sheets_sync_error)}</td>
           <td class="py-3.5 px-4 text-right" data-label="Aksi">
             <div class="inline-flex items-center gap-1 justify-end">
-              <button type="button" data-panitia-detail="${idEsc}" title="Detail & Penerimaan" aria-label="Detail ${esc(p.nama)}" class="w-11 h-11 rounded-lg flex items-center justify-center text-on-surface bg-surface-container-low hover:bg-surface-container hover:text-primary cursor-pointer"><span class="material-symbols-outlined text-[18px]">visibility</span></button>
+              <button type="button" data-panitia-detail="${idEsc}" title="Detail, Penerimaan & Penempatan Sie" aria-label="Detail ${esc(p.nama)}" class="w-11 h-11 rounded-lg flex items-center justify-center text-on-surface bg-surface-container-low hover:bg-surface-container hover:text-primary cursor-pointer"><span class="material-symbols-outlined text-[18px]">visibility</span></button>
               <button type="button" data-panitia-hapus="${idEsc}" title="Hapus Data" aria-label="Hapus ${esc(p.nama)}" class="w-11 h-11 rounded-lg flex items-center justify-center text-error bg-rose-50 hover:bg-rose-100 cursor-pointer"><span class="material-symbols-outlined text-[18px]">delete</span></button>
             </div>
           </td>
@@ -1545,6 +1919,13 @@
     const p = state.kepanitiaan.find((r) => String(r.id) === String(id));
     if (!p) { toast("Data pendaftar kepanitiaan tidak ditemukan.", "gagal"); return; }
     const logs = await muatAuditLogUntukPendaftar("kepanitiaan", p.id);
+    const sieSaran = Array.from(new Set([
+      ...(typeof HimpalubiRekrutmen !== "undefined" && state.konfigKepanitiaan
+        ? HimpalubiRekrutmen.ambilSieUntukKegiatan(state.konfigKepanitiaan, p.kegiatan)
+        : []),
+      p.divisi_utama,
+      p.divisi_cadangan,
+    ].filter(Boolean)));
 
     const overlay = document.createElement("div");
     overlay.id = "modal-detail-kepanitiaan";
@@ -1552,7 +1933,7 @@
     overlay.setAttribute("role", "dialog");
     overlay.setAttribute("aria-modal", "true");
     overlay.innerHTML = `
-      <div class="w-full max-w-2xl bg-surface-container-lowest rounded-2xl p-6 sm:p-8 shadow-2xl border border-surface-container max-h-[92vh] overflow-y-auto">
+      <div class="admin-modal-card w-full max-w-2xl bg-surface-container-lowest rounded-2xl p-6 sm:p-8 shadow-2xl border border-surface-container">
         <div class="flex items-start justify-between gap-3 pb-4 mb-5 border-b border-surface-container">
           <div>
             <p class="text-[11px] font-bold text-primary uppercase tracking-wider">Kepanitiaan &bull; ${esc(p.kode_referensi || p.id)}</p>
@@ -1562,14 +1943,15 @@
           <button type="button" data-close-modal class="w-11 h-11 rounded-xl hover:bg-surface-container-low text-secondary flex items-center justify-center cursor-pointer" aria-label="Tutup"><span class="material-symbols-outlined">close</span></button>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs mb-5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs mb-4">
           <div class="p-3 rounded-xl bg-surface border border-surface-container"><span class="text-secondary block">NIM / Prodi</span><strong class="text-on-surface">${esc(p.nim || "-")} &bull; ${esc(p.program_studi || "-")} (${esc(p.angkatan || "-")})</strong></div>
           <div class="p-3 rounded-xl bg-surface border border-surface-container"><span class="text-secondary block">Kontak</span><strong class="text-on-surface">${esc(p.no_wa || "-")} &bull; ${esc(p.email || "-")}</strong></div>
-          <div class="p-3 rounded-xl bg-surface border border-surface-container"><span class="text-secondary block">Sie Utama</span><strong class="text-on-surface">${esc(p.divisi_utama || "-")}</strong></div>
-          <div class="p-3 rounded-xl bg-surface border border-surface-container"><span class="text-secondary block">Sie Cadangan</span><strong class="text-on-surface">${esc(p.divisi_cadangan || "-")}</strong></div>
+          <div class="p-3 rounded-xl bg-surface border border-surface-container"><span class="text-secondary block">Pilihan Awal (Sie Utama)</span><strong class="text-on-surface">${esc(p.divisi_utama || "-")}</strong></div>
+          <div class="p-3 rounded-xl bg-surface border border-surface-container"><span class="text-secondary block">Pilihan Awal (Sie Cadangan)</span><strong class="text-on-surface">${esc(p.divisi_cadangan || "-")}</strong></div>
         </div>
 
         <div class="space-y-3 mb-5 text-xs">
+          ${p.alasan_memilih ? `<div class="p-3.5 rounded-xl bg-surface-container-low border border-surface-container"><p class="font-bold text-secondary uppercase tracking-wider mb-1">Alasan Memilih Sie</p><p class="text-on-surface whitespace-pre-line leading-relaxed">${esc(p.alasan_memilih)}</p></div>` : ""}
           <div class="p-3.5 rounded-xl bg-surface-container-low border border-surface-container">
             <p class="font-bold text-secondary uppercase tracking-wider mb-1">Motivasi &amp; Kontribusi</p>
             <p class="text-on-surface whitespace-pre-line leading-relaxed">${esc(p.motivasi || "-")}</p>
@@ -1591,10 +1973,22 @@
               <div><p class="font-bold text-secondary uppercase tracking-wider">Dokumen Persyaratan</p><p class="text-secondary">Berkas privat tersedia untuk diunduh.</p></div>
               <button type="button" id="btn-unduh-dok-panitia" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-primary-fixed text-on-primary-fixed text-xs font-semibold cursor-pointer min-h-[44px]"><span class="material-symbols-outlined text-[16px]">download</span>Unduh Berkas</button>
             </div>` : ""}
+          <div class="p-3.5 rounded-xl bg-surface border border-surface-container flex flex-wrap items-center justify-between gap-2">
+            <div class="space-y-1">
+              <p class="font-bold text-secondary uppercase tracking-wider">Status Google Sheets</p>
+              <div>${badgeSyncSheets(p.sheets_sync_status, p.sheets_sync_error)}</div>
+              ${p.sheets_sync_error ? `<p class="text-[11px] text-error">${esc(p.sheets_sync_error)}</p>` : ""}
+            </div>
+            <button type="button" id="btn-sync-satu-panitia" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-surface-container-low hover:bg-surface-container border border-surface-container text-xs font-semibold text-on-surface cursor-pointer min-h-[44px]">
+              <span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">sync</span>
+              <span>Sinkronkan ke Sheets</span>
+            </button>
+          </div>
         </div>
 
         <form id="form-status-panitia" class="space-y-4 pt-4 border-t border-surface-container">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <h4 class="text-xs font-bold text-on-surface uppercase tracking-wider">Keputusan Penerimaan &amp; Penempatan Sie Akhir</h4>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             <div>
               <label for="panitia_sel_status" class="block text-[11px] font-semibold text-secondary uppercase mb-1">Status Penerimaan</label>
               <select id="panitia_sel_status" class="w-full px-3 py-2.5 bg-surface rounded-xl border border-surface-container text-xs text-on-surface min-h-[44px]">
@@ -1602,14 +1996,52 @@
               </select>
             </div>
             <div>
+              <label for="panitia_sel_penempatan" class="block text-[11px] font-semibold text-secondary uppercase mb-1">Penempatan Akhir (Sie)</label>
+              <input type="text" id="panitia_sel_penempatan" list="dl-penempatan-panitia" maxlength="120" value="${esc(p.penempatan_akhir || "")}" placeholder="Sie final" class="w-full px-3 py-2.5 bg-surface rounded-xl border border-surface-container text-xs text-on-surface min-h-[44px]">
+              <datalist id="dl-penempatan-panitia">${sieSaran.map((s) => `<option value="${esc(s)}"></option>`).join("")}</datalist>
+            </div>
+            <div>
+              <label for="panitia_sel_jabatan" class="block text-[11px] font-semibold text-secondary uppercase mb-1">Peran / Posisi (Opsional)</label>
+              <input type="text" id="panitia_sel_jabatan" maxlength="120" value="${esc(p.jabatan_penempatan || "")}" placeholder="Mis. Koordinator / Anggota" class="w-full px-3 py-2.5 bg-surface rounded-xl border border-surface-container text-xs text-on-surface min-h-[44px]">
+            </div>
+            <div>
+              <label for="panitia_sel_publikasi" class="block text-[11px] font-semibold text-secondary uppercase mb-1">Status Publikasi</label>
+              <select id="panitia_sel_publikasi" class="w-full px-3 py-2.5 bg-surface rounded-xl border border-surface-container text-xs text-on-surface min-h-[44px]">
+                <option value="draft" ${teksKecil(p.publikasi_status) !== "terbit" ? "selected" : ""}>Draft (Privat Admin)</option>
+                <option value="terbit" ${teksKecil(p.publikasi_status) === "terbit" ? "selected" : ""}>Terbit (Siap Diumumkan)</option>
+              </select>
+            </div>
+            <div class="sm:col-span-2">
               <label for="panitia_sel_periode" class="block text-[11px] font-semibold text-secondary uppercase mb-1">Periode</label>
               <input type="text" id="panitia_sel_periode" maxlength="40" value="${esc(p.periode || "")}" placeholder="Mis. 2026/2027" class="w-full px-3 py-2.5 bg-surface rounded-xl border border-surface-container text-xs text-on-surface min-h-[44px]">
             </div>
           </div>
-          <div>
-            <label for="panitia_sel_catatan" class="block text-[11px] font-semibold text-secondary uppercase mb-1">Catatan Koordinator Kegiatan</label>
-            <textarea id="panitia_sel_catatan" rows="2" maxlength="1000" placeholder="Catatan penempatan sie atau instruksi rapat perdana..." class="w-full px-3 py-2 bg-surface rounded-xl border border-surface-container text-xs text-on-surface">${esc(p.catatan_admin || "")}</textarea>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="panitia_sel_catatan" class="block text-[11px] font-semibold text-secondary uppercase mb-1">Catatan Koordinator Kegiatan</label>
+              <textarea id="panitia_sel_catatan" rows="2" maxlength="1000" placeholder="Catatan penempatan sie atau arahan rapat perdana..." class="w-full px-3 py-2 bg-surface rounded-xl border border-surface-container text-xs text-on-surface">${esc(p.catatan_admin || "")}</textarea>
+            </div>
+            <div>
+              <label for="panitia_sel_catatan_internal" class="block text-[11px] font-semibold text-secondary uppercase mb-1">Catatan Internal (Tidak Dipublikasikan)</label>
+              <textarea id="panitia_sel_catatan_internal" rows="2" maxlength="1000" placeholder="Catatan rahasia panitia..." class="w-full px-3 py-2 bg-surface rounded-xl border border-surface-container text-xs text-on-surface">${esc(p.catatan_internal || "")}</textarea>
+            </div>
           </div>
+
+          <details class="rounded-xl border border-surface-container bg-surface/60 overflow-hidden">
+            <summary class="px-4 py-3 text-xs font-semibold text-on-surface cursor-pointer min-h-[44px] flex items-center gap-2">
+              <span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">edit</span>
+              <span>Ubah Identitas Pendaftar</span>
+            </summary>
+            <div class="p-4 pt-3 border-t border-surface-container grid grid-cols-1 sm:grid-cols-2 gap-3 bg-surface-container-lowest">
+              <div><label for="panitia_edit_nama" class="block text-[11px] font-semibold text-secondary uppercase mb-1">Nama Lengkap</label><input type="text" id="panitia_edit_nama" value="${esc(p.nama || "")}" maxlength="120" class="w-full px-3 py-2 bg-surface rounded-xl border border-surface-container text-xs text-on-surface min-h-[44px]"></div>
+              <div><label for="panitia_edit_nim" class="block text-[11px] font-semibold text-secondary uppercase mb-1">NIM</label><input type="text" id="panitia_edit_nim" value="${esc(p.nim || "")}" maxlength="32" class="w-full px-3 py-2 bg-surface rounded-xl border border-surface-container text-xs text-on-surface min-h-[44px]"></div>
+              <div><label for="panitia_edit_prodi" class="block text-[11px] font-semibold text-secondary uppercase mb-1">Program Studi</label><input type="text" id="panitia_edit_prodi" value="${esc(p.program_studi || "")}" maxlength="100" class="w-full px-3 py-2 bg-surface rounded-xl border border-surface-container text-xs text-on-surface min-h-[44px]"></div>
+              <div><label for="panitia_edit_angkatan" class="block text-[11px] font-semibold text-secondary uppercase mb-1">Angkatan</label><input type="text" id="panitia_edit_angkatan" value="${esc(p.angkatan || "")}" maxlength="16" class="w-full px-3 py-2 bg-surface rounded-xl border border-surface-container text-xs text-on-surface min-h-[44px]"></div>
+              <div><label for="panitia_edit_wa" class="block text-[11px] font-semibold text-secondary uppercase mb-1">No. WhatsApp</label><input type="text" id="panitia_edit_wa" value="${esc(p.no_wa || "")}" maxlength="24" class="w-full px-3 py-2 bg-surface rounded-xl border border-surface-container text-xs text-on-surface min-h-[44px]"></div>
+              <div><label for="panitia_edit_email" class="block text-[11px] font-semibold text-secondary uppercase mb-1">Email</label><input type="email" id="panitia_edit_email" value="${esc(p.email || "")}" maxlength="120" class="w-full px-3 py-2 bg-surface rounded-xl border border-surface-container text-xs text-on-surface min-h-[44px]"></div>
+            </div>
+          </details>
+
           <div>
             <p class="text-[11px] font-bold text-secondary uppercase tracking-wider mb-2">Riwayat Status &amp; Audit</p>
             ${renderRiwayatHtml(p.riwayat_status, logs)}
@@ -1627,43 +2059,81 @@
     overlay.querySelector("#btn-unduh-dok-panitia")?.addEventListener("click", () => {
       unduhDokumenTunggal("dokumen_rekrutmen", p.dokumen_path, `panitia-${p.kegiatan}-${p.nama}-${p.nim || p.kode_referensi}`, "kepanitiaan", p.id, p.nama);
     });
+    overlay.querySelector("#btn-sync-satu-panitia")?.addEventListener("click", () => {
+      panggilSyncSheets("kepanitiaan", "single", p.id);
+    });
 
     overlay.querySelector("#form-status-panitia")?.addEventListener("submit", async (e) => {
       e.preventDefault();
       const statusBaru = overlay.querySelector("#panitia_sel_status").value;
+      const penempatanAkhir = overlay.querySelector("#panitia_sel_penempatan").value.trim() || null;
+      const jabatanPenempatan = overlay.querySelector("#panitia_sel_jabatan").value.trim() || null;
+      const publikasiStatus = overlay.querySelector("#panitia_sel_publikasi").value === "terbit" ? "terbit" : "draft";
       const periode = overlay.querySelector("#panitia_sel_periode").value.trim() || null;
       const catatan = overlay.querySelector("#panitia_sel_catatan").value.trim();
+      const catatanInternal = overlay.querySelector("#panitia_sel_catatan_internal").value.trim() || null;
+
+      const namaBaru = overlay.querySelector("#panitia_edit_nama").value.trim() || p.nama;
+      const nimBaru = overlay.querySelector("#panitia_edit_nim").value.trim() || p.nim;
+      const prodiBaru = overlay.querySelector("#panitia_edit_prodi").value.trim() || p.program_studi;
+      const angkatanBaru = overlay.querySelector("#panitia_edit_angkatan").value.trim() || p.angkatan;
+      const waBaru = overlay.querySelector("#panitia_edit_wa").value.trim() || p.no_wa;
+      const emailBaru = overlay.querySelector("#panitia_edit_email").value.trim() || p.email;
 
       const admin = await ambilEmailAdminSaatIni();
+      const infoPenempatan = penempatanAkhir && teksKecil(penempatanAkhir) !== teksKecil(p.divisi_utama)
+        ? `Pilihan awal: ${p.divisi_utama || "-"} → Penempatan akhir: ${penempatanAkhir}`
+        : (penempatanAkhir ? `Penempatan akhir: ${penempatanAkhir}` : "");
       const riwayatBaru = susunRiwayatStatus(p.riwayat_status, {
         dari: p.status || "Menunggu",
         ke: statusBaru,
         oleh: admin.email,
-        catatan,
+        catatan: [infoPenempatan, catatan].filter(Boolean).join(" • "),
       });
 
-      let { error } = await supabaseClient.from("pendaftaran_kepanitiaan").update({
+      const payloadDasar = {
+        nama: namaBaru,
+        nim: nimBaru,
+        program_studi: prodiBaru,
+        angkatan: angkatanBaru,
+        no_wa: waBaru,
+        email: emailBaru,
         status: statusBaru,
         periode,
         catatan_admin: catatan,
         riwayat_status: riwayatBaru,
+      };
+      let { error } = await supabaseClient.from("pendaftaran_kepanitiaan").update({
+        ...payloadDasar,
+        penempatan_akhir: penempatanAkhir,
+        jabatan_penempatan: jabatanPenempatan,
+        catatan_internal: catatanInternal,
+        publikasi_status: publikasiStatus,
+        updated_at: new Date().toISOString(),
+        updated_by: admin.id,
       }).eq("id", p.id);
 
       if (error && apakahKolomBelumAda(error)) {
-        const resFallback = await supabaseClient.from("pendaftaran_kepanitiaan").update({ status: statusBaru }).eq("id", p.id);
-        error = resFallback.error;
-        if (!error) toast("Status utama tersimpan. Jalankan migrasi tahap 30 untuk menyimpan catatan & riwayat.", "info");
+        const res30 = await supabaseClient.from("pendaftaran_kepanitiaan").update(payloadDasar).eq("id", p.id);
+        error = res30.error;
+        if (!error) {
+          toast("Status dasar tersimpan. Jalankan migrasi tahap 32 untuk menyimpan penempatan akhir & publikasi.", "info");
+        } else if (apakahKolomBelumAda(error)) {
+          const resFallback = await supabaseClient.from("pendaftaran_kepanitiaan").update({ status: statusBaru }).eq("id", p.id);
+          error = resFallback.error;
+          if (!error) toast("Status utama tersimpan. Jalankan migrasi tahap 30 & 32 untuk fitur lengkap.", "info");
+        }
       }
 
       if (error) { toast("Gagal menyimpan status kepanitiaan.", "gagal"); return; }
       await catatLogPendaftaran({
         jenis: "kepanitiaan",
         pendaftarId: p.id,
-        namaPendaftar: p.nama,
+        namaPendaftar: namaBaru,
         aksi: "ubah_status",
-        ringkasan: `${p.kegiatan}: ${statusBaru}`,
+        ringkasan: `${p.kegiatan}: ${statusBaru} (${publikasiStatus})${infoPenempatan ? " • " + infoPenempatan : ""}`,
       });
-      toast(`Status kepanitiaan ${p.nama} diperbarui.`, "sukses");
+      toast(`Status & penempatan kepanitiaan ${namaBaru} diperbarui.`, "sukses");
       close();
       await muatTabelKepanitiaan();
     });
@@ -1779,6 +2249,7 @@
     bind("filter-panitia-divisi", "divisi");
     bind("filter-panitia-periode", "periode");
     bind("filter-panitia-status", "status");
+    bind("urut-kepanitiaan", "urut");
     document.getElementById("cari-kepanitiaan")?.addEventListener("input", (e) => {
       state.filterKepanitiaan.kata = e.target.value;
       state.halamanKepanitiaan = 1;
@@ -2162,18 +2633,71 @@
       renderFormBuilderList("editor-form-oprec-list", draft.formFields, "fb-oprec", renderAllLists);
     };
 
+    const perbaruiBadgePublikasi = (badgeId, terbit) => {
+      const el = document.getElementById(badgeId);
+      if (!el) return;
+      el.textContent = terbit ? "Dipublikasikan" : "Draft";
+      el.className = terbit
+        ? "inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200"
+        : "inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-surface-container text-secondary";
+    };
+
+    const bacaPayloadOprec = () => {
+      const aktif = document.getElementById("ket_oprec_aktif")?.value === "true";
+      return {
+        aktif,
+        pesanTutup: document.getElementById("ket_oprec_pesan_tutup")?.value.trim() || "",
+        tanggalBuka: inputLokalKeIso(document.getElementById("ket_oprec_buka")?.value || ""),
+        tanggalTutup: inputLokalKeIso(document.getElementById("ket_oprec_tutup")?.value || ""),
+        cegahDuplikat: document.getElementById("ket_oprec_cegah_duplikat")?.checked !== false,
+        izinkanUploadDokumen: document.getElementById("ket_oprec_upload_dok")?.checked === true,
+        heroJudul: document.getElementById("ket_oprec_hero_judul")?.value.trim() || "",
+        heroLead: document.getElementById("ket_oprec_hero_lead")?.value.trim() || "",
+        periode: document.getElementById("ket_oprec_periode")?.value.trim() || "",
+        judulTentang: document.getElementById("ket_oprec_judul")?.value.trim() || "",
+        deskripsi: document.getElementById("ket_oprec_deskripsi")?.value.trim() || "",
+        jadwalRingkas: document.getElementById("ket_oprec_jadwal")?.value.trim() || "",
+        ketentuanDokumen: document.getElementById("ket_oprec_dokumen")?.value.trim() || "",
+        persyaratan: HimpalubiRekrutmen.pecahBarisBersih(document.getElementById("ket_oprec_persyaratan")?.value || ""),
+        infoPengumuman: document.getElementById("ket_oprec_pengumuman")?.value.trim() || "",
+        pengumumanTerbit: document.getElementById("pub_oprec_terbit")?.value === "true",
+        pengumumanTanggal: inputLokalKeIso(document.getElementById("pub_oprec_tanggal")?.value || ""),
+        pengumumanJudul: document.getElementById("pub_oprec_judul")?.value.trim() || "",
+        pengumumanPesan: document.getElementById("pub_oprec_pesan")?.value.trim() || "",
+        pengumumanTampilKode: document.getElementById("pub_oprec_tampil_kode")?.checked !== false,
+        sheetsSinkronAktif: document.getElementById("sheets_oprec_aktif")?.checked === true,
+        manfaat: draft.manfaat,
+        tahapan: draft.tahapan,
+        daftarBidang: draft.daftarBidang,
+        formFields: draft.formFields,
+      };
+    };
+
     const isiForm = (cfg, sumber) => {
-      document.getElementById("ket_oprec_aktif").value = cfg.aktif ? "true" : "false";
-      document.getElementById("ket_oprec_pesan_tutup").value = cfg.pesanTutup || "";
-      document.getElementById("ket_oprec_hero_judul").value = cfg.heroJudul || "";
-      document.getElementById("ket_oprec_hero_lead").value = cfg.heroLead || "";
-      document.getElementById("ket_oprec_periode").value = cfg.periode || "";
-      document.getElementById("ket_oprec_judul").value = cfg.judulTentang || "";
-      document.getElementById("ket_oprec_deskripsi").value = cfg.deskripsi || "";
-      document.getElementById("ket_oprec_jadwal").value = cfg.jadwalRingkas || "";
-      document.getElementById("ket_oprec_dokumen").value = cfg.ketentuanDokumen || "";
-      document.getElementById("ket_oprec_persyaratan").value = (cfg.persyaratan || []).join("\n");
-      document.getElementById("ket_oprec_pengumuman").value = cfg.infoPengumuman || "";
+      state.konfigOprec = cfg;
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+      const setChk = (id, v) => { const el = document.getElementById(id); if (el) el.checked = Boolean(v); };
+      setVal("ket_oprec_aktif", cfg.aktif ? "true" : "false");
+      setVal("ket_oprec_pesan_tutup", cfg.pesanTutup || "");
+      setVal("ket_oprec_buka", isoKeInputLokal(cfg.tanggalBuka));
+      setVal("ket_oprec_tutup", isoKeInputLokal(cfg.tanggalTutup));
+      setChk("ket_oprec_cegah_duplikat", cfg.cegahDuplikat !== false);
+      setChk("ket_oprec_upload_dok", cfg.izinkanUploadDokumen === true);
+      setVal("ket_oprec_hero_judul", cfg.heroJudul || "");
+      setVal("ket_oprec_hero_lead", cfg.heroLead || "");
+      setVal("ket_oprec_periode", cfg.periode || "");
+      setVal("ket_oprec_judul", cfg.judulTentang || "");
+      setVal("ket_oprec_deskripsi", cfg.deskripsi || "");
+      setVal("ket_oprec_jadwal", cfg.jadwalRingkas || "");
+      setVal("ket_oprec_dokumen", cfg.ketentuanDokumen || "");
+      setVal("ket_oprec_persyaratan", (cfg.persyaratan || []).join("\n"));
+      setVal("ket_oprec_pengumuman", cfg.infoPengumuman || "");
+      setVal("pub_oprec_terbit", cfg.pengumumanTerbit ? "true" : "false");
+      setVal("pub_oprec_tanggal", isoKeInputLokal(cfg.pengumumanTanggal));
+      setVal("pub_oprec_judul", cfg.pengumumanJudul || "");
+      setVal("pub_oprec_pesan", cfg.pengumumanPesan || "");
+      setChk("pub_oprec_tampil_kode", cfg.pengumumanTampilKode !== false);
+      setChk("sheets_oprec_aktif", cfg.sheetsSinkronAktif === true);
 
       draft.manfaat = JSON.parse(JSON.stringify(cfg.manfaat || []));
       draft.tahapan = JSON.parse(JSON.stringify(cfg.tahapan || []));
@@ -2182,11 +2706,32 @@
       renderAllLists();
 
       perbaruiBadgeStatusPanel("badge-status-oprec", cfg.aktif);
+      perbaruiBadgePublikasi("badge-pub-oprec", cfg.pengumumanTerbit === true);
+      renderStatSyncSheets("oprec", state.oprec, cfg.sheetsTerakhirSinkron);
       const badgeDraf = document.getElementById("badge-draf-ketentuan-oprec");
       if (badgeDraf) {
         badgeDraf.textContent = sumber === "supabase" ? "Tersimpan di Server" : (cfg.diperbaruiPada ? "Tersimpan Lokal" : "Kerangka Kosong");
       }
       document.getElementById("oprec-dinamis-info-sql")?.classList.toggle("hidden", sumber === "supabase");
+    };
+
+    const simpanOprecConfig = async (pesanSukses) => {
+      const payload = bacaPayloadOprec();
+      const res = await HimpalubiRekrutmen.simpanKonfigRekrutmen("oprec", payload);
+      const selLama = document.getElementById("oprec_aktif");
+      if (selLama) selLama.value = payload.aktif ? "true" : "false";
+      if (typeof supabaseClient !== "undefined") {
+        try { await supabaseClient.from("pengaturan").update({ oprec_aktif: payload.aktif }).eq("id", 1); } catch (_) {}
+      }
+      isiForm(res.cfg, res.tersimpanServer ? "supabase" : "lokal");
+      toast(
+        res.tersimpanServer
+          ? (res.tanpaKolomTahap32
+            ? "Pengaturan dasar tersimpan. Jalankan migrasi tahap 32 untuk kolom jadwal/publikasi/Sheets."
+            : pesanSukses)
+          : "Pengaturan OPREC Pengurus disimpan lokal (jalankan migrasi tahap 31 & 32 untuk sinkron server).",
+        res.tersimpanServer && !res.tanpaKolomTahap32 ? "sukses" : "info"
+      );
     };
 
     const awal = await HimpalubiRekrutmen.muatKonfigRekrutmen("oprec");
@@ -2213,43 +2758,25 @@
       e.preventDefault();
       const btn = document.getElementById("btn-simpan-ketentuan-oprec");
       if (btn) btn.disabled = true;
-
-      const aktif = document.getElementById("ket_oprec_aktif").value === "true";
-      const payload = {
-        aktif,
-        pesanTutup: document.getElementById("ket_oprec_pesan_tutup").value.trim(),
-        heroJudul: document.getElementById("ket_oprec_hero_judul").value.trim(),
-        heroLead: document.getElementById("ket_oprec_hero_lead").value.trim(),
-        periode: document.getElementById("ket_oprec_periode").value.trim(),
-        judulTentang: document.getElementById("ket_oprec_judul").value.trim(),
-        deskripsi: document.getElementById("ket_oprec_deskripsi").value.trim(),
-        jadwalRingkas: document.getElementById("ket_oprec_jadwal").value.trim(),
-        ketentuanDokumen: document.getElementById("ket_oprec_dokumen").value.trim(),
-        persyaratan: HimpalubiRekrutmen.pecahBarisBersih(document.getElementById("ket_oprec_persyaratan").value),
-        infoPengumuman: document.getElementById("ket_oprec_pengumuman").value.trim(),
-        manfaat: draft.manfaat,
-        tahapan: draft.tahapan,
-        daftarBidang: draft.daftarBidang,
-        formFields: draft.formFields,
-      };
-
-      const res = await HimpalubiRekrutmen.simpanKonfigRekrutmen("oprec", payload);
-      // Sinkronkan kontrol #oprec_aktif lama bila ada
-      const selLama = document.getElementById("oprec_aktif");
-      if (selLama) selLama.value = aktif ? "true" : "false";
-      if (typeof supabaseClient !== "undefined") {
-        try { await supabaseClient.from("pengaturan").update({ oprec_aktif: aktif }).eq("id", 1); } catch (_) {}
-      }
-
-      isiForm(res.cfg, res.tersimpanServer ? "supabase" : "lokal");
+      await simpanOprecConfig("Pengaturan OPREC Pengurus disimpan ke server Supabase.");
       if (btn) btn.disabled = false;
-      toast(
-        res.tersimpanServer
-          ? "Pengaturan OPREC Pengurus disimpan ke server Supabase."
-          : "Pengaturan OPREC Pengurus disimpan lokal (jalankan migrasi tahap 31 untuk sinkron server).",
-        res.tersimpanServer ? "sukses" : "info"
-      );
     });
+
+    document.getElementById("btn-simpan-pub-oprec")?.addEventListener("click", async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      await simpanOprecConfig("Pengaturan publikasi hasil OPREC Pengurus diperbarui.");
+      btn.disabled = false;
+    });
+    document.getElementById("btn-pratinjau-pub-oprec")?.addEventListener("click", () => {
+      bukaModalPratinjauPublikasi("oprec", state.oprec, bacaPayloadOprec());
+    });
+    document.getElementById("btn-terbitkan-semua-oprec")?.addEventListener("click", () => terbitkanSemuaFinal("oprec"));
+    document.getElementById("sheets_oprec_aktif")?.addEventListener("change", () => {
+      void simpanOprecConfig("Status sinkronisasi Google Sheets OPREC Pengurus diperbarui.");
+    });
+    document.getElementById("btn-sheets-oprec-retry")?.addEventListener("click", () => panggilSyncSheets("oprec", "retry_failed"));
+    document.getElementById("btn-sheets-oprec-full")?.addEventListener("click", () => panggilSyncSheets("oprec", "full_sync"));
 
     document.getElementById("btn-reset-ketentuan-oprec")?.addEventListener("click", () => {
       HimpalubiRekrutmen.hapusKonfigDraf(HimpalubiRekrutmen.STORAGE_KEY_KONFIG_OPREC);
@@ -2276,16 +2803,67 @@
       renderFormBuilderList("editor-form-panitia-list", draft.formFields, "fb-panitia", renderAllLists);
     };
 
+    const perbaruiBadgePublikasi = (badgeId, terbit) => {
+      const el = document.getElementById(badgeId);
+      if (!el) return;
+      el.textContent = terbit ? "Dipublikasikan" : "Draft";
+      el.className = terbit
+        ? "inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200"
+        : "inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-surface-container text-secondary";
+    };
+
+    const bacaPayloadPanitia = () => {
+      const aktif = document.getElementById("ket_panitia_aktif")?.value === "true";
+      return {
+        aktif,
+        pesanTutup: document.getElementById("ket_panitia_pesan_tutup")?.value.trim() || "",
+        tanggalBuka: inputLokalKeIso(document.getElementById("ket_panitia_buka")?.value || ""),
+        tanggalTutup: inputLokalKeIso(document.getElementById("ket_panitia_tutup")?.value || ""),
+        cegahDuplikat: document.getElementById("ket_panitia_cegah_duplikat")?.checked !== false,
+        izinkanUploadDokumen: document.getElementById("ket_panitia_upload_dok")?.checked === true,
+        heroJudul: document.getElementById("ket_panitia_hero_judul")?.value.trim() || "",
+        heroLead: document.getElementById("ket_panitia_hero_lead")?.value.trim() || "",
+        periode: document.getElementById("ket_panitia_periode")?.value.trim() || "",
+        judulKegiatan: document.getElementById("ket_panitia_judul")?.value.trim() || "",
+        deskripsi: document.getElementById("ket_panitia_deskripsi")?.value.trim() || "",
+        persyaratan: HimpalubiRekrutmen.pecahBarisBersih(document.getElementById("ket_panitia_persyaratan")?.value || ""),
+        infoPengumuman: document.getElementById("ket_panitia_pengumuman")?.value.trim() || "",
+        pengumumanTerbit: document.getElementById("pub_panitia_terbit")?.value === "true",
+        pengumumanTanggal: inputLokalKeIso(document.getElementById("pub_panitia_tanggal")?.value || ""),
+        pengumumanJudul: document.getElementById("pub_panitia_judul")?.value.trim() || "",
+        pengumumanPesan: document.getElementById("pub_panitia_pesan")?.value.trim() || "",
+        pengumumanTampilKode: document.getElementById("pub_panitia_tampil_kode")?.checked !== false,
+        sheetsSinkronAktif: document.getElementById("sheets_panitia_aktif")?.checked === true,
+        kegiatan: draft.kegiatan,
+        daftarSie: draft.daftarSie,
+        mekanisme: draft.mekanisme,
+        formFields: draft.formFields,
+      };
+    };
+
     const isiForm = (cfg, sumber) => {
-      document.getElementById("ket_panitia_aktif").value = cfg.aktif ? "true" : "false";
-      document.getElementById("ket_panitia_pesan_tutup").value = cfg.pesanTutup || "";
-      document.getElementById("ket_panitia_hero_judul").value = cfg.heroJudul || "";
-      document.getElementById("ket_panitia_hero_lead").value = cfg.heroLead || "";
-      document.getElementById("ket_panitia_periode").value = cfg.periode || "";
-      document.getElementById("ket_panitia_judul").value = cfg.judulKegiatan || "";
-      document.getElementById("ket_panitia_deskripsi").value = cfg.deskripsi || "";
-      document.getElementById("ket_panitia_persyaratan").value = (cfg.persyaratan || []).join("\n");
-      document.getElementById("ket_panitia_pengumuman").value = cfg.infoPengumuman || "";
+      state.konfigKepanitiaan = cfg;
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+      const setChk = (id, v) => { const el = document.getElementById(id); if (el) el.checked = Boolean(v); };
+      setVal("ket_panitia_aktif", cfg.aktif ? "true" : "false");
+      setVal("ket_panitia_pesan_tutup", cfg.pesanTutup || "");
+      setVal("ket_panitia_buka", isoKeInputLokal(cfg.tanggalBuka));
+      setVal("ket_panitia_tutup", isoKeInputLokal(cfg.tanggalTutup));
+      setChk("ket_panitia_cegah_duplikat", cfg.cegahDuplikat !== false);
+      setChk("ket_panitia_upload_dok", cfg.izinkanUploadDokumen === true);
+      setVal("ket_panitia_hero_judul", cfg.heroJudul || "");
+      setVal("ket_panitia_hero_lead", cfg.heroLead || "");
+      setVal("ket_panitia_periode", cfg.periode || "");
+      setVal("ket_panitia_judul", cfg.judulKegiatan || "");
+      setVal("ket_panitia_deskripsi", cfg.deskripsi || "");
+      setVal("ket_panitia_persyaratan", (cfg.persyaratan || []).join("\n"));
+      setVal("ket_panitia_pengumuman", cfg.infoPengumuman || "");
+      setVal("pub_panitia_terbit", cfg.pengumumanTerbit ? "true" : "false");
+      setVal("pub_panitia_tanggal", isoKeInputLokal(cfg.pengumumanTanggal));
+      setVal("pub_panitia_judul", cfg.pengumumanJudul || "");
+      setVal("pub_panitia_pesan", cfg.pengumumanPesan || "");
+      setChk("pub_panitia_tampil_kode", cfg.pengumumanTampilKode !== false);
+      setChk("sheets_panitia_aktif", cfg.sheetsSinkronAktif === true);
 
       draft.kegiatan = JSON.parse(JSON.stringify(cfg.kegiatan || []));
       draft.daftarSie = JSON.parse(JSON.stringify(cfg.daftarSie || []));
@@ -2294,11 +2872,27 @@
       renderAllLists();
 
       perbaruiBadgeStatusPanel("badge-status-kepanitiaan", cfg.aktif);
+      perbaruiBadgePublikasi("badge-pub-panitia", cfg.pengumumanTerbit === true);
+      renderStatSyncSheets("kepanitiaan", state.kepanitiaan, cfg.sheetsTerakhirSinkron);
       const badgeDraf = document.getElementById("badge-draf-ketentuan-panitia");
       if (badgeDraf) {
         badgeDraf.textContent = sumber === "supabase" ? "Tersimpan di Server" : (cfg.diperbaruiPada ? "Tersimpan Lokal" : "Kosong");
       }
       document.getElementById("panitia-dinamis-info-sql")?.classList.toggle("hidden", sumber === "supabase");
+    };
+
+    const simpanPanitiaConfig = async (pesanSukses) => {
+      const payload = bacaPayloadPanitia();
+      const res = await HimpalubiRekrutmen.simpanKonfigRekrutmen("kepanitiaan", payload);
+      isiForm(res.cfg, res.tersimpanServer ? "supabase" : "lokal");
+      toast(
+        res.tersimpanServer
+          ? (res.tanpaKolomTahap32
+            ? "Pengaturan dasar tersimpan. Jalankan migrasi tahap 32 untuk kolom jadwal/publikasi/Sheets."
+            : pesanSukses)
+          : "Pengaturan kepanitiaan disimpan lokal (jalankan migrasi tahap 31 & 32 untuk sinkron server).",
+        res.tersimpanServer && !res.tanpaKolomTahap32 ? "sukses" : "info"
+      );
     };
 
     const awal = await HimpalubiRekrutmen.muatKonfigRekrutmen("kepanitiaan");
@@ -2325,34 +2919,25 @@
       e.preventDefault();
       const btn = document.getElementById("btn-simpan-ketentuan-panitia");
       if (btn) btn.disabled = true;
-
-      const aktif = document.getElementById("ket_panitia_aktif").value === "true";
-      const payload = {
-        aktif,
-        pesanTutup: document.getElementById("ket_panitia_pesan_tutup").value.trim(),
-        heroJudul: document.getElementById("ket_panitia_hero_judul").value.trim(),
-        heroLead: document.getElementById("ket_panitia_hero_lead").value.trim(),
-        periode: document.getElementById("ket_panitia_periode").value.trim(),
-        judulKegiatan: document.getElementById("ket_panitia_judul").value.trim(),
-        deskripsi: document.getElementById("ket_panitia_deskripsi").value.trim(),
-        persyaratan: HimpalubiRekrutmen.pecahBarisBersih(document.getElementById("ket_panitia_persyaratan").value),
-        infoPengumuman: document.getElementById("ket_panitia_pengumuman").value.trim(),
-        kegiatan: draft.kegiatan,
-        daftarSie: draft.daftarSie,
-        mekanisme: draft.mekanisme,
-        formFields: draft.formFields,
-      };
-
-      const res = await HimpalubiRekrutmen.simpanKonfigRekrutmen("kepanitiaan", payload);
-      isiForm(res.cfg, res.tersimpanServer ? "supabase" : "lokal");
+      await simpanPanitiaConfig("Pengaturan kepanitiaan disimpan ke server Supabase.");
       if (btn) btn.disabled = false;
-      toast(
-        res.tersimpanServer
-          ? "Pengaturan kepanitiaan disimpan ke server Supabase."
-          : "Pengaturan kepanitiaan disimpan lokal (jalankan migrasi tahap 31 untuk sinkron server).",
-        res.tersimpanServer ? "sukses" : "info"
-      );
     });
+
+    document.getElementById("btn-simpan-pub-panitia")?.addEventListener("click", async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      await simpanPanitiaConfig("Pengaturan publikasi hasil kepanitiaan diperbarui.");
+      btn.disabled = false;
+    });
+    document.getElementById("btn-pratinjau-pub-panitia")?.addEventListener("click", () => {
+      bukaModalPratinjauPublikasi("kepanitiaan", state.kepanitiaan, bacaPayloadPanitia());
+    });
+    document.getElementById("btn-terbitkan-semua-panitia")?.addEventListener("click", () => terbitkanSemuaFinal("kepanitiaan"));
+    document.getElementById("sheets_panitia_aktif")?.addEventListener("change", () => {
+      void simpanPanitiaConfig("Status sinkronisasi Google Sheets kepanitiaan diperbarui.");
+    });
+    document.getElementById("btn-sheets-panitia-retry")?.addEventListener("click", () => panggilSyncSheets("kepanitiaan", "retry_failed"));
+    document.getElementById("btn-sheets-panitia-full")?.addEventListener("click", () => panggilSyncSheets("kepanitiaan", "full_sync"));
 
     document.getElementById("btn-reset-ketentuan-panitia")?.addEventListener("click", () => {
       HimpalubiRekrutmen.hapusKonfigDraf(HimpalubiRekrutmen.STORAGE_KEY_KONFIG_PANITIA);

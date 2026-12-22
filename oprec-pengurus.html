@@ -89,6 +89,10 @@
           <span class="material-symbols-outlined text-[18px]" aria-hidden="true">groups</span>
           <span>Pendaftaran Kepanitiaan</span>
         </a>
+        <a href="pengumuman-oprec.html" class="rekrutmen-switch__link">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">campaign</span>
+          <span>Pengumuman Hasil</span>
+        </a>
       </div>
     </div>
   </section>
@@ -220,6 +224,21 @@
             </div>
 
             <div class="rekrutmen-field rekrutmen-field--full">
+              <label for="oprec_alasan_memilih">Alasan Memilih Bidang <span class="rekrutmen-req" aria-hidden="true">*</span></label>
+              <textarea id="oprec_alasan_memilih" name="oprec_alasan_memilih" rows="3" required maxlength="1500" placeholder="Jelaskan alasan memilih bidang utama atau alternatif tersebut"></textarea>
+            </div>
+
+            <div class="rekrutmen-field rekrutmen-field--full">
+              <label for="oprec_motivasi">Motivasi Bergabung Menjadi Pengurus <span class="rekrutmen-req" aria-hidden="true">*</span></label>
+              <textarea id="oprec_motivasi" name="oprec_motivasi" rows="3" required maxlength="1500" placeholder="Tuliskan motivasi Anda bergabung dalam kepengurusan HIMPALUBI"></textarea>
+            </div>
+
+            <div class="rekrutmen-field rekrutmen-field--full">
+              <label for="oprec_kompetensi">Kompetensi atau Kemampuan yang Dimiliki</label>
+              <textarea id="oprec_kompetensi" name="oprec_kompetensi" rows="2" maxlength="1000" placeholder="Opsional (misalnya desain, penulisan, public speaking, administrasi, teknis acara)"></textarea>
+            </div>
+
+            <div class="rekrutmen-field rekrutmen-field--full">
               <label for="oprec_pengalaman">Pengalaman Organisasi atau Kepanitiaan</label>
               <textarea id="oprec_pengalaman" name="oprec_pengalaman" rows="3" maxlength="1500" placeholder="Opsional"></textarea>
             </div>
@@ -227,6 +246,12 @@
             <div class="rekrutmen-field rekrutmen-field--full">
               <label for="oprec_portofolio">Tautan Portofolio / CV Online (Opsional)</label>
               <input type="url" id="oprec_portofolio" name="oprec_portofolio" maxlength="300" placeholder="https://...">
+            </div>
+
+            <div id="oprec-dokumen-wrap" class="rekrutmen-field rekrutmen-field--full" hidden>
+              <label for="oprec_dokumen">Upload Dokumen Persyaratan (Opsional)</label>
+              <input type="file" id="oprec_dokumen" name="oprec_dokumen" accept=".pdf,image/jpeg,image/png,image/webp">
+              <span class="rekrutmen-hint">Format yang diterima: PDF, JPG, PNG, atau WebP (maksimal 5 MB). Berkas hanya dapat diakses oleh admin/tim seleksi.</span>
             </div>
 
             <div class="rekrutmen-field rekrutmen-field--full">
@@ -264,7 +289,7 @@
 <script src="js/himpalubi-helpers.js?v=1.8"></script>
 <script src="js/public.js?v=8.0"></script>
 <script src="js/components.js?v=6.4"></script>
-<script src="js/rekrutmen.js?v=3.0"></script>
+<script src="js/rekrutmen.js?v=3.2"></script>
 <script>
   HimpalubiRekrutmen.inisialisasiHalamanOprec();
 </script>

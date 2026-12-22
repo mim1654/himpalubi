@@ -1409,11 +1409,19 @@
                 <label for="filter-oprec-status" class="sr-only">Filter status seleksi</label>
                 <select id="filter-oprec-status" class="px-3 py-2 bg-surface-container-lowest rounded-xl border border-surface-container text-xs text-on-surface min-h-[44px]">
                   <option value="semua">Semua status</option>
+                  <option value="Belum Diseleksi">Belum Diseleksi</option>
                   <option value="Menunggu">Menunggu</option>
                   <option value="Lolos Administrasi">Lolos Administrasi</option>
                   <option value="Wawancara">Wawancara</option>
                   <option value="Diterima">Diterima</option>
+                  <option value="Cadangan">Cadangan</option>
+                  <option value="Tidak Diterima">Tidak Diterima</option>
                   <option value="Ditolak">Ditolak</option>
+                </select>
+                <label for="urut-oprec" class="sr-only">Urutkan waktu pendaftaran</label>
+                <select id="urut-oprec" class="px-3 py-2 bg-surface-container-lowest rounded-xl border border-surface-container text-xs text-on-surface min-h-[44px]">
+                  <option value="terbaru">Terbaru</option>
+                  <option value="terlama">Terlama</option>
                 </select>
               </div>
             </div>
@@ -1422,11 +1430,11 @@
               <table class="w-full text-left border-collapse text-sm">
                 <thead>
                   <tr class="bg-surface-container-low border-b border-surface-container text-[11px] font-semibold text-secondary uppercase tracking-wider">
-                    <th scope="col" class="py-3 px-4">Nama &amp; Referensi</th>
-                    <th scope="col" class="py-3 px-4">Bidang Dilamar</th>
-                    <th scope="col" class="py-3 px-4">Periode</th>
-                    <th scope="col" class="py-3 px-4">Tahapan</th>
-                    <th scope="col" class="py-3 px-4">Status Seleksi</th>
+                    <th scope="col" class="py-3 px-4">Nama &amp; Kode</th>
+                    <th scope="col" class="py-3 px-4">Pilihan Awal</th>
+                    <th scope="col" class="py-3 px-4">Penempatan Akhir</th>
+                    <th scope="col" class="py-3 px-4">Status &amp; Publikasi</th>
+                    <th scope="col" class="py-3 px-4">Sync Sheets</th>
                     <th scope="col" class="py-3 px-4 text-right">Aksi</th>
                   </tr>
                 </thead>
@@ -1498,17 +1506,39 @@
             </div>
 
             <form id="form-ketentuan-oprec" class="space-y-6">
-              <div class="p-4 rounded-xl bg-surface border border-surface-container grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label for="ket_oprec_aktif" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Status Pelaksanaan OPREC Pengurus</label>
-                  <select id="ket_oprec_aktif" class="w-full px-4 py-2.5 bg-surface-container-lowest rounded-xl border border-surface-container text-sm text-on-surface min-h-[44px]">
-                    <option value="false">Nonaktif (Tutup Pendaftaran &amp; Sembunyikan Formulir)</option>
-                    <option value="true">Aktif (Buka Pendaftaran OPREC Pengurus)</option>
-                  </select>
+              <div class="p-4 rounded-xl bg-surface border border-surface-container space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label for="ket_oprec_aktif" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Status Pelaksanaan OPREC Pengurus</label>
+                    <select id="ket_oprec_aktif" class="w-full px-4 py-2.5 bg-surface-container-lowest rounded-xl border border-surface-container text-sm text-on-surface min-h-[44px]">
+                      <option value="false">Nonaktif (Tutup Pendaftaran &amp; Sembunyikan Formulir)</option>
+                      <option value="true">Aktif (Buka Pendaftaran OPREC Pengurus)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label for="ket_oprec_pesan_tutup" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Pesan Saat OPREC Nonaktif</label>
+                    <input type="text" id="ket_oprec_pesan_tutup" class="w-full px-4 py-2.5 bg-surface-container-lowest rounded-xl border border-surface-container text-sm text-on-surface min-h-[44px]" maxlength="500" placeholder="Pendaftaran OPREC Pengurus saat ini belum dibuka.">
+                  </div>
                 </div>
-                <div>
-                  <label for="ket_oprec_pesan_tutup" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Pesan Saat OPREC Nonaktif</label>
-                  <input type="text" id="ket_oprec_pesan_tutup" class="w-full px-4 py-2.5 bg-surface-container-lowest rounded-xl border border-surface-container text-sm text-on-surface min-h-[44px]" maxlength="500" placeholder="Pendaftaran OPREC Pengurus saat ini belum dibuka.">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-surface-container/70">
+                  <div>
+                    <label for="ket_oprec_buka" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Tanggal Pembukaan (Opsional)</label>
+                    <input type="datetime-local" id="ket_oprec_buka" class="w-full px-4 py-2.5 bg-surface-container-lowest rounded-xl border border-surface-container text-sm text-on-surface min-h-[44px]">
+                  </div>
+                  <div>
+                    <label for="ket_oprec_tutup" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Tanggal Penutupan (Opsional)</label>
+                    <input type="datetime-local" id="ket_oprec_tutup" class="w-full px-4 py-2.5 bg-surface-container-lowest rounded-xl border border-surface-container text-sm text-on-surface min-h-[44px]">
+                  </div>
+                </div>
+                <div class="flex flex-wrap gap-6 pt-1 text-xs font-medium text-on-surface">
+                  <label class="inline-flex items-center gap-2 cursor-pointer min-h-[44px]">
+                    <input type="checkbox" id="ket_oprec_cegah_duplikat" checked class="w-4 h-4 accent-primary">
+                    <span>Cegah pendaftaran ganda (NIM sama dalam periode sama)</span>
+                  </label>
+                  <label class="inline-flex items-center gap-2 cursor-pointer min-h-[44px]">
+                    <input type="checkbox" id="ket_oprec_upload_dok" class="w-4 h-4 accent-primary">
+                    <span>Aktifkan upload dokumen persyaratan opsional</span>
+                  </label>
                 </div>
               </div>
 
@@ -1629,9 +1659,99 @@
             </form>
           </div>
 
+          <!-- Panel Publikasi Hasil Seleksi OPREC Pengurus -->
+          <div class="bg-surface-container-lowest rounded-2xl p-6 border border-surface-container shadow-sm space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-surface-container">
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h2 class="text-lg font-bold text-on-surface tracking-tight">Publikasi Hasil Seleksi OPREC Pengurus</h2>
+                  <span id="badge-pub-oprec" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-surface-container text-secondary">Draft</span>
+                </div>
+                <p class="text-xs text-secondary mt-1">Hasil hanya tampil di halaman pengumuman publik setelah Anda menerbitkan pengumuman dan menetapkan status baris menjadi Terbit. NIM, kontak, jawaban, dan catatan internal tidak pernah ditampilkan.</p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" id="btn-pratinjau-pub-oprec" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-surface-container-low hover:bg-surface-container border border-surface-container text-xs font-semibold text-on-surface min-h-[44px] cursor-pointer">
+                  <span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">preview</span>
+                  <span>Pratinjau</span>
+                </button>
+                <a href="../pengumuman-oprec.html?jenis=oprec" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-surface-container-low hover:bg-surface-container border border-surface-container text-xs font-semibold text-on-surface min-h-[44px]">
+                  <span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">open_in_new</span>
+                  <span>Halaman Publik</span>
+                </a>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label for="pub_oprec_terbit" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Status Publikasi</label>
+                <select id="pub_oprec_terbit" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface min-h-[44px]">
+                  <option value="false">Draft / Disembunyikan dari Publik</option>
+                  <option value="true">Publikasikan Hasil ke Website</option>
+                </select>
+              </div>
+              <div>
+                <label for="pub_oprec_tanggal" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Tanggal &amp; Waktu Pengumuman (Opsional)</label>
+                <input type="datetime-local" id="pub_oprec_tanggal" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface min-h-[44px]">
+              </div>
+              <div>
+                <label for="pub_oprec_judul" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Judul Pengumuman</label>
+                <input type="text" id="pub_oprec_judul" maxlength="160" placeholder="Pengumuman Hasil OPREC Pengurus HIMPALUBI" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface min-h-[44px]">
+              </div>
+              <div class="flex items-end pb-1">
+                <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-medium text-on-surface min-h-[44px]">
+                  <input type="checkbox" id="pub_oprec_tampil_kode" checked class="w-4 h-4 accent-primary">
+                  <span>Tampilkan Kode Pendaftaran di halaman pengumuman</span>
+                </label>
+              </div>
+              <div class="md:col-span-2">
+                <label for="pub_oprec_pesan" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Pesan Pengantar Pengumuman</label>
+                <textarea id="pub_oprec_pesan" rows="2" maxlength="1200" placeholder="Tulis arahan tindak lanjut bagi peserta yang diterima/cadangan..." class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface"></textarea>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 pt-1">
+              <button type="button" id="btn-simpan-pub-oprec" class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-primary hover:bg-primary-container text-on-primary text-xs font-semibold min-h-[44px] cursor-pointer">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">publish</span>
+                <span>Simpan Pengaturan Publikasi</span>
+              </button>
+              <button type="button" id="btn-terbitkan-semua-oprec" class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-surface-container-low hover:bg-surface-container border border-surface-container text-xs font-semibold text-on-surface min-h-[44px] cursor-pointer">
+                <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">done_all</span>
+                <span>Terbitkan Semua Keputusan Final</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Panel Integrasi Google Sheets OPREC Pengurus -->
+          <div class="bg-surface-container-lowest rounded-2xl p-6 border border-surface-container shadow-sm space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-surface-container">
+              <div>
+                <h2 class="text-lg font-bold text-on-surface tracking-tight">Sinkronisasi Google Sheets (OPREC Pengurus)</h2>
+                <p class="text-xs text-secondary mt-1">Berjalan aman melalui Supabase Edge Function <code>sync-google-sheets</code>. Kredensial Google tidak pernah disimpan di frontend. Baris dicocokkan berdasarkan Kode Referensi tanpa duplikat.</p>
+              </div>
+              <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-on-surface min-h-[44px] shrink-0">
+                <input type="checkbox" id="sheets_oprec_aktif" class="w-4 h-4 accent-primary">
+                <span>Aktifkan Sync Otomatis</span>
+              </label>
+            </div>
+            <div id="sheets-oprec-stats" class="grid grid-cols-3 gap-3 text-center text-xs">
+              <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200"><strong id="sheets-oprec-ok" class="block text-lg text-emerald-800">0</strong><span class="text-emerald-700">Tersinkron</span></div>
+              <div class="p-3 rounded-xl bg-surface border border-surface-container"><strong id="sheets-oprec-wait" class="block text-lg text-on-surface">0</strong><span class="text-secondary">Menunggu</span></div>
+              <div class="p-3 rounded-xl bg-rose-50 border border-rose-200"><strong id="sheets-oprec-fail" class="block text-lg text-error">0</strong><span class="text-error">Gagal</span></div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="btn-sheets-oprec-retry" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-surface-container-low hover:bg-surface-container border border-surface-container text-xs font-semibold text-on-surface min-h-[44px] cursor-pointer">
+                <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">sync_problem</span>
+                <span>Sinkronkan Ulang yang Gagal</span>
+              </button>
+              <button type="button" id="btn-sheets-oprec-full" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-primary hover:bg-primary-container text-on-primary text-xs font-semibold min-h-[44px] cursor-pointer">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">sync</span>
+                <span>Sinkronisasi Penuh</span>
+              </button>
+              <span id="sheets-oprec-last" class="text-[11px] text-secondary ml-auto"></span>
+            </div>
+          </div>
+
           <div class="bg-surface-container-lowest rounded-2xl p-6 border border-surface-container shadow-sm">
-            <h3 class="text-sm font-bold text-on-surface">Tautan 3 Halaman Pendaftaran Publik</h3>
-            <p class="text-xs text-secondary mt-0.5 mb-4">Buka masing-masing halaman pendaftaran website di tab baru untuk meninjau tampilan pengunjung.</p>
+            <h3 class="text-sm font-bold text-on-surface">Tautan Halaman Pendaftaran &amp; Pengumuman</h3>
+            <p class="text-xs text-secondary mt-0.5 mb-4">Buka masing-masing halaman publik website di tab baru untuk meninjau tampilan pengunjung.</p>
             <div class="admin-jalur-grid">
               <a href="../pendaftaran.html" target="_blank" rel="noopener noreferrer" class="admin-jalur-link">
                 <div><strong>Anggota Baru</strong><span>pendaftaran.html</span></div>
@@ -1643,6 +1763,10 @@
               </a>
               <a href="../pendaftaran-kepanitiaan.html" target="_blank" rel="noopener noreferrer" class="admin-jalur-link">
                 <div><strong>Pendaftaran Kepanitiaan</strong><span>pendaftaran-kepanitiaan.html</span></div>
+                <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">open_in_new</span>
+              </a>
+              <a href="../pengumuman-oprec.html" target="_blank" rel="noopener noreferrer" class="admin-jalur-link">
+                <div><strong>Pengumuman Hasil</strong><span>pengumuman-oprec.html</span></div>
                 <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">open_in_new</span>
               </a>
             </div>
@@ -1739,10 +1863,18 @@
                 <label for="filter-panitia-status" class="sr-only">Filter status</label>
                 <select id="filter-panitia-status" class="px-3 py-2 bg-surface-container-lowest rounded-xl border border-surface-container text-xs text-on-surface min-h-[44px]">
                   <option value="semua">Semua status</option>
+                  <option value="Belum Diseleksi">Belum Diseleksi</option>
                   <option value="Menunggu">Menunggu</option>
                   <option value="Dipertimbangkan">Dipertimbangkan</option>
                   <option value="Diterima">Diterima</option>
+                  <option value="Cadangan">Cadangan</option>
+                  <option value="Tidak Diterima">Tidak Diterima</option>
                   <option value="Ditolak">Ditolak</option>
+                </select>
+                <label for="urut-kepanitiaan" class="sr-only">Urutkan waktu pendaftaran</label>
+                <select id="urut-kepanitiaan" class="px-3 py-2 bg-surface-container-lowest rounded-xl border border-surface-container text-xs text-on-surface min-h-[44px]">
+                  <option value="terbaru">Terbaru</option>
+                  <option value="terlama">Terlama</option>
                 </select>
               </div>
             </div>
@@ -1751,11 +1883,11 @@
               <table class="w-full text-left border-collapse text-sm">
                 <thead>
                   <tr class="bg-surface-container-low border-b border-surface-container text-[11px] font-semibold text-secondary uppercase tracking-wider">
-                    <th scope="col" class="py-3 px-4">Nama &amp; Referensi</th>
-                    <th scope="col" class="py-3 px-4">Kegiatan &amp; Periode</th>
-                    <th scope="col" class="py-3 px-4">Sie Dipilih</th>
-                    <th scope="col" class="py-3 px-4">Tanggal Daftar</th>
-                    <th scope="col" class="py-3 px-4">Status</th>
+                    <th scope="col" class="py-3 px-4">Nama &amp; Kode</th>
+                    <th scope="col" class="py-3 px-4">Kegiatan &amp; Pilihan Awal</th>
+                    <th scope="col" class="py-3 px-4">Penempatan Akhir (Sie)</th>
+                    <th scope="col" class="py-3 px-4">Status &amp; Publikasi</th>
+                    <th scope="col" class="py-3 px-4">Sync Sheets</th>
                     <th scope="col" class="py-3 px-4 text-right">Aksi</th>
                   </tr>
                 </thead>
@@ -1790,17 +1922,39 @@
             </div>
 
             <form id="form-ketentuan-kepanitiaan" class="space-y-6">
-              <div class="p-4 rounded-xl bg-surface border border-surface-container grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label for="ket_panitia_aktif" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Status Pelaksanaan Pendaftaran Kepanitiaan</label>
-                  <select id="ket_panitia_aktif" class="w-full px-4 py-2.5 bg-surface-container-lowest rounded-xl border border-surface-container text-sm text-on-surface min-h-[44px]">
-                    <option value="false">Nonaktif (Tutup Pendaftaran &amp; Sembunyikan Formulir)</option>
-                    <option value="true">Aktif (Buka Pendaftaran Kepanitiaan)</option>
-                  </select>
+              <div class="p-4 rounded-xl bg-surface border border-surface-container space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label for="ket_panitia_aktif" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Status Pelaksanaan Pendaftaran Kepanitiaan</label>
+                    <select id="ket_panitia_aktif" class="w-full px-4 py-2.5 bg-surface-container-lowest rounded-xl border border-surface-container text-sm text-on-surface min-h-[44px]">
+                      <option value="false">Nonaktif (Tutup Pendaftaran &amp; Sembunyikan Formulir)</option>
+                      <option value="true">Aktif (Buka Pendaftaran Kepanitiaan)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label for="ket_panitia_pesan_tutup" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Pesan Saat Kepanitiaan Nonaktif</label>
+                    <input type="text" id="ket_panitia_pesan_tutup" class="w-full px-4 py-2.5 bg-surface-container-lowest rounded-xl border border-surface-container text-sm text-on-surface min-h-[44px]" maxlength="500" placeholder="Pendaftaran kepanitiaan saat ini belum dibuka.">
+                  </div>
                 </div>
-                <div>
-                  <label for="ket_panitia_pesan_tutup" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Pesan Saat Kepanitiaan Nonaktif</label>
-                  <input type="text" id="ket_panitia_pesan_tutup" class="w-full px-4 py-2.5 bg-surface-container-lowest rounded-xl border border-surface-container text-sm text-on-surface min-h-[44px]" maxlength="500" placeholder="Pendaftaran kepanitiaan saat ini belum dibuka.">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-surface-container/70">
+                  <div>
+                    <label for="ket_panitia_buka" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Tanggal Pembukaan (Opsional)</label>
+                    <input type="datetime-local" id="ket_panitia_buka" class="w-full px-4 py-2.5 bg-surface-container-lowest rounded-xl border border-surface-container text-sm text-on-surface min-h-[44px]">
+                  </div>
+                  <div>
+                    <label for="ket_panitia_tutup" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Tanggal Penutupan (Opsional)</label>
+                    <input type="datetime-local" id="ket_panitia_tutup" class="w-full px-4 py-2.5 bg-surface-container-lowest rounded-xl border border-surface-container text-sm text-on-surface min-h-[44px]">
+                  </div>
+                </div>
+                <div class="flex flex-wrap gap-6 pt-1 text-xs font-medium text-on-surface">
+                  <label class="inline-flex items-center gap-2 cursor-pointer min-h-[44px]">
+                    <input type="checkbox" id="ket_panitia_cegah_duplikat" checked class="w-4 h-4 accent-primary">
+                    <span>Cegah pendaftaran ganda (NIM sama pada kegiatan sama)</span>
+                  </label>
+                  <label class="inline-flex items-center gap-2 cursor-pointer min-h-[44px]">
+                    <input type="checkbox" id="ket_panitia_upload_dok" class="w-4 h-4 accent-primary">
+                    <span>Aktifkan upload dokumen persyaratan opsional</span>
+                  </label>
                 </div>
               </div>
 
@@ -1909,6 +2063,96 @@
                 </button>
               </div>
             </form>
+          </div>
+
+          <!-- Panel Publikasi Hasil Seleksi Kepanitiaan -->
+          <div class="bg-surface-container-lowest rounded-2xl p-6 border border-surface-container shadow-sm space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-surface-container">
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h2 class="text-lg font-bold text-on-surface tracking-tight">Publikasi Hasil Seleksi Kepanitiaan</h2>
+                  <span id="badge-pub-panitia" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-surface-container text-secondary">Draft</span>
+                </div>
+                <p class="text-xs text-secondary mt-1">Hasil hanya tampil di halaman pengumuman publik setelah Anda menerbitkan pengumuman dan menetapkan status baris menjadi Terbit. NIM, kontak, jawaban, dan catatan internal tidak pernah ditampilkan.</p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" id="btn-pratinjau-pub-panitia" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-surface-container-low hover:bg-surface-container border border-surface-container text-xs font-semibold text-on-surface min-h-[44px] cursor-pointer">
+                  <span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">preview</span>
+                  <span>Pratinjau</span>
+                </button>
+                <a href="../pengumuman-oprec.html?jenis=kepanitiaan" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-surface-container-low hover:bg-surface-container border border-surface-container text-xs font-semibold text-on-surface min-h-[44px]">
+                  <span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">open_in_new</span>
+                  <span>Halaman Publik</span>
+                </a>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label for="pub_panitia_terbit" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Status Publikasi</label>
+                <select id="pub_panitia_terbit" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface min-h-[44px]">
+                  <option value="false">Draft / Disembunyikan dari Publik</option>
+                  <option value="true">Publikasikan Hasil ke Website</option>
+                </select>
+              </div>
+              <div>
+                <label for="pub_panitia_tanggal" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Tanggal &amp; Waktu Pengumuman (Opsional)</label>
+                <input type="datetime-local" id="pub_panitia_tanggal" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface min-h-[44px]">
+              </div>
+              <div>
+                <label for="pub_panitia_judul" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Judul Pengumuman</label>
+                <input type="text" id="pub_panitia_judul" maxlength="160" placeholder="Pengumuman Hasil Kepanitiaan HIMPALUBI" class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface min-h-[44px]">
+              </div>
+              <div class="flex items-end pb-1">
+                <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-medium text-on-surface min-h-[44px]">
+                  <input type="checkbox" id="pub_panitia_tampil_kode" checked class="w-4 h-4 accent-primary">
+                  <span>Tampilkan Kode Pendaftaran di halaman pengumuman</span>
+                </label>
+              </div>
+              <div class="md:col-span-2">
+                <label for="pub_panitia_pesan" class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">Pesan Pengantar Pengumuman</label>
+                <textarea id="pub_panitia_pesan" rows="2" maxlength="1200" placeholder="Tulis arahan rapat perdana atau informasi lanjut bagi peserta yang diterima..." class="w-full px-4 py-2.5 bg-surface rounded-xl border border-surface-container text-sm text-on-surface"></textarea>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 pt-1">
+              <button type="button" id="btn-simpan-pub-panitia" class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-primary hover:bg-primary-container text-on-primary text-xs font-semibold min-h-[44px] cursor-pointer">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">publish</span>
+                <span>Simpan Pengaturan Publikasi</span>
+              </button>
+              <button type="button" id="btn-terbitkan-semua-panitia" class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-surface-container-low hover:bg-surface-container border border-surface-container text-xs font-semibold text-on-surface min-h-[44px] cursor-pointer">
+                <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">done_all</span>
+                <span>Terbitkan Semua Keputusan Final</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Panel Integrasi Google Sheets Kepanitiaan -->
+          <div class="bg-surface-container-lowest rounded-2xl p-6 border border-surface-container shadow-sm space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-surface-container">
+              <div>
+                <h2 class="text-lg font-bold text-on-surface tracking-tight">Sinkronisasi Google Sheets (Kepanitiaan)</h2>
+                <p class="text-xs text-secondary mt-1">Berjalan aman melalui Supabase Edge Function <code>sync-google-sheets</code>. Kredensial Google tidak pernah disimpan di frontend. Baris dicocokkan berdasarkan Kode Referensi tanpa duplikat.</p>
+              </div>
+              <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-on-surface min-h-[44px] shrink-0">
+                <input type="checkbox" id="sheets_panitia_aktif" class="w-4 h-4 accent-primary">
+                <span>Aktifkan Sync Otomatis</span>
+              </label>
+            </div>
+            <div id="sheets-panitia-stats" class="grid grid-cols-3 gap-3 text-center text-xs">
+              <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200"><strong id="sheets-panitia-ok" class="block text-lg text-emerald-800">0</strong><span class="text-emerald-700">Tersinkron</span></div>
+              <div class="p-3 rounded-xl bg-surface border border-surface-container"><strong id="sheets-panitia-wait" class="block text-lg text-on-surface">0</strong><span class="text-secondary">Menunggu</span></div>
+              <div class="p-3 rounded-xl bg-rose-50 border border-rose-200"><strong id="sheets-panitia-fail" class="block text-lg text-error">0</strong><span class="text-error">Gagal</span></div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="btn-sheets-panitia-retry" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-surface-container-low hover:bg-surface-container border border-surface-container text-xs font-semibold text-on-surface min-h-[44px] cursor-pointer">
+                <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">sync_problem</span>
+                <span>Sinkronkan Ulang yang Gagal</span>
+              </button>
+              <button type="button" id="btn-sheets-panitia-full" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-primary hover:bg-primary-container text-on-primary text-xs font-semibold min-h-[44px] cursor-pointer">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">sync</span>
+                <span>Sinkronisasi Penuh</span>
+              </button>
+              <span id="sheets-panitia-last" class="text-[11px] text-secondary ml-auto"></span>
+            </div>
           </div>
         </div>
       </section>
@@ -2624,8 +2868,8 @@
   <script src="../js/public.js?v=8.0"></script>
   <script src="../js/admin-export.js?v=1.0"></script>
   <script src="../js/admin.js?v=9.0"></script>
-  <script src="../js/rekrutmen.js?v=3.0"></script>
-  <script src="../js/admin-rekrutmen.js?v=3.0"></script>
+  <script src="../js/rekrutmen.js?v=3.2"></script>
+  <script src="../js/admin-rekrutmen.js?v=3.2"></script>
   <script>
     (async () => {
       try { pasangToolbarTebalSemua(); } catch (e) { console.error(e); }

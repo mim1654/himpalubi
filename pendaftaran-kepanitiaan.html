@@ -89,6 +89,10 @@
           <span class="material-symbols-outlined text-[18px]" aria-hidden="true">groups</span>
           <span>Pendaftaran Kepanitiaan</span>
         </a>
+        <a href="pengumuman-oprec.html?jenis=kepanitiaan" class="rekrutmen-switch__link">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">campaign</span>
+          <span>Pengumuman Hasil</span>
+        </a>
       </div>
     </div>
   </section>
@@ -245,13 +249,24 @@
             </div>
 
             <div class="rekrutmen-field rekrutmen-field--full">
+              <label for="panitia_alasan_memilih">Alasan Memilih Sie <span class="rekrutmen-req" aria-hidden="true">*</span></label>
+              <textarea id="panitia_alasan_memilih" name="panitia_alasan_memilih" rows="3" required maxlength="1500" placeholder="Jelaskan alasan memilih sie utama atau cadangan"></textarea>
+            </div>
+
+            <div class="rekrutmen-field rekrutmen-field--full">
               <label for="panitia_pengalaman">Pengalaman Kepanitiaan Sebelumnya (Opsional)</label>
               <textarea id="panitia_pengalaman" name="panitia_pengalaman" rows="3" maxlength="1500" placeholder="Opsional"></textarea>
             </div>
 
             <div class="rekrutmen-field rekrutmen-field--full">
-              <label for="panitia_motivasi">Motivasi &amp; Alasan Memilih Sie <span class="rekrutmen-req" aria-hidden="true">*</span></label>
-              <textarea id="panitia_motivasi" name="panitia_motivasi" rows="4" required maxlength="2000" placeholder="Tuliskan alasan memilih kegiatan dan sie ini"></textarea>
+              <label for="panitia_motivasi">Motivasi Mengikuti Kegiatan <span class="rekrutmen-req" aria-hidden="true">*</span></label>
+              <textarea id="panitia_motivasi" name="panitia_motivasi" rows="4" required maxlength="2000" placeholder="Tuliskan motivasi Anda bergabung dalam kepanitiaan kegiatan ini"></textarea>
+            </div>
+
+            <div id="panitia-dokumen-wrap" class="rekrutmen-field rekrutmen-field--full" hidden>
+              <label for="panitia_dokumen">Upload Dokumen Persyaratan (Opsional)</label>
+              <input type="file" id="panitia_dokumen" name="panitia_dokumen" accept=".pdf,image/jpeg,image/png,image/webp">
+              <span class="rekrutmen-hint">Format yang diterima: PDF, JPG, PNG, atau WebP (maksimal 5 MB). Berkas hanya dapat diakses oleh admin/koordinator kegiatan.</span>
             </div>
 
             <div id="panitia-fields-dinamis" class="rekrutmen-form-grid rekrutmen-field--full"></div>
@@ -284,7 +299,7 @@
 <script src="js/himpalubi-helpers.js?v=1.8"></script>
 <script src="js/public.js?v=8.0"></script>
 <script src="js/components.js?v=6.4"></script>
-<script src="js/rekrutmen.js?v=3.0"></script>
+<script src="js/rekrutmen.js?v=3.2"></script>
 <script>
   HimpalubiRekrutmen.inisialisasiHalamanKepanitiaan();
 </script>

@@ -165,3 +165,45 @@ test("migrasi SQL tahap 30 non-destruktif, menjaga RLS admin, audit log, dan buc
   assert.match(sql, /'dokumen_rekrutmen'/);
   assert.match(sql, /public\s*=\s*false/i);
 });
+
+test("urutkanPendaftar, hitungStatSyncSheets, apakahStatusFinalPublik, dan kolom ekspor tahap 32 bekerja akurat", () => {
+  const sample = [
+    { id: "1", created_at: "2026-12-01T08:00:00Z", sheets_sync_status: "synced", status: "Diterima" },
+    { id: "2", created_at: "2026-12-05T08:00:00Z", sheets_sync_status: "failed", status: "Cadangan" },
+    { id: "3", created_at: "2026-12-03T08:00:00Z", sheets_sync_status: "pending", status: "Menunggu" },
+  ];
+  assert.deepEqual(Rekrutmen.urutkanPendaftar(sample, "terbaru").map((r) => r.id), ["2", "3", "1"]);
+  assert.deepEqual(Rekrutmen.urutkanPendaftar(sample, "terlama").map((r) => r.id), ["1", "3", "2"]);
+  assert.deepEqual(Rekrutmen.hitungStatSyncSheets(sample), { ok: 1, wait: 1, fail: 1, total: 3 });
+
+  assert.equal(Rekrutmen.apakahStatusFinalPublik("Diterima"), true);
+  assert.equal(Rekrutmen.apakahStatusFinalPublik("Cadangan"), true);
+  assert.equal(Rekrutmen.apakahStatusFinalPublik("Tidak Diterima"), true);
+  assert.equal(Rekrutmen.apakahStatusFinalPublik("Belum Diseleksi"), false);
+
+  const exO = Rekrutmen.susunBarisEksporOprec([{
+    id: "o1",
+    bidang_utama: "IT",
+    penempatan_akhir: "Public Relation",
+    jabatan_penempatan: "Anggota",
+    publikasi_status: "terbit",
+    sheets_sync_status: "synced",
+    alasan_memilih: "Minat komunikasi",
+  }]);
+  assert.equal(exO[0]["Penempatan Akhir"], "Public Relation");
+  assert.equal(exO[0]["Status Publikasi"], "Terbit");
+  assert.equal(exO[0]["Status Sync Sheets"], "synced");
+  assert.equal(exO[0]["Alasan Memilih"], "Minat komunikasi");
+
+  const exK = Rekrutmen.susunBarisEksporKepanitiaan([{
+    id: "k1",
+    divisi_utama: "Sie Acara",
+    penempatan_akhir: "Sie Humas",
+    publikasi_status: "draft",
+    sheets_sync_status: "failed",
+  }]);
+  assert.equal(exK[0]["Penempatan Akhir (Sie)"], "Sie Humas");
+  assert.equal(exK[0]["Status Publikasi"], "Draft");
+  assert.equal(exK[0]["Status Sync Sheets"], "failed");
+});
+

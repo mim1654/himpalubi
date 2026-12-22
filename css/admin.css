@@ -1677,4 +1677,8 @@ a.admin-reg-kpi:hover {
   color: var(--adm-on-primary);
 }
 
-
+.admin-modal-card {
+  max-height: 90vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}

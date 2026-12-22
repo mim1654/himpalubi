@@ -188,3 +188,96 @@ test("kontrak navigasi 3 jalur pendaftaran, istilah Sie pada kepanitiaan, dan mi
   assert.match(sql31, /alter table public\.pendaftaran_kepanitiaan\s+add column if not exists jawaban_tambahan jsonb/i);
   assert.doesNotMatch(sql31, /alter table public\.pendaftaran\b/i);
 });
+
+test("cekStatusJadwalRekrutmen memvalidasi status nonaktif, belum dibuka, dibuka, dan ditutup", () => {
+  const buka = "2026-12-20T08:00:00.000Z";
+  const tutup = "2026-12-25T16:00:00.000Z";
+  assert.equal(rekrutmen.cekStatusJadwalRekrutmen({ aktif: false, tanggalBuka: buka, tanggalTutup: tutup }, Date.parse("2026-12-21T00:00:00.000Z")).status, "nonaktif");
+  assert.equal(rekrutmen.cekStatusJadwalRekrutmen({ aktif: true, tanggalBuka: buka, tanggalTutup: tutup }, Date.parse("2026-12-19T00:00:00.000Z")).status, "belum_dibuka");
+  assert.equal(rekrutmen.cekStatusJadwalRekrutmen({ aktif: true, tanggalBuka: buka, tanggalTutup: tutup }, Date.parse("2026-12-21T00:00:00.000Z")).bolehDaftar, true);
+  assert.equal(rekrutmen.cekStatusJadwalRekrutmen({ aktif: true, tanggalBuka: buka, tanggalTutup: tutup }, Date.parse("2026-12-26T00:00:00.000Z")).status, "ditutup");
+});
+
+test("validasiMetadataDokumenRekrutmen menerima PDF/JPG/PNG/WebP <= 5 MB dan menolak tipe/ukuran lain", () => {
+  assert.equal(rekrutmen.validasiMetadataDokumenRekrutmen(null).valid, true);
+  assert.equal(rekrutmen.validasiMetadataDokumenRekrutmen({ type: "application/pdf", size: 1024 }).valid, true);
+  assert.equal(rekrutmen.validasiMetadataDokumenRekrutmen({ type: "image/webp", size: 5000 }).valid, true);
+  assert.equal(rekrutmen.validasiMetadataDokumenRekrutmen({ type: "text/html", size: 100 }).valid, false);
+  assert.equal(rekrutmen.validasiMetadataDokumenRekrutmen({ type: "application/pdf", size: 6 * 1024 * 1024 }).valid, false);
+});
+
+test("pengumuman-oprec hanya mengeluarkan field non-PII dan menyembunyikan penempatan jika belum Diterima", () => {
+  const pengumuman = require(path.join(ROOT, "js/pengumuman-oprec.js"));
+  const diterima = pengumuman.normalisasiBarisPengumuman({
+    kode_referensi: "OPR-2026-001",
+    nama: "Nadia Putri",
+    nim: "231F10999",
+    email: "nadia@unipar.ac.id",
+    no_wa: "081234567890",
+    bidang_utama: "LITBANG",
+    nilai_seleksi: 92,
+    catatan_internal: "Rahasia admin",
+    status: "Diterima",
+    penempatan_akhir: "Public Relation",
+    jabatan_penempatan: "Anggota",
+  }, true);
+  assert.equal(diterima.status_hasil, "Diterima");
+  assert.equal(diterima.penempatan_akhir, "Public Relation");
+  assert.equal(diterima.jabatan_penempatan, "Anggota");
+  assert.ok(!("nim" in diterima));
+  assert.ok(!("email" in diterima));
+  assert.ok(!("no_wa" in diterima));
+  assert.ok(!("bidang_utama" in diterima));
+  assert.ok(!("nilai_seleksi" in diterima));
+  assert.ok(!("catatan_internal" in diterima));
+
+  const cadangan = pengumuman.normalisasiBarisPengumuman({
+    kode_referensi: "OPR-2026-002",
+    nama: "Bima Sakti",
+    status: "Cadangan",
+    penempatan_akhir: "IT",
+    jabatan_penempatan: "Anggota",
+  }, false);
+  assert.equal(cadangan.kode_referensi, null);
+  assert.equal(cadangan.penempatan_akhir, null);
+  assert.equal(cadangan.jabatan_penempatan, null);
+
+  const ditolak = pengumuman.normalisasiBarisPengumuman({ nama: "Roni", status: "Ditolak", penempatan_akhir: "BPH" }, true);
+  assert.equal(ditolak.status_hasil, "Tidak Diterima");
+  assert.equal(ditolak.penempatan_akhir, null);
+  assert.equal(pengumuman.normalisasiBarisPengumuman({ nama: "Draft", status: "Menunggu" }, true), null);
+
+  assert.equal(pengumuman.filterLokalHasilPengumuman([diterima, cadangan], { kata: "OPR-2026-001" }).length, 1);
+  assert.equal(pengumuman.filterLokalHasilPengumuman([diterima, cadangan], { status: "Cadangan" }).length, 1);
+});
+
+test("kontrak keamanan tahap 32: RPC aman, migrasi non-destruktif, dan edge function Google Sheets bebas kredensial di frontend", () => {
+  const sql32 = fs.readFileSync(path.join(ROOT, "sql/migrasi_tahap32_oprec_terintegrasi.sql"), "utf8");
+  const edgeFn = fs.readFileSync(path.join(ROOT, "supabase/functions/sync-google-sheets/index.ts"), "utf8");
+  const pubHtml = fs.readFileSync(path.join(ROOT, "pengumuman-oprec.html"), "utf8");
+  const pubJs = fs.readFileSync(path.join(ROOT, "js/pengumuman-oprec.js"), "utf8");
+  const oprecJs = fs.readFileSync(path.join(ROOT, "js/rekrutmen.js"), "utf8");
+  const adminJs = fs.readFileSync(path.join(ROOT, "js/admin-rekrutmen.js"), "utf8");
+
+  assert.doesNotMatch(sql32, /drop\s+table/i);
+  assert.doesNotMatch(sql32, /truncate\s+/i);
+  assert.doesNotMatch(sql32, /alter table public\.pendaftaran\b/i);
+  assert.match(sql32, /create or replace function public\.info_publikasi_oprec/i);
+  assert.match(sql32, /create or replace function public\.cari_hasil_oprec/i);
+  assert.match(sql32, /security definer/i);
+  assert.match(sql32, /set search_path = public/i);
+
+  assert.match(pubHtml, /id="daftar-hasil-oprec"/);
+  assert.match(pubJs, /rpc\("info_publikasi_oprec"/);
+  assert.match(pubJs, /rpc\("cari_hasil_oprec"/);
+  assert.doesNotMatch(pubJs, /\.from\("oprec_pengurus"\)/);
+  assert.doesNotMatch(pubJs, /\.from\("pendaftaran_kepanitiaan"\)/);
+
+  // Kredensial Google Sheets hanya ada di Edge Function server-side
+  assert.match(edgeFn, /GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY/);
+  assert.match(edgeFn, /x-sync-secret/);
+  assert.doesNotMatch(oprecJs, /GOOGLE_SERVICE_ACCOUNT|PRIVATE KEY|sheets\.googleapis\.com/i);
+  assert.doesNotMatch(adminJs, /GOOGLE_SERVICE_ACCOUNT|PRIVATE KEY|sheets\.googleapis\.com/i);
+  assert.doesNotMatch(pubJs, /GOOGLE_SERVICE_ACCOUNT|PRIVATE KEY|sheets\.googleapis\.com/i);
+});
+

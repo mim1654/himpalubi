@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/png" href="img/favicon.png">
+  <link rel="apple-touch-icon" href="img/favicon.png">
+  <title>Pengumuman Hasil Seleksi OPREC HIMPALUBI UNIPAR Jember</title>
+  <meta name="description" content="Cek pengumuman resmi hasil seleksi Open Recruitment (OPREC) Pengurus dan Kepanitiaan HIMPALUBI UNIPAR Jember yang telah dipublikasikan admin.">
+  <meta name="robots" content="index, follow">
+  <meta property="og:title" content="Pengumuman Hasil Seleksi OPREC HIMPALUBI UNIPAR Jember">
+  <meta property="og:description" content="Halaman resmi pengumuman hasil seleksi dan penempatan akhir OPREC Pengurus serta Kepanitiaan HIMPALUBI.">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#9E001F">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="css/tailwind.css?v=1.1">
+  <link rel="stylesheet" href="css/style.css?v=7.9">
+</head>
+<body class="bg-surface text-on-surface antialiased font-sans flex flex-col min-h-screen overflow-x-clip">
+<a href="#konten" class="skip-link">Langsung ke konten</a>
+
+<div id="site-header-slot"></div>
+
+<main id="konten" class="flex-1 w-full">
+  <section class="page-hero">
+    <div class="page-hero__inner page-hero__inner--braille">
+      <nav class="page-hero__crumb" aria-label="Jejak navigasi">
+        <a href="index.html">
+          <span class="material-symbols-outlined text-[15px]" aria-hidden="true">home</span>
+          <span>Beranda</span>
+        </a>
+        <span class="material-symbols-outlined text-[14px]" aria-hidden="true">chevron_right</span>
+        <span aria-current="page">Pengumuman Hasil OPREC</span>
+      </nav>
+      <div>
+        <h1 id="pengumuman-hero-judul" class="page-hero__title">Pengumuman Hasil Seleksi OPREC</h1>
+        <p id="pengumuman-hero-lead" class="page-hero__lead">Hanya hasil akhir yang telah disetujui dan dipublikasikan oleh admin yang ditampilkan pada halaman ini. Data pribadi pendaftar tetap terlindungi.</p>
+      </div>
+      <figure class="braille" data-braille="hasil"></figure>
+    </div>
+  </section>
+
+  <!-- Sub-navigasi Jalur Pendaftaran & Pengumuman -->
+  <section class="rekrutmen-switch-bar" aria-label="Pilih halaman pendaftaran">
+    <div class="rekrutmen-container">
+      <div class="rekrutmen-switch">
+        <a href="pendaftaran.html" class="rekrutmen-switch__link">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">person_add</span>
+          <span>Pendaftaran Anggota Baru</span>
+        </a>
+        <a href="oprec-pengurus.html" class="rekrutmen-switch__link">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">badge</span>
+          <span>OPREC Pengurus</span>
+        </a>
+        <a href="pendaftaran-kepanitiaan.html" class="rekrutmen-switch__link">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">groups</span>
+          <span>Pendaftaran Kepanitiaan</span>
+        </a>
+        <a href="pengumuman-oprec.html" class="rekrutmen-switch__link is-active" aria-current="page">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">campaign</span>
+          <span>Pengumuman Hasil</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="rekrutmen-section" aria-labelledby="judul-cek-hasil">
+    <div class="rekrutmen-container">
+      <div class="flex flex-wrap items-center gap-2 mb-6" role="tablist" aria-label="Jenis pengumuman OPREC">
+        <button type="button" id="tab-hasil-oprec" class="rekrutmen-chip is-active" role="tab" aria-selected="true" data-jenis-hasil="oprec">
+          OPREC Pengurus
+        </button>
+        <button type="button" id="tab-hasil-panitia" class="rekrutmen-chip" role="tab" aria-selected="false" data-jenis-hasil="kepanitiaan">
+          Pendaftaran Kepanitiaan
+        </button>
+      </div>
+
+      <!-- Status belum dipublikasikan / terjadwal -->
+      <div id="pengumuman-status-panel" hidden></div>
+
+      <!-- Panel pencarian & daftar hasil saat sudah dipublikasikan -->
+      <div id="pengumuman-konten-panel" hidden>
+        <div class="rekrutmen-panel mb-6">
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div>
+              <span class="rekrutmen-eyebrow">Hasil Final Terpublikasi</span>
+              <h2 id="judul-cek-hasil" class="rekrutmen-h2">Daftar Hasil Seleksi</h2>
+              <p id="pengumuman-meta-teks" class="rekrutmen-text mt-1"></p>
+            </div>
+            <div class="flex flex-wrap gap-2 text-xs font-semibold">
+              <span id="stat-hasil-diterima" class="px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">0 Diterima</span>
+              <span id="stat-hasil-cadangan" class="px-3 py-1.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">0 Cadangan</span>
+              <span id="stat-hasil-tidak" class="px-3 py-1.5 rounded-full bg-surface-container text-secondary">0 Tidak Diterima</span>
+            </div>
+          </div>
+
+          <form id="form-cari-hasil" class="rekrutmen-search-row" role="search">
+            <div class="rekrutmen-field rekrutmen-search-row__query">
+              <label for="cari_hasil_kata">Cari Nama atau Kode Pendaftaran</label>
+              <input type="search" id="cari_hasil_kata" placeholder="Ketik nama lengkap atau kode (contoh: OPR-2026-...)" autocomplete="off">
+            </div>
+            <div class="rekrutmen-field rekrutmen-search-row__filter">
+              <label for="filter_hasil_status">Filter Status</label>
+              <select id="filter_hasil_status">
+                <option value="semua">Semua Status</option>
+                <option value="diterima">Diterima</option>
+                <option value="cadangan">Cadangan</option>
+                <option value="tidak diterima">Tidak Diterima</option>
+              </select>
+            </div>
+            <div id="wrap-filter-kegiatan-hasil" class="rekrutmen-field rekrutmen-search-row__filter" hidden>
+              <label for="filter_hasil_kegiatan">Filter Kegiatan</label>
+              <select id="filter_hasil_kegiatan">
+                <option value="semua">Semua Kegiatan</option>
+              </select>
+            </div>
+            <div id="wrap-btn-cari-hasil" class="rekrutmen-search-row__action">
+              <button type="submit" class="rekrutmen-btn-primary w-full justify-center">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">search</span>
+                <span>Cari Hasil</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div id="daftar-hasil-oprec" class="rekrutmen-panel p-0 overflow-hidden" aria-live="polite"></div>
+
+        <p class="text-xs text-secondary mt-4">
+          Demi menjaga privasi, halaman ini tidak menampilkan NIM, nomor telepon, email, jawaban formulir, dokumen pribadi, pilihan awal, maupun catatan internal tim seleksi.
+        </p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="site-footer-slot"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js" integrity="sha384-BWcjm9OdFth9TbhCxZPdm+gAOUMAzQy9nmTs12ioXdCcbVnJaPMn+fMUoQCLt60R" crossorigin="anonymous"></script>
+<script src="js/supabaseClient.js?v=5.3"></script>
+<script src="js/himpalubi-helpers.js?v=1.8"></script>
+<script src="js/public.js?v=8.0"></script>
+<script src="js/components.js?v=6.4"></script>
+<script src="js/pengumuman-oprec.js?v=1.0"></script>
+<script>
+  HimpalubiPengumumanOprec.inisialisasi();
+</script>
+<script src="js/accessibility/reading-guide.js?v=1.0" defer></script>
+<script src="js/accessibility/media.js?v=1.0" defer></script>
+<script src="js/accessibility/panel.js?v=1.0" defer></script>
+<script src="js/accessibility/index.js?v=1.0" defer></script>
+</body>
+</html>

@@ -119,6 +119,17 @@
     tahapan: [],
     daftarBidang: BIDANG_OPREC_KERANGKA.map((b) => ({ ...b, tugas: [], kualifikasi: [] })),
     formFields: [],
+    tanggalBuka: "",
+    tanggalTutup: "",
+    cegahDuplikat: true,
+    izinkanUploadDokumen: false,
+    pengumumanTerbit: false,
+    pengumumanTanggal: "",
+    pengumumanJudul: "",
+    pengumumanPesan: "",
+    pengumumanTampilKode: true,
+    sheetsSinkronAktif: false,
+    sheetsTerakhirSinkron: "",
     diperbaruiPada: "",
   };
 
@@ -136,6 +147,17 @@
     kegiatan: [],
     daftarSie: [],
     formFields: [],
+    tanggalBuka: "",
+    tanggalTutup: "",
+    cegahDuplikat: true,
+    izinkanUploadDokumen: false,
+    pengumumanTerbit: false,
+    pengumumanTanggal: "",
+    pengumumanJudul: "",
+    pengumumanPesan: "",
+    pengumumanTampilKode: true,
+    sheetsSinkronAktif: false,
+    sheetsTerakhirSinkron: "",
     diperbaruiPada: "",
   };
 
@@ -324,6 +346,17 @@
       formFields: Array.isArray(r.formFields)
         ? r.formFields.filter((f) => f && String(f.label || "").trim()).map(normalisasiFieldForm)
         : [],
+      tanggalBuka: String(r.tanggalBuka || r.tanggal_buka || "").trim(),
+      tanggalTutup: String(r.tanggalTutup || r.tanggal_tutup || "").trim(),
+      cegahDuplikat: r.cegahDuplikat !== false && r.cegah_duplikat !== false,
+      izinkanUploadDokumen: r.izinkanUploadDokumen === true || r.izinkan_upload_dokumen === true,
+      pengumumanTerbit: r.pengumumanTerbit === true || r.pengumuman_terbit === true,
+      pengumumanTanggal: String(r.pengumumanTanggal || r.pengumuman_tanggal || "").trim(),
+      pengumumanJudul: String(r.pengumumanJudul || r.pengumuman_judul || "").trim().slice(0, 160),
+      pengumumanPesan: String(r.pengumumanPesan || r.pengumuman_pesan || "").trim().slice(0, 1200),
+      pengumumanTampilKode: r.pengumumanTampilKode !== false && r.pengumuman_tampil_kode !== false,
+      sheetsSinkronAktif: r.sheetsSinkronAktif === true || r.sheets_sinkron_aktif === true,
+      sheetsTerakhirSinkron: String(r.sheetsTerakhirSinkron || r.sheets_terakhir_sinkron || "").trim(),
       diperbaruiPada: String(r.diperbaruiPada || ""),
     };
   }
@@ -357,8 +390,111 @@
       formFields: Array.isArray(r.formFields)
         ? r.formFields.filter((f) => f && String(f.label || "").trim()).map(normalisasiFieldForm)
         : [],
+      tanggalBuka: String(r.tanggalBuka || r.tanggal_buka || "").trim(),
+      tanggalTutup: String(r.tanggalTutup || r.tanggal_tutup || "").trim(),
+      cegahDuplikat: r.cegahDuplikat !== false && r.cegah_duplikat !== false,
+      izinkanUploadDokumen: r.izinkanUploadDokumen === true || r.izinkan_upload_dokumen === true,
+      pengumumanTerbit: r.pengumumanTerbit === true || r.pengumuman_terbit === true,
+      pengumumanTanggal: String(r.pengumumanTanggal || r.pengumuman_tanggal || "").trim(),
+      pengumumanJudul: String(r.pengumumanJudul || r.pengumuman_judul || "").trim().slice(0, 160),
+      pengumumanPesan: String(r.pengumumanPesan || r.pengumuman_pesan || "").trim().slice(0, 1200),
+      pengumumanTampilKode: r.pengumumanTampilKode !== false && r.pengumuman_tampil_kode !== false,
+      sheetsSinkronAktif: r.sheetsSinkronAktif === true || r.sheets_sinkron_aktif === true,
+      sheetsTerakhirSinkron: String(r.sheetsTerakhirSinkron || r.sheets_terakhir_sinkron || "").trim(),
       diperbaruiPada: String(r.diperbaruiPada || ""),
     };
+  }
+
+  function cekStatusJadwalRekrutmen(cfg, nowMs = Date.now()) {
+    if (!cfg || cfg.aktif !== true) {
+      return {
+        status: "nonaktif",
+        bolehDaftar: false,
+        pesan: cfg?.pesanTutup || "Pendaftaran saat ini belum dibuka.",
+      };
+    }
+    const bukaMs = cfg.tanggalBuka ? Date.parse(cfg.tanggalBuka) : NaN;
+    const tutupMs = cfg.tanggalTutup ? Date.parse(cfg.tanggalTutup) : NaN;
+    if (!Number.isNaN(bukaMs) && nowMs < bukaMs) {
+      const label = new Date(bukaMs).toLocaleString("id-ID", { dateStyle: "long", timeStyle: "short" });
+      return {
+        status: "belum_dibuka",
+        bolehDaftar: false,
+        pesan: `Pendaftaran dijadwalkan dibuka pada ${label}.`,
+      };
+    }
+    if (!Number.isNaN(tutupMs) && nowMs > tutupMs) {
+      const label = new Date(tutupMs).toLocaleString("id-ID", { dateStyle: "long", timeStyle: "short" });
+      return {
+        status: "ditutup",
+        bolehDaftar: false,
+        pesan: `Periode pendaftaran telah berakhir pada ${label}.`,
+      };
+    }
+    return { status: "dibuka", bolehDaftar: true, pesan: "" };
+  }
+
+  const ALLOWED_DOK_MIME = new Set(["application/pdf", "image/jpeg", "image/png", "image/webp"]);
+  const MAX_DOK_BYTES = 5 * 1024 * 1024;
+
+  function validasiMetadataDokumenRekrutmen(file) {
+    if (!file) return { valid: true, kosong: true };
+    const size = Number(file.size || 0);
+    const type = String(file.type || "").toLowerCase();
+    if (!ALLOWED_DOK_MIME.has(type)) {
+      return { valid: false, pesan: "Format dokumen harus PDF, JPG, PNG, atau WebP." };
+    }
+    if (size <= 0 || size > MAX_DOK_BYTES) {
+      return { valid: false, pesan: "Ukuran dokumen maksimal 5 MB." };
+    }
+    return { valid: true, kosong: false };
+  }
+
+  function ekstensiDariMime(mime) {
+    if (mime === "application/pdf") return "pdf";
+    if (mime === "image/png") return "png";
+    if (mime === "image/webp") return "webp";
+    return "jpg";
+  }
+
+  async function cekMagicBytesDokumen(file) {
+    const buf = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+    const type = String(file.type || "").toLowerCase();
+    if (type === "application/pdf") {
+      return buf[0] === 0x25 && buf[1] === 0x50 && buf[2] === 0x44 && buf[3] === 0x46;
+    }
+    if (type === "image/jpeg") {
+      return buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+    }
+    if (type === "image/png") {
+      return buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47;
+    }
+    if (type === "image/webp") {
+      return buf[0] === 0x52 && buf[1] === 0x49 && buf[2] === 0x46 && buf[3] === 0x46
+        && buf[8] === 0x57 && buf[9] === 0x45 && buf[10] === 0x42 && buf[11] === 0x50;
+    }
+    return false;
+  }
+
+  async function unggahDokumenRekrutmen(folder, kode, file) {
+    const sb = ambilSupabaseClient();
+    if (!sb || !file) return { path: null };
+    const meta = validasiMetadataDokumenRekrutmen(file);
+    if (!meta.valid) return { error: meta.pesan };
+    const okBytes = await cekMagicBytesDokumen(file);
+    if (!okBytes) return { error: "Isi berkas tidak sesuai dengan format PDF/JPG/PNG/WebP." };
+    const safeFolder = folder === "panitia" ? "panitia" : "oprec";
+    const ext = ekstensiDariMime(String(file.type || "").toLowerCase());
+    const namaFile = `${slugAman(kode, "berkas")}-${Date.now()}.${ext}`;
+    const path = `${safeFolder}/${namaFile}`;
+    const { error } = await sb.storage.from("dokumen_rekrutmen").upload(path, file, {
+      contentType: file.type,
+      upsert: false,
+    });
+    if (error) {
+      return { error: "Gagal mengunggah dokumen persyaratan. Coba ulangi atau pastikan ukuran berkas di bawah 5 MB." };
+    }
+    return { path };
   }
 
   function ambilSieUntukKegiatan(cfgPanitia, namaKegiatan) {
@@ -429,16 +565,36 @@
 
     if (sb) {
       try {
-        const res = await sb
+        let res = await sb
           .from("pengaturan_rekrutmen_dinamis")
-          .select("aktif, konfigurasi, updated_at")
+          .select("aktif, konfigurasi, updated_at, tanggal_buka, tanggal_tutup, cegah_duplikat, izinkan_upload_dokumen, pengumuman_terbit, pengumuman_tanggal, pengumuman_judul, pengumuman_pesan, pengumuman_tampil_kode, sheets_sinkron_aktif, sheets_terakhir_sinkron")
           .eq("kunci", kunci)
           .maybeSingle();
 
+        if (res.error && /PGRST204|42703|column/i.test(`${res.error.code || ""} ${res.error.message || ""}`)) {
+          res = await sb
+            .from("pengaturan_rekrutmen_dinamis")
+            .select("aktif, konfigurasi, updated_at")
+            .eq("kunci", kunci)
+            .maybeSingle();
+        }
+
         if (!res.error && res.data) {
+          const k = res.data.konfigurasi && typeof res.data.konfigurasi === "object" ? res.data.konfigurasi : {};
           const konfigGabung = {
-            ...(res.data.konfigurasi && typeof res.data.konfigurasi === "object" ? res.data.konfigurasi : {}),
+            ...k,
             aktif: res.data.aktif === true,
+            tanggalBuka: res.data.tanggal_buka ?? k.tanggalBuka ?? "",
+            tanggalTutup: res.data.tanggal_tutup ?? k.tanggalTutup ?? "",
+            cegahDuplikat: res.data.cegah_duplikat ?? k.cegahDuplikat ?? true,
+            izinkanUploadDokumen: res.data.izinkan_upload_dokumen ?? k.izinkanUploadDokumen ?? false,
+            pengumumanTerbit: res.data.pengumuman_terbit ?? k.pengumumanTerbit ?? false,
+            pengumumanTanggal: res.data.pengumuman_tanggal ?? k.pengumumanTanggal ?? "",
+            pengumumanJudul: res.data.pengumuman_judul ?? k.pengumumanJudul ?? "",
+            pengumumanPesan: res.data.pengumuman_pesan ?? k.pengumumanPesan ?? "",
+            pengumumanTampilKode: res.data.pengumuman_tampil_kode ?? k.pengumumanTampilKode ?? true,
+            sheetsSinkronAktif: res.data.sheets_sinkron_aktif ?? k.sheetsSinkronAktif ?? false,
+            sheetsTerakhirSinkron: res.data.sheets_terakhir_sinkron ?? k.sheetsTerakhirSinkron ?? "",
             diperbaruiPada: res.data.updated_at || "",
           };
           const normalized = norm(konfigGabung);
@@ -470,18 +626,39 @@
       const sesi = await sb.auth.getSession();
       const userId = sesi?.data?.session?.user?.id || null;
       const { aktif, ...isiKonfig } = cfg;
-      const res = await sb
+      const payloadFull = {
+        kunci,
+        aktif: aktif === true,
+        konfigurasi: isiKonfig,
+        tanggal_buka: cfg.tanggalBuka ? new Date(cfg.tanggalBuka).toISOString() : null,
+        tanggal_tutup: cfg.tanggalTutup ? new Date(cfg.tanggalTutup).toISOString() : null,
+        cegah_duplikat: cfg.cegahDuplikat !== false,
+        izinkan_upload_dokumen: cfg.izinkanUploadDokumen === true,
+        pengumuman_terbit: cfg.pengumumanTerbit === true,
+        pengumuman_tanggal: cfg.pengumumanTanggal ? new Date(cfg.pengumumanTanggal).toISOString() : null,
+        pengumuman_judul: cfg.pengumumanJudul || null,
+        pengumuman_pesan: cfg.pengumumanPesan || null,
+        pengumuman_tampil_kode: cfg.pengumumanTampilKode !== false,
+        sheets_sinkron_aktif: cfg.sheetsSinkronAktif === true,
+        updated_at: waktu,
+        updated_by: userId,
+      };
+      let res = await sb
         .from("pengaturan_rekrutmen_dinamis")
-        .upsert(
-          {
+        .upsert(payloadFull, { onConflict: "kunci" });
+
+      if (res.error && /PGRST204|42703|column/i.test(`${res.error.code || ""} ${res.error.message || ""}`)) {
+        res = await sb
+          .from("pengaturan_rekrutmen_dinamis")
+          .upsert({
             kunci,
             aktif: aktif === true,
             konfigurasi: isiKonfig,
             updated_at: waktu,
             updated_by: userId,
-          },
-          { onConflict: "kunci" }
-        );
+          }, { onConflict: "kunci" });
+        if (!res.error) return { tersimpanServer: true, tanpaKolomTahap32: true, cfg };
+      }
 
       if (!res.error) {
         return { tersimpanServer: true, cfg };
@@ -614,6 +791,9 @@
         bidang_utama: bidang1,
         bidang_cadangan: bidang2 || null,
         pengalaman: String(d.pengalaman || "").trim().slice(0, 1500) || null,
+        alasan_memilih: String(d.alasan_memilih || "").trim().slice(0, 1500) || null,
+        motivasi: String(d.motivasi || "").trim().slice(0, 1500) || null,
+        kompetensi: String(d.kompetensi || "").trim().slice(0, 1000) || null,
         tautan_portofolio: portofolio ? urlAman(portofolio) : null,
         rencana_kontribusi: kontribusi,
         jawaban_tambahan: extra.bersih,
@@ -689,6 +869,7 @@
         divisi_utama: sie1,
         divisi_cadangan: sie2 || null,
         pengalaman: String(d.pengalaman || "").trim().slice(0, 1500) || null,
+        alasan_memilih: String(d.alasan_memilih || "").trim().slice(0, 1500) || null,
         ketersediaan: String(d.ketersediaan || "").trim().slice(0, 160) || "Menyesuaikan jadwal rapat",
         catatan_aksesibilitas: String(d.catatan_aksesibilitas || "").trim().slice(0, 500) || null,
         motivasi,
@@ -814,11 +995,32 @@
       let res = await sb.from(namaTabel).insert(payload);
       if (!res.error) return { tersimpanServer: true };
 
-      // Bila kolom jawaban_tambahan belum dimigrasi di DB lama, coba ulang tanpa kolom itu
-      const msg = `${res.error.code || ""} ${res.error.message || ""}`;
-      if (/jawaban_tambahan|PGRST204|42703/i.test(msg) && "jawaban_tambahan" in payload) {
-        const { jawaban_tambahan: _abaikan, ...tanpaExtra } = payload;
-        res = await sb.from(namaTabel).insert(tanpaExtra);
+      const code = String(res.error.code || "");
+      const msg = `${code} ${res.error.message || ""}`;
+      if (code === "23505" || /sudah terdaftar|duplicate key/i.test(msg)) {
+        return {
+          tersimpanServer: false,
+          duplikat: true,
+          alasan: res.error.message || "NIM ini sudah terdaftar pada periode atau kegiatan yang sama.",
+        };
+      }
+
+      // Bila kolom tambahan tahap 31/32 belum dimigrasi di DB lama, coba ulang dengan kolom dasar
+      if (/PGRST204|42703|column/i.test(msg)) {
+        const {
+          jawaban_tambahan: _a,
+          alasan_memilih: _b,
+          motivasi: _c,
+          kompetensi: _d,
+          dokumen_path: _e,
+          publikasi_status: _f,
+          sheets_sync_status: _g,
+          ...kolomDasar
+        } = payload;
+        if (namaTabel === "pendaftaran_kepanitiaan" && payload.motivasi) {
+          kolomDasar.motivasi = payload.motivasi;
+        }
+        res = await sb.from(namaTabel).insert(kolomDasar);
         if (!res.error) return { tersimpanServer: true, tanpaKolomDinamis: true };
       }
       return { tersimpanServer: false, alasan: res.error.message || "" };
@@ -975,16 +1177,21 @@
       if (el) el.textContent = v || "";
     };
 
+    const jadwal = cekStatusJadwalRekrutmen(cfg);
     setText("oprec-hero-judul", cfg.heroJudul);
     setText("oprec-hero-lead", cfg.heroLead);
     setTampilElemen("oprec-hero-lead", Boolean(cfg.heroLead));
-    setTampilElemen("oprec-hero-actions", cfg.aktif);
+    setTampilElemen("oprec-hero-actions", jadwal.bolehDaftar);
 
     renderBannerStatusTutup(
       "oprec-closed-banner",
-      cfg.aktif,
-      "OPREC Pengurus Sedang Nonaktif",
-      cfg.pesanTutup
+      jadwal.bolehDaftar,
+      jadwal.status === "belum_dibuka"
+        ? "OPREC Pengurus Belum Dibuka"
+        : jadwal.status === "ditutup"
+          ? "OPREC Pengurus Telah Ditutup"
+          : "OPREC Pengurus Sedang Nonaktif",
+      jadwal.pesan
     );
 
     const adaTentang = Boolean(cfg.judulTentang || cfg.deskripsi || cfg.manfaat.length || cfg.persyaratan.length);
@@ -1059,10 +1266,11 @@
       });
     }
 
-    renderKartuBidangOprec("oprec-divisi-grid", "semua", cfg.daftarBidang, cfg.aktif);
+    renderKartuBidangOprec("oprec-divisi-grid", "semua", cfg.daftarBidang, jadwal.bolehDaftar);
 
-    // Formulir hanya tampil ketika OPREC aktif
-    setTampilElemen("bagian-form-oprec", cfg.aktif);
+    // Formulir hanya tampil ketika OPREC aktif dan berada dalam jadwal buka/tutup
+    setTampilElemen("bagian-form-oprec", jadwal.bolehDaftar);
+    setTampilElemen("oprec-dokumen-wrap", cfg.izinkanUploadDokumen === true);
 
     const selectUtama = document.getElementById("oprec_bidang_utama");
     const selectCadangan = document.getElementById("oprec_bidang_cadangan");
@@ -1090,8 +1298,9 @@
 
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (!cfg.aktif) {
-        tampilkanPesanStatus(pesanEl, "error", "OPREC sedang ditutup", cfg.pesanTutup, "");
+      const jadwal = cekStatusJadwalRekrutmen(cfg);
+      if (!jadwal.bolehDaftar) {
+        tampilkanPesanStatus(pesanEl, "error", "OPREC sedang ditutup", jadwal.pesan, "");
         return;
       }
 
@@ -1106,6 +1315,9 @@
         email: form.oprec_email?.value,
         bidang_utama: form.oprec_bidang_utama?.value,
         bidang_cadangan: form.oprec_bidang_cadangan?.value,
+        alasan_memilih: form.oprec_alasan_memilih?.value,
+        motivasi: form.oprec_motivasi?.value,
+        kompetensi: form.oprec_kompetensi?.value,
         pengalaman: form.oprec_pengalaman?.value,
         tautan_portofolio: form.oprec_portofolio?.value,
         rencana_kontribusi: form.oprec_kontribusi?.value,
@@ -1118,16 +1330,52 @@
         return;
       }
 
+      const fileDok = cfg.izinkanUploadDokumen ? form.oprec_dokumen?.files?.[0] : null;
+      if (fileDok) {
+        const cekFile = validasiMetadataDokumenRekrutmen(fileDok);
+        if (!cekFile.valid) {
+          tampilkanPesanStatus(pesanEl, "error", "Dokumen belum valid", cekFile.pesan, "");
+          return;
+        }
+      }
+
       if (btnSubmit) btnSubmit.disabled = true;
       const kode = buatKodeReferensi("OPREC");
+
+      let dokumenPath = null;
+      if (fileDok) {
+        const up = await unggahDokumenRekrutmen("oprec", kode, fileDok);
+        if (up.error) {
+          tampilkanPesanStatus(pesanEl, "error", "Unggah dokumen gagal", up.error, "");
+          if (btnSubmit) btnSubmit.disabled = false;
+          return;
+        }
+        dokumenPath = up.path || null;
+      }
+
       const payload = {
         kode_referensi: kode,
         periode: cfg.periode || null,
         ...hasil.bersih,
+        dokumen_path: dokumenPath,
         status: "Menunggu",
+        publikasi_status: "draft",
+        sheets_sync_status: cfg.sheetsSinkronAktif ? "menunggu" : "nonaktif",
       };
 
       const resServer = await kirimKeSupabaseJikaSiap("oprec_pengurus", payload);
+      if (resServer.duplikat) {
+        tampilkanPesanStatus(
+          pesanEl,
+          "error",
+          "Pendaftaran ganda terdeteksi",
+          "NIM ini sudah terdaftar pada periode OPREC Pengurus yang sama. Hubungi pengurus bila perlu perbaikan data.",
+          ""
+        );
+        if (btnSubmit) btnSubmit.disabled = false;
+        return;
+      }
+
       const extraLines = Object.entries(hasil.bersih.jawaban_tambahan || {}).map(([k, v]) => `${k}: ${v}`);
       const ringkasan = [
         "PENDAFTARAN OPREC PENGURUS HIMPALUBI",
@@ -1139,6 +1387,8 @@
         `Email: ${hasil.bersih.email}`,
         `Pilihan Bidang 1: ${hasil.bersih.bidang_utama}`,
         hasil.bersih.bidang_cadangan ? `Pilihan Bidang 2: ${hasil.bersih.bidang_cadangan}` : "",
+        hasil.bersih.alasan_memilih ? `Alasan Memilih: ${hasil.bersih.alasan_memilih}` : "",
+        hasil.bersih.motivasi ? `Motivasi: ${hasil.bersih.motivasi}` : "",
         `Ide Kontribusi: ${hasil.bersih.rencana_kontribusi}`,
         ...extraLines,
       ].filter(Boolean).join("\n");
@@ -1148,7 +1398,7 @@
           pesanEl,
           "success",
           `Pendaftaran OPREC berhasil dikirim (${kode})`,
-          "Data calon pengurus Anda sudah diterima oleh panitia seleksi HIMPALUBI.",
+          "Simpan kode referensi Anda untuk mengecek pengumuman hasil seleksi setelah dipublikasikan admin.",
           ringkasan
         );
       } else {
@@ -1300,16 +1550,21 @@
       if (el) el.textContent = v || "";
     };
 
+    const jadwal = cekStatusJadwalRekrutmen(cfg);
     setText("panitia-hero-judul", cfg.heroJudul);
     setText("panitia-hero-lead", cfg.heroLead);
     setTampilElemen("panitia-hero-lead", Boolean(cfg.heroLead));
-    setTampilElemen("panitia-hero-actions", cfg.aktif && cfg.kegiatan.some((k) => k.status !== "ditutup"));
+    setTampilElemen("panitia-hero-actions", jadwal.bolehDaftar && cfg.kegiatan.some((k) => k.status !== "ditutup"));
 
     renderBannerStatusTutup(
       "panitia-closed-banner",
-      cfg.aktif,
-      "Pendaftaran Kepanitiaan Sedang Nonaktif",
-      cfg.pesanTutup
+      jadwal.bolehDaftar,
+      jadwal.status === "belum_dibuka"
+        ? "Pendaftaran Kepanitiaan Belum Dibuka"
+        : jadwal.status === "ditutup"
+          ? "Pendaftaran Kepanitiaan Telah Ditutup"
+          : "Pendaftaran Kepanitiaan Sedang Nonaktif",
+      jadwal.pesan
     );
 
     setText("judul-kegiatan-panitia", cfg.judulKegiatan || "Kegiatan yang Membuka Pendaftaran Panitia");
@@ -1354,8 +1609,9 @@
     }
 
     const kegiatanBisaDaftar = cfg.kegiatan.filter((k) => k.status !== "ditutup");
-    const tampilForm = cfg.aktif && kegiatanBisaDaftar.length > 0;
+    const tampilForm = jadwal.bolehDaftar && kegiatanBisaDaftar.length > 0;
     setTampilElemen("bagian-form-kepanitiaan", tampilForm);
+    setTampilElemen("panitia-dokumen-wrap", cfg.izinkanUploadDokumen === true);
 
     const selectKegiatan = document.getElementById("panitia_kegiatan");
     if (selectKegiatan) {
@@ -1411,8 +1667,9 @@
 
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (!cfg.aktif) {
-        tampilkanPesanStatus(pesanEl, "error", "Pendaftaran sedang ditutup", cfg.pesanTutup, "");
+      const jadwal = cekStatusJadwalRekrutmen(cfg);
+      if (!jadwal.bolehDaftar) {
+        tampilkanPesanStatus(pesanEl, "error", "Pendaftaran sedang ditutup", jadwal.pesan, "");
         return;
       }
 
@@ -1428,6 +1685,7 @@
         email: form.panitia_email?.value,
         sie_utama: form.panitia_sie_utama?.value,
         sie_cadangan: form.panitia_sie_cadangan?.value,
+        alasan_memilih: form.panitia_alasan_memilih?.value,
         pengalaman: form.panitia_pengalaman?.value,
         ketersediaan: form.panitia_ketersediaan?.value,
         catatan_aksesibilitas: form.panitia_aksesibilitas?.value,
@@ -1441,16 +1699,52 @@
         return;
       }
 
+      const fileDok = cfg.izinkanUploadDokumen ? form.panitia_dokumen?.files?.[0] : null;
+      if (fileDok) {
+        const cekFile = validasiMetadataDokumenRekrutmen(fileDok);
+        if (!cekFile.valid) {
+          tampilkanPesanStatus(pesanEl, "error", "Dokumen belum valid", cekFile.pesan, "");
+          return;
+        }
+      }
+
       if (btnSubmit) btnSubmit.disabled = true;
       const kode = buatKodeReferensi("PAN");
+
+      let dokumenPath = null;
+      if (fileDok) {
+        const up = await unggahDokumenRekrutmen("panitia", kode, fileDok);
+        if (up.error) {
+          tampilkanPesanStatus(pesanEl, "error", "Unggah dokumen gagal", up.error, "");
+          if (btnSubmit) btnSubmit.disabled = false;
+          return;
+        }
+        dokumenPath = up.path || null;
+      }
+
       const payload = {
         kode_referensi: kode,
         periode: cfg.periode || null,
         ...hasil.bersih,
+        dokumen_path: dokumenPath,
         status: "Menunggu",
+        publikasi_status: "draft",
+        sheets_sync_status: cfg.sheetsSinkronAktif ? "menunggu" : "nonaktif",
       };
 
       const resServer = await kirimKeSupabaseJikaSiap("pendaftaran_kepanitiaan", payload);
+      if (resServer.duplikat) {
+        tampilkanPesanStatus(
+          pesanEl,
+          "error",
+          "Pendaftaran ganda terdeteksi",
+          "NIM ini sudah terdaftar pada kegiatan kepanitiaan yang sama. Hubungi koordinator kegiatan bila perlu perbaikan data.",
+          ""
+        );
+        if (btnSubmit) btnSubmit.disabled = false;
+        return;
+      }
+
       const extraLines = Object.entries(hasil.bersih.jawaban_tambahan || {}).map(([k, v]) => `${k}: ${v}`);
       const ringkasan = [
         "PENDAFTARAN KEPANITIAAN HIMPALUBI",
@@ -1463,6 +1757,7 @@
         `Email: ${hasil.bersih.email}`,
         `Sie Utama: ${hasil.bersih.divisi_utama}`,
         hasil.bersih.divisi_cadangan ? `Sie Cadangan: ${hasil.bersih.divisi_cadangan}` : "",
+        hasil.bersih.alasan_memilih ? `Alasan Memilih Sie: ${hasil.bersih.alasan_memilih}` : "",
         `Ketersediaan: ${hasil.bersih.ketersediaan}`,
         `Motivasi: ${hasil.bersih.motivasi}`,
         ...extraLines,
@@ -1473,7 +1768,7 @@
           pesanEl,
           "success",
           `Pendaftaran kepanitiaan berhasil dikirim (${kode})`,
-          "Terima kasih telah mendaftar sebagai panitia kegiatan HIMPALUBI.",
+          "Simpan kode referensi Anda untuk mengecek pengumuman hasil kepanitiaan setelah dipublikasikan admin.",
           ringkasan
         );
       } else {
@@ -1528,6 +1823,8 @@
     validasiJawabanTambahan,
     validasiFormOprec,
     validasiFormKepanitiaan,
+    cekStatusJadwalRekrutmen,
+    validasiMetadataDokumenRekrutmen,
     renderFieldDinamisHtml,
     inisialisasiHalamanOprec,
     inisialisasiHalamanKepanitiaan,
