@@ -2468,6 +2468,154 @@ async function sinkronTautanOprec() {
   }
 }
 
+let _statusRekrutmenPromise = null;
+function ambilStatusRekrutmen(paksaSegar = false) {
+  if (paksaSegar || !_statusRekrutmenPromise) {
+    if (typeof supabaseClient === "undefined" || !supabaseClient) {
+      return Promise.resolve([]);
+    }
+    _statusRekrutmenPromise = (async () => {
+      try {
+        let res = await supabaseClient
+          .from("pengaturan_rekrutmen_dinamis")
+          .select("kunci, aktif, pengumuman_terbit");
+        if (res && res.error && /PGRST204|42703|column/i.test(`${res.error.code || ""} ${res.error.message || ""}`)) {
+          res = await supabaseClient
+            .from("pengaturan_rekrutmen_dinamis")
+            .select("kunci, aktif");
+        }
+        if (res && !res.error && Array.isArray(res.data)) {
+          return res.data;
+        }
+        _statusRekrutmenPromise = null;
+        return [];
+      } catch (_) {
+        _statusRekrutmenPromise = null;
+        return [];
+      }
+    })();
+  }
+  return _statusRekrutmenPromise;
+}
+
+function setTampilMenu(el, tampil) {
+  if (!el) return;
+  el.hidden = !tampil;
+  el.classList.toggle("hidden", !tampil);
+}
+
+function hitungMenuPendaftaranFallback(status) {
+  const s = status && typeof status === "object" ? status : {};
+  const oprecAktif = s.oprecAktif === true;
+  const panitiaAktif = s.panitiaAktif === true;
+  const pengumumanTerbit = s.pengumumanOprecTerbit === true || s.pengumumanPanitiaTerbit === true;
+  const pakaiDropdown = oprecAktif || panitiaAktif;
+  return {
+    mode: pakaiDropdown ? "dropdown" : "langsung",
+    pakaiDropdown,
+    tampilOprec: oprecAktif,
+    tampilPanitia: panitiaAktif,
+    tampilPengumuman: pengumumanTerbit,
+    jumlahPilihan: 1 + (oprecAktif ? 1 : 0) + (panitiaAktif ? 1 : 0),
+  };
+}
+
+function aturMenuPendaftaran(status) {
+  const Helpers = typeof window !== "undefined" ? window.HimpalubiHelpers : null;
+  const menu = Helpers && typeof Helpers.tentukanMenuPendaftaran === "function"
+    ? Helpers.tentukanMenuPendaftaran(status)
+    : hitungMenuPendaftaranFallback(status);
+
+  if (typeof window !== "undefined") window._statusMenuPendaftaran = status;
+
+  // Desktop navbar: tautan langsung vs dropdown dinamis
+  setTampilMenu(document.getElementById("nav-link-pendaftaran-langsung"), !menu.pakaiDropdown);
+  const dropdownEl = document.getElementById("nav-dropdown-pendaftaran");
+  setTampilMenu(dropdownEl, menu.pakaiDropdown);
+  setTampilMenu(document.getElementById("nav-daftar-item-oprec"), menu.tampilOprec);
+  setTampilMenu(document.getElementById("nav-daftar-item-panitia"), menu.tampilPanitia);
+  if (!menu.pakaiDropdown && dropdownEl) {
+    dropdownEl.querySelector(".dropdown-menu-wrapper")?.classList.add("hidden");
+    dropdownEl.querySelector(".dropdown-toggle")?.setAttribute("aria-expanded", "false");
+  }
+
+  // Mobile drawer: tautan langsung vs grup akordion dinamis
+  setTampilMenu(document.getElementById("mobile-link-pendaftaran-langsung"), !menu.pakaiDropdown);
+  const mobileGroup = document.getElementById("mobile-group-pendaftaran");
+  setTampilMenu(mobileGroup, menu.pakaiDropdown);
+  setTampilMenu(document.getElementById("mobile-daftar-item-oprec"), menu.tampilOprec);
+  setTampilMenu(document.getElementById("mobile-daftar-item-panitia"), menu.tampilPanitia);
+  if (!menu.pakaiDropdown && mobileGroup) {
+    mobileGroup.classList.remove("is-open");
+    mobileGroup.querySelector("[data-mobile-accordion]")?.setAttribute("aria-expanded", "false");
+    const sub = document.getElementById("mobile-sub-pendaftaran");
+    if (sub) sub.hidden = true;
+  }
+
+  // Sub-navigasi pada halaman OPREC / Kepanitiaan / Pengumuman (tidak menyentuh pendaftaran.html)
+  document.querySelectorAll(".rekrutmen-switch").forEach((switchEl) => {
+    let visibleCount = 0;
+    switchEl.querySelectorAll("a.rekrutmen-switch__link").forEach((link) => {
+      const href = String(link.getAttribute("href") || "");
+      const isCurrent = link.getAttribute("aria-current") === "page" || link.classList.contains("is-active");
+      let tampil = true;
+      if (!isCurrent) {
+        if (/oprec-pengurus\.html/i.test(href)) tampil = menu.tampilOprec;
+        else if (/pendaftaran-kepanitiaan\.html/i.test(href)) tampil = menu.tampilPanitia;
+        else if (/pengumuman-oprec\.html/i.test(href)) tampil = menu.tampilPengumuman;
+      }
+      setTampilMenu(link, tampil);
+      if (tampil) visibleCount += 1;
+    });
+    if (visibleCount > 0) switchEl.setAttribute("data-visible-count", String(visibleCount));
+  });
+
+  // Catatan lintas halaman ke OPREC Pengurus pada halaman Kepanitiaan
+  document.querySelectorAll(".rekrutmen-note").forEach((note) => {
+    if (note.querySelector('a[href="oprec-pengurus.html"]')) {
+      setTampilMenu(note, menu.tampilOprec);
+    }
+  });
+}
+
+async function sinkronMenuPendaftaran(paksaSegar = false) {
+  const defaultStatus = {
+    oprecAktif: false,
+    panitiaAktif: false,
+    pengumumanOprecTerbit: false,
+    pengumumanPanitiaTerbit: false,
+  };
+  if (!paksaSegar && typeof window !== "undefined" && window._statusMenuPendaftaran) {
+    aturMenuPendaftaran(window._statusMenuPendaftaran);
+    return;
+  }
+  aturMenuPendaftaran(defaultStatus);
+  try {
+    const rows = await ambilStatusRekrutmen(paksaSegar);
+    const Helpers = typeof window !== "undefined" ? window.HimpalubiHelpers : null;
+    let status = defaultStatus;
+    if (Helpers && typeof Helpers.hitungStatusRekrutmenDariBaris === "function") {
+      status = Helpers.hitungStatusRekrutmenDariBaris(rows);
+    } else if (Array.isArray(rows)) {
+      status = { ...defaultStatus };
+      rows.forEach((row) => {
+        const kunci = String(row?.kunci || "").trim().toLowerCase();
+        if (kunci === "oprec") {
+          status.oprecAktif = row.aktif === true;
+          status.pengumumanOprecTerbit = row.pengumuman_terbit === true;
+        } else if (kunci === "kepanitiaan") {
+          status.panitiaAktif = row.aktif === true;
+          status.pengumumanPanitiaTerbit = row.pengumuman_terbit === true;
+        }
+      });
+    }
+    aturMenuPendaftaran(status);
+  } catch (_) {
+    aturMenuPendaftaran(defaultStatus);
+  }
+}
+
+
 function terapkanVisibilitasPendaftaran(tampil, kelasTampil = "") {
   return (el) => {
     if (!el) return;

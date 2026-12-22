@@ -4657,12 +4657,32 @@ footer #footer-layanan-daftar a .material-symbols-outlined {
    Menu Dropdown Pendaftaran & Halaman OPREC / Kepanitiaan
    (Terpisah penuh dari pendaftaran.html, token DESIGN.MD)
    ========================================================= */
+.nav-daftar-direct {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 1.25rem;
+  border-radius: 9999px;
+  background: var(--primary-container, #C8102E);
+  color: var(--on-primary, #FFFFFF);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.nav-daftar-direct:hover,
+.nav-daftar-direct.is-active {
+  background: var(--primary, #9E001F);
+  color: var(--on-primary, #FFFFFF);
+}
 .nav-daftar-dropdown {
   display: none;
   align-items: center;
 }
 .nav-capsule .nav-capsule__btn-solid.nav-daftar-toggle {
-  display: none;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.25rem;
@@ -4679,10 +4699,26 @@ footer #footer-layanan-daftar a .material-symbols-outlined {
   cursor: pointer;
 }
 @media (min-width: 640px) {
-  .nav-daftar-dropdown,
-  .nav-capsule .nav-capsule__btn-solid.nav-daftar-toggle {
+  .nav-daftar-direct,
+  .nav-daftar-dropdown {
     display: inline-flex;
   }
+}
+.nav-daftar-direct[hidden],
+.nav-daftar-direct.hidden,
+.nav-daftar-dropdown[hidden],
+.nav-daftar-dropdown.hidden,
+.nav-capsule .nav-daftar-item[hidden],
+.nav-capsule .nav-daftar-item.hidden,
+.nav-capsule__mobile-link[hidden],
+.nav-capsule__mobile-link.hidden,
+.nav-capsule__mobile-group[hidden],
+.nav-capsule__mobile-group.hidden,
+.nav-capsule__mobile-sublink[hidden],
+.nav-capsule__mobile-sublink.hidden,
+.rekrutmen-switch__link[hidden],
+.rekrutmen-switch__link.hidden {
+  display: none !important;
 }
 .nav-capsule .nav-capsule__btn-solid.nav-daftar-toggle:hover,
 .nav-capsule .nav-capsule__btn-solid.nav-daftar-toggle[aria-expanded="true"],
@@ -4866,11 +4902,32 @@ footer #footer-layanan-daftar a .material-symbols-outlined {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     border-radius: 1.25rem;
   }
+  .rekrutmen-switch[data-visible-count="1"] {
+    grid-template-columns: minmax(0, 1fr);
+    border-radius: 9999px;
+  }
+  .rekrutmen-switch[data-visible-count="2"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-radius: 9999px;
+  }
+  .rekrutmen-switch[data-visible-count="3"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-radius: 9999px;
+  }
 }
 @media (min-width: 1024px) {
   .rekrutmen-switch {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     border-radius: 9999px;
+  }
+  .rekrutmen-switch[data-visible-count="1"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rekrutmen-switch[data-visible-count="2"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rekrutmen-switch[data-visible-count="3"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 .rekrutmen-search-row {

@@ -281,3 +281,84 @@ test("kontrak keamanan tahap 32: RPC aman, migrasi non-destruktif, dan edge func
   assert.doesNotMatch(pubJs, /GOOGLE_SERVICE_ACCOUNT|PRIVATE KEY|sheets\.googleapis\.com/i);
 });
 
+test("menu pendaftaran utama langsung menuju Anggota Baru jika OPREC dan Kepanitiaan belum aktif", () => {
+  const helpers = require(path.join(ROOT, "js/himpalubi-helpers.js"));
+  const header = fs.readFileSync(path.join(ROOT, "partials/header.html"), "utf8");
+  const publicJs = fs.readFileSync(path.join(ROOT, "js/public.js"), "utf8");
+  const componentsJs = fs.readFileSync(path.join(ROOT, "js/components.js"), "utf8");
+
+  // Kedua jalur nonaktif -> tautan langsung saja
+  const stKosong = helpers.hitungStatusRekrutmenDariBaris([]);
+  assert.deepEqual(helpers.tentukanMenuPendaftaran(stKosong), {
+    mode: "langsung",
+    pakaiDropdown: false,
+    tampilOprec: false,
+    tampilPanitia: false,
+    tampilPengumuman: false,
+    jumlahPilihan: 1,
+  });
+
+  // Baris explicit nonaktif
+  const stMati = helpers.hitungStatusRekrutmenDariBaris([
+    { kunci: "oprec", aktif: false, pengumuman_terbit: false },
+    { kunci: "kepanitiaan", aktif: false, pengumuman_terbit: false },
+  ]);
+  assert.equal(helpers.tentukanMenuPendaftaran(stMati).pakaiDropdown, false);
+  assert.equal(helpers.tentukanMenuPendaftaran(stMati).jumlahPilihan, 1);
+
+  // Hanya OPREC Pengurus aktif
+  const stOprec = helpers.hitungStatusRekrutmenDariBaris([
+    { kunci: "oprec", aktif: true, pengumuman_terbit: false },
+    { kunci: "kepanitiaan", aktif: false, pengumuman_terbit: false },
+  ]);
+  assert.deepEqual(helpers.tentukanMenuPendaftaran(stOprec), {
+    mode: "dropdown",
+    pakaiDropdown: true,
+    tampilOprec: true,
+    tampilPanitia: false,
+    tampilPengumuman: false,
+    jumlahPilihan: 2,
+  });
+
+  // Hanya Kepanitiaan aktif + pengumuman terbit
+  const stPanitia = helpers.hitungStatusRekrutmenDariBaris([
+    { kunci: "oprec", aktif: false, pengumuman_terbit: false },
+    { kunci: "kepanitiaan", aktif: true, pengumuman_terbit: true },
+  ]);
+  assert.deepEqual(helpers.tentukanMenuPendaftaran(stPanitia), {
+    mode: "dropdown",
+    pakaiDropdown: true,
+    tampilOprec: false,
+    tampilPanitia: true,
+    tampilPengumuman: true,
+    jumlahPilihan: 2,
+  });
+
+  // Keduanya aktif
+  const stSemua = helpers.hitungStatusRekrutmenDariBaris([
+    { kunci: "oprec", aktif: true, pengumuman_terbit: true },
+    { kunci: "kepanitiaan", aktif: true, pengumuman_terbit: false },
+  ]);
+  assert.deepEqual(helpers.tentukanMenuPendaftaran(stSemua), {
+    mode: "dropdown",
+    pakaiDropdown: true,
+    tampilOprec: true,
+    tampilPanitia: true,
+    tampilPengumuman: true,
+    jumlahPilihan: 3,
+  });
+
+  // Kontrak HTML awal: tautan langsung tampil, dropdown & mobile group & opsi OPREC/Panitia tersembunyi default
+  assert.match(header, /id="nav-link-pendaftaran-langsung"[^>]*href="pendaftaran\.html"/);
+  assert.match(header, /id="nav-dropdown-pendaftaran"[^>]*hidden/);
+  assert.match(header, /id="nav-daftar-item-oprec"[^>]*hidden/);
+  assert.match(header, /id="nav-daftar-item-panitia"[^>]*hidden/);
+  assert.match(header, /id="mobile-link-pendaftaran-langsung"[^>]*href="pendaftaran\.html"/);
+  assert.match(header, /id="mobile-group-pendaftaran"[^>]*hidden/);
+  assert.match(header, /id="mobile-daftar-item-oprec"[^>]*hidden/);
+  assert.match(header, /id="mobile-daftar-item-panitia"[^>]*hidden/);
+  assert.match(publicJs, /function sinkronMenuPendaftaran\(/);
+  assert.match(componentsJs, /sinkronMenuPendaftaran/);
+});
+
+

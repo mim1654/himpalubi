@@ -24,7 +24,7 @@ async function muatKomponen() {
 
   if (headerSlot) {
     try {
-      const res = await fetch(BASE + "partials/header.html?v=6.4");
+      const res = await fetch(BASE + "partials/header.html?v=6.5");
       if (res.ok) {
         headerSlot.innerHTML = await res.text();
         perbaikiJalurRelatif(headerSlot);
@@ -36,6 +36,7 @@ async function muatKomponen() {
         if (typeof pasangPencarian === "function") pasangPencarian("tombol-search");
         if (typeof muatTickerBerjalan === "function") muatTickerBerjalan();
         if (typeof sinkronTautanOprec === "function") sinkronTautanOprec();
+        if (typeof sinkronMenuPendaftaran === "function") sinkronMenuPendaftaran();
       }
     } catch (e) {
       console.error("Gagal memuat header", e);
@@ -94,6 +95,11 @@ function tandaiMenuAktif() {
     const btnDaftar = document.getElementById("btn-dropdown-pendaftaran");
     if (btnDaftar) {
       btnDaftar.classList.add("is-active");
+    }
+    const linkDaftarLangsung = document.getElementById("nav-link-pendaftaran-langsung");
+    if (linkDaftarLangsung) {
+      linkDaftarLangsung.classList.add("is-active");
+      if (halaman === "pendaftaran") linkDaftarLangsung.setAttribute("aria-current", "page");
     }
   }
 

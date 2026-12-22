@@ -1066,6 +1066,44 @@
     };
   }
 
+  function hitungStatusRekrutmenDariBaris(rows) {
+    const hasil = {
+      oprecAktif: false,
+      panitiaAktif: false,
+      pengumumanOprecTerbit: false,
+      pengumumanPanitiaTerbit: false,
+    };
+    if (!Array.isArray(rows)) return hasil;
+    rows.forEach((row) => {
+      if (!row || typeof row !== "object") return;
+      const kunci = String(row.kunci || "").trim().toLowerCase();
+      if (kunci === "oprec") {
+        hasil.oprecAktif = row.aktif === true;
+        hasil.pengumumanOprecTerbit = row.pengumuman_terbit === true;
+      } else if (kunci === "kepanitiaan") {
+        hasil.panitiaAktif = row.aktif === true;
+        hasil.pengumumanPanitiaTerbit = row.pengumuman_terbit === true;
+      }
+    });
+    return hasil;
+  }
+
+  function tentukanMenuPendaftaran(status) {
+    const s = status && typeof status === "object" ? status : {};
+    const oprecAktif = s.oprecAktif === true;
+    const panitiaAktif = s.panitiaAktif === true;
+    const pengumumanTerbit = s.pengumumanOprecTerbit === true || s.pengumumanPanitiaTerbit === true;
+    const pakaiDropdown = oprecAktif || panitiaAktif;
+    return {
+      mode: pakaiDropdown ? "dropdown" : "langsung",
+      pakaiDropdown,
+      tampilOprec: oprecAktif,
+      tampilPanitia: panitiaAktif,
+      tampilPengumuman: pengumumanTerbit,
+      jumlahPilihan: 1 + (oprecAktif ? 1 : 0) + (panitiaAktif ? 1 : 0),
+    };
+  }
+
   return {
     DIVISI_STANDAR,
     KOLOM_PENDAFTAR_EXCEL,
@@ -1123,6 +1161,9 @@
     parseStatusDibuka,
     normalisasiPengaturanPendaftaran,
     tentukanTampilanPendaftaran,
+    hitungStatusRekrutmenDariBaris,
+    tentukanMenuPendaftaran,
   };
 });
+
 

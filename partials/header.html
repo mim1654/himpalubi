@@ -66,8 +66,11 @@
         <a href="admin/login.html" class="hidden md:inline-flex nav-capsule__btn-outline">
           Masuk
         </a>
-        <div class="relative group has-dropdown nav-daftar-dropdown" id="nav-dropdown-pendaftaran">
-          <button type="button" id="btn-dropdown-pendaftaran" class="hidden sm:inline-flex nav-capsule__btn-solid dropdown-toggle nav-daftar-toggle" aria-expanded="false" aria-haspopup="true" aria-label="Menu Pendaftaran">
+        <a id="nav-link-pendaftaran-langsung" href="pendaftaran.html" class="nav-capsule__btn-solid nav-daftar-direct" data-page="pendaftaran">
+          Pendaftaran
+        </a>
+        <div class="relative group has-dropdown nav-daftar-dropdown hidden" id="nav-dropdown-pendaftaran" hidden>
+          <button type="button" id="btn-dropdown-pendaftaran" class="nav-capsule__btn-solid dropdown-toggle nav-daftar-toggle" aria-expanded="false" aria-haspopup="true" aria-label="Menu Pendaftaran">
             <span>Pendaftaran</span>
             <span class="material-symbols-outlined text-[18px] transition-transform duration-200 group-hover:rotate-180 caret-icon" aria-hidden="true">expand_more</span>
           </button>
@@ -80,14 +83,14 @@
                   <span class="nav-daftar-item__desc">Keanggotaan aktif HIMPALUBI</span>
                 </span>
               </a>
-              <a class="nav-capsule__dropdown-item nav-daftar-item" data-page="oprec-pengurus" href="oprec-pengurus.html">
+              <a class="nav-capsule__dropdown-item nav-daftar-item hidden" id="nav-daftar-item-oprec" data-page="oprec-pengurus" href="oprec-pengurus.html" hidden>
                 <span class="material-symbols-outlined nav-daftar-item__icon" aria-hidden="true">badge</span>
                 <span class="nav-daftar-item__copy">
                   <span class="nav-daftar-item__title">OPREC Pengurus</span>
                   <span class="nav-daftar-item__desc">Open Recruitment fungsionaris</span>
                 </span>
               </a>
-              <a class="nav-capsule__dropdown-item nav-daftar-item" data-page="pendaftaran-kepanitiaan" href="pendaftaran-kepanitiaan.html">
+              <a class="nav-capsule__dropdown-item nav-daftar-item hidden" id="nav-daftar-item-panitia" data-page="pendaftaran-kepanitiaan" href="pendaftaran-kepanitiaan.html" hidden>
                 <span class="material-symbols-outlined nav-daftar-item__icon" aria-hidden="true">groups</span>
                 <span class="nav-daftar-item__copy">
                   <span class="nav-daftar-item__title">Pendaftaran Kepanitiaan</span>
@@ -168,15 +171,17 @@
         </div>
       </div>
 
-      <div class="nav-capsule__mobile-group" data-mobile-group="pendaftaran">
+      <a id="mobile-link-pendaftaran-langsung" class="mobile-nav-item nav-capsule__mobile-link" data-page="pendaftaran" href="pendaftaran.html">Pendaftaran</a>
+
+      <div id="mobile-group-pendaftaran" class="nav-capsule__mobile-group hidden" data-mobile-group="pendaftaran" hidden>
         <button type="button" class="nav-capsule__mobile-trigger" aria-expanded="false" aria-controls="mobile-sub-pendaftaran" data-mobile-accordion="mobile-sub-pendaftaran">
           <span>Pendaftaran</span>
           <span class="material-symbols-outlined nav-capsule__mobile-caret" aria-hidden="true">expand_more</span>
         </button>
         <div id="mobile-sub-pendaftaran" class="nav-capsule__mobile-sub" hidden>
           <a class="mobile-nav-item nav-capsule__mobile-sublink" data-page="pendaftaran" href="pendaftaran.html">Pendaftaran Anggota Baru</a>
-          <a class="mobile-nav-item nav-capsule__mobile-sublink" data-page="oprec-pengurus" href="oprec-pengurus.html">OPREC Pengurus</a>
-          <a class="mobile-nav-item nav-capsule__mobile-sublink" data-page="pendaftaran-kepanitiaan" href="pendaftaran-kepanitiaan.html">Pendaftaran Kepanitiaan</a>
+          <a id="mobile-daftar-item-oprec" class="mobile-nav-item nav-capsule__mobile-sublink hidden" data-page="oprec-pengurus" href="oprec-pengurus.html" hidden>OPREC Pengurus</a>
+          <a id="mobile-daftar-item-panitia" class="mobile-nav-item nav-capsule__mobile-sublink hidden" data-page="pendaftaran-kepanitiaan" href="pendaftaran-kepanitiaan.html" hidden>Pendaftaran Kepanitiaan</a>
         </div>
       </div>
 
