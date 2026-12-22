@@ -3572,7 +3572,7 @@ pasangFallbackGambar();
 
 // ================= SEO: update meta/OG tag dinamis di halaman detail =================
 function perbaruiMetaDetail(data, kategori) {
-  const BASE = "https://mim1654.github.io/himpalubi/";
+  const BASE = "https://himpalubi-org.github.io/";
   const judul = `${data.judul} | HIMPALUBI`;
   const isiPolos = (window.HimpalubiHelpers && typeof window.HimpalubiHelpers.bersihkanPenandaTebal === "function")
     ? window.HimpalubiHelpers.bersihkanPenandaTebal(data.isi || "")
